@@ -3,6 +3,31 @@
 En webbapp som samlar jobbannonser från flera källor och använder AI för att
 matcha och rangordna dem mot användarens sökprofiler.
 
+## Så använder du appen
+
+1. **Lägg in din Gemini API-nyckel.** Gå till _Inställningar_ och klistra in en
+   nyckel från [Google AI Studio](https://aistudio.google.com/apikey). Nyckeln
+   behövs för allt som använder AI: CV-analys, AI-ranking och personliga brev.
+   Den sparas krypterad och visas aldrig igen, bara de sista fyra tecknen.
+2. **Fyll i Min profil** om du vill att appen ska skriva personliga brev åt dig.
+   Det du skriver om dig själv används när brevet anpassas till en annons.
+3. **Låt AI granska ditt CV.** Ladda upp ditt CV (PDF eller TXT) under
+   _CV-analys_. Du får förslag på sökprofiler som du kan spara direkt. CV-filen
+   sparas inte.
+4. **Skapa sökprofiler.** Under _Sökprofiler_ kan du ha flera profiler, till
+   exempel en för backend och en för support. Varje profil har roller,
+   nyckelord, platser, arbetsformer och de jobbkällor den ska söka i.
+5. **Hämta jobb.** Tryck på _Hämta jobb_ på en profil. Aktiva profiler hämtar
+   också nya jobb automatiskt var 6:e timme.
+6. **Gå igenom listan under _Jobb_.**
+   - _AI-ranka_ ger jobbet en relevanspoäng och skäl utifrån din profil.
+   - Markera jobben som _Läst_, _Intressant_ eller _Sökt_ allt eftersom.
+   - _Personligt brev_ skriver ett brev anpassat till annonsen.
+   - Stjärnmärk de jobb du vill spara.
+7. **Rensa listan.** _Rensa listan_ tar bort alla jobb utan stjärna, även de
+   du har markerat som sökta. Stjärnmärk därför de jobb du vill ha kvar innan
+   du rensar. Med _Ta bort_ tar du bort ett enskilt jobb.
+
 ## Teknik
 
 - Next.js 16 med App Router, React 19 och TypeScript
