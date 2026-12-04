@@ -191,20 +191,84 @@ värdnamn och hela sökvägssuffixet. Pilotproven bör omfatta paginering,
 stabil identitet, saknade fält, tomma flöden, partiella fel och upprepad
 synk av samma jobb. [Dagens identitet](../src/integrations/teamtailor/client.ts) · [Delad synk](../src/integrations/shared/scraped-sync.ts)
 
+## Övriga källor i #17
+
+Stickprov den 4 december 2026. Jobblistor, annonssidor och dokumenterade
+flöden kontrollerades utan inloggning. För kandidater med beslutet
+**avvakta** gäller samma underlag som för Teamtailor ovan. För den valda
+kanalen behöver maskinell hämtning, lagring, Gemini, visning och eventuell
+attribution bedömas separat innan en källa aktiveras. För ett
+metadataflöde är föreslagen attribution alltid publicist och originallänk.
+
+| Källa                         | Publik och teknisk åtkomst                                                                                                                                                                                                                         | Villkor, risk och rekommendation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Academic Work · kunduppdrag   | Listan och en IT-annons gav 200. Publik HTML med annonskod i URL:en. Ingen `JobPosting` observerades på den provade annonsen.                                                                                                                      | **Avvakta, medelhög risk.** Robotsreglerna spärrar `/api/`. De publicerade villkoren gäller i huvudsak kandidatkontot. Fråga efter ett officiellt flöde för kunduppdrag eller bedöm en begränsad HTML-väg för metadata. [Jobb](https://www.academicwork.se/lediga-jobb) · [Robots](https://www.academicwork.se/robots.txt) · [Villkor](https://www.academicwork.se/om-oss/anvandarvillkor)                                                                                                                                                        |
+| Academic Work · egna tjänster | Separat Teamtailor-flöde med 11 poster vid provet. Det innehåller tjänster hos Academic Work, som försäljning och intern rekrytering.                                                                                                              | **Avvakta, medelhög risk.** Lägg till som egen publicistkanal via Teamtailor om den bidrar med relevanta träffar och användningen kan styrkas. [Karriärsida](https://career.academicwork.se/) · [RSS](https://career.academicwork.se/jobs.rss) · [Robots](https://career.academicwork.se/robots.txt)                                                                                                                                                                                                                                              |
+| Framtiden                     | Den publika karriärportalen gav 200 och identifierades som Zoho Recruit. Zoho dokumenterar ett kontospecifikt XML-flöde som arbetsgivaren kan dela med en godkänd jobbplattform. Det innehåller jobb från de senaste 30 dagarna.                   | **Avvakta, medelhög risk.** Prioritera XML via Framtiden. Robotsreglerna släpper fram jobbsektionen men åtkomst och återanvändning av XML behöver bekräftas. Kandidatpolicyn gäller ansökningar och personuppgifter. [Jobb](https://jobb.framtiden.com/jobs/Careers) · [Robots](https://jobb.framtiden.com/robots.txt) · [Kandidatpolicy](https://www.framtiden.com/integritetsskyddspolicy-kandidater/) · [Zoho XML](https://help.zoho.com/portal/en/kb/recruit/talent-sourcing/job-boards/request-new-job-board/articles/request-new-job-board) |
+| Linden-IT                     | WP Job Manager. Jobblistan och RSS gav 200. RSS gav 10 poster som standard och 22 med `posts_per_page=50`. Flödet innehåller bland annat GUID, länk, plats, kategori och typ. Leverantören anger att poster utan jobbtyp utelämnas.                | **Avvakta aktivering, medelhög risk.** Hög prioritet som RSS-pilot vid bekräftade villkor. Läs metadata i flödet, jämför täckning mot listan och kontrollera om GUID är stabilt över tid. [Jobb](https://linden-it.se/jobb/) · [RSS](https://linden-it.se/?feed=job_feed) · [Robots](https://linden-it.se/robots.txt) · [WP Job Manager](https://wpjobmanager.com/document/advanced-usage/rss-feed-for-jobs/) · [Kontakt](https://linden-it.se/kontakt/)                                                                                          |
+| Ada Digital                   | Publik WordPress-lista med IT-inriktning. Testad annons gav 200 med `JobPosting` i ett JSON-LD-diagram.                                                                                                                                            | **Avvakta, medelhög risk.** Tidig kandidat för JSON-LD med TNG om de upplåter användningen och saknar ett eget jobbflöde. Använd listan för länkar och den strukturerade datan för metadata. Integritetspolicyn handlar om personuppgifter. [Jobb](https://www.adadigital.se/lediga-it-jobb/) · [Robots](https://www.adadigital.se/robots.txt) · [Integritetspolicy](https://www.adadigital.se/integritetspolicy/)                                                                                                                                |
+| TNG                           | Publik WordPress-lista med flera yrkesområden. Testad annons gav 200 med `JobPosting` i ett JSON-LD-diagram.                                                                                                                                       | **Avvakta, medelhög risk.** Samma tekniska kärna som Ada Digital. Börja från ordinarie listväg eftersom robotsreglerna spärrar vissa sökvägar. Jämför originallänkar och annonsidentitet innan flödena räknas separat. [Jobb](https://www.tng.se/lediga-jobb/) · [Robots](https://www.tng.se/robots.txt) · [Integritetspolicy](https://www.tng.se/integritetspolicy/)                                                                                                                                                                             |
+| Wise                          | Publik WordPress-lista och Teamtailor-RSS på separat värd. RSS svarade 200 med skilda poster för `offset=0` och `offset=3`. WordPress exponerar även ett publikt jobb-API. Samma numeriska Teamtailor-ID finns på flera WordPress- och RSS-länkar. | **Avvakta aktivering, medelhög risk.** Hög prioritet via RSS. Behandla visade WordPress-poster som överlappande tills de har jämförts med RSS. WordPress-API:ets total är inte belägg för antalet aktiva annonser. [Jobb](https://www.wise.se/lediga-jobb/) · [RSS](https://jobs.wise.se/jobs.rss) · [REST](https://www.wise.se/wp-json/wp/v2/job) · [Robots](https://jobs.wise.se/robots.txt) · [Integritetspolicy](https://www.wise.se/integritetspolicy/)                                                                                      |
+| Jobway                        | Publik WordPress-lista och IT-kategori. En provad annons innehöll `JobPosting` med titel, URL, datum och text. Annonslänken har ett numeriskt ID. Ponty förekommer som extern ansökningsväg på de publika sidorna.                                 | **Avvakta, medelhög risk.** Efterfråga dokumenterad partnerkanal. Vid godkänd JSON-LD-väg behövs ett sätt att fylla i plats och arbetsgivare eftersom de saknades i provets strukturerade post. [Jobb](https://jobway.se/lediga-jobb/) · [IT-jobb](https://jobway.se/lediga-jobb/it/) · [Robots](https://jobway.se/robots.txt) · [Integritetspolicy](https://jobway.se/integritetspolicy/)                                                                                                                                                        |
+| OnePartnerGroup               | Publik HTML-lista och detaljsida med numeriskt annons-ID, titel, ort och ansökningsdag. Karriärsidan har RecMan-koppling. RecMans dokumenterade annons-API kräver nyckel.                                                                          | **Avvakta, medelhög risk.** Prioritera ett godkänt RecMan-flöde. Robotsreglerna spärrar URL:er med frågesträng för generella robotar. Bekräfta vilka portalposter och fält ett avtal skulle omfatta. [Jobb](https://www.onepartnergroup.se/lediga-jobb) · [Robots](https://www.onepartnergroup.se/robots.txt) · [Kandidatregistrering och villkor](https://www.onepartnergroup.se/registrera-profil) · [RecMan Job Posts](https://help.recman.io/hc/en-us/articles/38748479276178-API-Job-Posts)                                                  |
+| Randstad                      | Publika listor för yrkesområden och annonser med UUID i URL:en. Ett prov på en IT-annons saknade `JobPosting` i JSON-LD.                                                                                                                           | **Avvakta, medelhög risk.** Sök officiell kanal först. Robotsreglerna begränsar bland annat vissa områdes- och sökvarianter. De funna svenska kandidatvillkoren avser kandidatkontot. En eventuell HTML-integration kräver egen listlogik och klarlagda villkor. [Jobb](https://www.randstad.se/jobb/) · [IT-jobb](https://www.randstad.se/jobb/s-it/) · [Robots](https://www.randstad.se/robots.txt) · [Kandidatvillkor](https://www.randstad.se/anvandarvillkor-for-kandidatkonto/)                                                             |
+| Adecco                        | Den svenska jobbsidan gav 200 och exponerade varken annonslänkar eller `JobPosting` i det provade HTML-svaret. Ett dokumenterat jobbflöde för den svenska listan har ännu inte identifierats.                                                      | **Avvakta, hög risk för källspecifik insamling.** Be om ett dokumenterat svenskt flöde. Robotsfilen spärrar flera allmänna jobbrutter. Den svenska villkorssidan gav inget underlag för vidareanvändning av annonsdata. [Jobb](https://www.adecco.com/sv-se/lediga-jobb) · [Robots](https://www.adecco.com/robots.txt) · [Villkor](https://www.adecco.com/sv-se/anvandarvillkor)                                                                                                                                                                  |
+| Sogeti                        | Publik karriärsida och befintligt CareerGrain-API, se dagens användning ovan.                                                                                                                                                                      | **Avvakta utökad användning, hög risk för dagens textflöde.** Återanvänd samma källbedömning som under #18. [Beslut i #9](https://github.com/knixan/hittajobb/issues/9#issuecomment-7408447000)                                                                                                                                                                                                                                                                                                                                                   |
+| Capgemini                     | Publik karriärsida och befintligt CareerGrain-API, se dagens användning ovan.                                                                                                                                                                      | **Avvakta utökad användning, hög risk för dagens textflöde.** Återanvänd samma källbedömning som under #18. [Beslut i #9](https://github.com/knixan/hittajobb/issues/9#issuecomment-7408447000)                                                                                                                                                                                                                                                                                                                                                   |
+| Proxify                       | Den publika sidan beskriver internationella distansuppdrag inom utveckling. Serverprovet fick HTTP 403. Något stabilt, officiellt flöde för vidareanvändning har inte identifierats.                                                               | **Avstå från direkt hämtning, hög risk.** En eventuell ny prövning gäller en uttryckligen upplåten metadata- eller partnerkanal. [Jobb](https://career.proxify.io/jobs) · [Robots](https://career.proxify.io/robots.txt) · [Integritetspolicy](https://career.proxify.io/privacy)                                                                                                                                                                                                                                                                 |
+| Jobg8                         | Publik kandidatsida gav 200. Jobg8 dokumenterar XML-integration för anslutna aktörer och beskriver distribution som en kommersiell tjänst.                                                                                                         | **Avstå från kandidatsidan och avvakta partnerskap, hög risk utan avtal.** Kontrollera svensk täckning, attribution, priser, avpublicering och rätt till AI-bearbetning om partnerskap blir aktuellt. Samma post används för #9, #17 och #19. [Kandidatsida](https://jobs.jobg8.com/) · [Robots](https://jobs.jobg8.com/robots.txt) · [XML och partnerskap](https://www.jobg8.com/Faq.aspx?contentid=10874)                                                                                                                                       |
+
+### Prioriterade implementationsförslag
+
+1. **Teamtailor-RSS.** När en publicists användning kan styrkas, jämför
+   befintlig HTML-synk för en befintlig sajt med RSS, och ta in högst två
+   nya IT-sajter för att mäta relevanta tillägg. Börja med Avaron,
+   Thalamus IT och Castra som kandidater. Wise kan använda samma adapter
+   när täckning och överlapp har jämförts. Utvecklingskostnad medel för
+   adapter och byte av metod, låg för ytterligare sajter.
+2. **Linden-IT och WP Job Manager.** Genomför en separat RSS-pilot om
+   tillåten användning styrks. Normalisera GUID, originallänk, titel,
+   plats och datum i det gemensamma flödet. Mät täckning mot jobblistan.
+   Utvecklingskostnad låg till medel.
+3. **Ada Digital och TNG.** Efterfråga strukturerat flöde. Om JSON-LD är
+   den bäst stödda vägen, återanvänd validering av `JobPosting` och
+   kontrollera dubletter mellan varumärken och andra flöden. Jobway kan
+   prövas med samma normalisering efter verifiering av kompletterande
+   uppgifter. Utvecklingskostnad medel.
+4. **Framtiden och OnePartnerGroup.** Prioritera Zoho XML och RecMan API
+   när respektive publicist kan erbjuda dokumenterad tillgång. Bedöm
+   portalavgränsning, gallring och villkor innan en adapter byggs.
+   Utvecklingskostnad medel efter tillgång.
+
+## JobAd Links och Platsbanken i #19
+
+Första jämförelsen den 4 december 2026 använde samma sökord,
+kommunkod enligt JobTechs taxonomi och publiceringsgräns
+`2026-11-04T00:00:00` i båda API:erna. Alla träffar i de tre
+sökningarna ryms på en sida per API. Relevant titel bedömdes med
+rollspecifika nyckelord och närliggande svenska eller engelska
+rolltitlar. API:ernas egna fritextalgoritmer kan skilja sig åt.
+
+| Sökning                  | JobSearch träffar / relevanta titlar | JobAd Links träffar / relevanta titlar | Unika relevanta tillägg |
+| ------------------------ | ------------------------------------ | -------------------------------------- | ----------------------- |
+| Systemutvecklare · Malmö | 36 / 19                              | 4 / 1                                  | 0                       |
+| Undersköterska · Örebro  | 12 / 11                              | 1 / 1                                  | 0                       |
+| IT-tekniker · Linköping  | 8 / 4                                | 4 / 4                                  | 0                       |
+
+Alla nio JobAd Links-träffar i provet pekade till Arbetsförmedlingen och
+matchades via annonslänk eller Platsbanken-ID. **Avvakta integration** och
+prova bredare sökprofiler och fler datum innan källans totala tillskott
+bedöms. Mät då tillskott efter deduplicering, andel relevanta titlar och
+vilka externa publicister som faktiskt nås. Behåll källa och originallänk
+vid användning. Arbetsförmedlingens filkatalog innehåller samma JobAd
+Links-datamängd i filformat. [JobAd Links](https://links.api.jobtechdev.se/) · [JobSearch](https://jobsearch.api.jobtechdev.se/) · [Filkatalog](https://data.arbetsformedlingen.se/annonser/jobtechlinks/index.html)
+
 ## Fortsatt kartläggning
 
-- Använd samma poster för #17 och #19. Fortsätt med resterande svenska
-  rekryterare och arbetsgivare, därefter övriga API:er, rekryteringssystem
-  och flöden, inklusive vård och omsorg. För regionala källor gäller Skåne,
-  Örebro län och Östergötland.
-- JobAd Links svarade med publik JSON för ett sökprov. Svaret innehöll
-  kortbeskrivning, ID, arbetsgivare, plats och ursprungslänkar.
-  API-dokumentationen ber användare länka vidare till ursprungssajten.
-  Jämför samma roller och platser över samma tidsfönster mot Platsbanken.
-  Räkna unika relevanta träffar efter jämförelse av originallänkar och
-  stabila annons-ID:n. JobTechs filkatalog innehåller samma datamängd i
-  en annan leveransform. Bedöm villkor för metadata, lokal lagring och
-  Gemini före en rekommendation. [JobAd Links](https://links.api.jobtechdev.se/) · [Filkatalog](https://data.arbetsformedlingen.se/annonser/jobtechlinks/index.html)
-- Sogeti och Capgemini är redan integrerade via CareerGrain enligt #9.
-  Jobg8 bedöms en gång som partnerskapskandidat efter den tidigare
-  bedömningen att stabil publik åtkomst saknades. [Beslut i #9](https://github.com/knixan/hittajobb/issues/9#issuecomment-7408447000)
+- Använd samma poster för #17 och #19. Fortsätt med övriga API:er,
+  rekryteringssystem och RSS-flöden, inklusive vård och omsorg, samt
+  återstående rekryterare och arbetsgivare. För regionala källor gäller
+  Skåne, Örebro län och Östergötland.
+- Följ upp publicistvillkoren i #18. Förstahandsfrågan gäller HittaJobbs
+  åtkomst till just metadata för lokal matchning och visning med länk.
+  Bedöm textlagring och extern AI-bearbetning som egna användningar.
