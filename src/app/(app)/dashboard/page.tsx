@@ -201,6 +201,14 @@ async function DashboardResults({
           <option value="relevance">Högst relevans</option>
           <option value="date">Nyast först</option>
         </select>
+        <select
+          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          name="status"
+          defaultValue={query.status ?? "included"}
+        >
+          <option value="included">Inkluderade jobb</option>
+          <option value="excluded">Exkluderade jobb</option>
+        </select>
         <Button type="submit" size="sm">
           Filtrera
         </Button>

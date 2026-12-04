@@ -43,8 +43,12 @@ describe("Gemini job classification", () => {
       },
       searchProfile: {
         name: "Frontend",
+        roles: ["Frontendutvecklare"],
         keywords: ["React", "TypeScript"],
         locations: ["Stockholm"],
+        workplaceTypes: ["REMOTE", "HYBRID"],
+        excludedTerms: ["Chef"],
+        maxExperienceYears: 5,
       },
     });
     mocks.rateCount.mockResolvedValue(0);

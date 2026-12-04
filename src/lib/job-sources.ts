@@ -1,0 +1,51 @@
+export const JOB_SOURCE_SLUGS = [
+  "platsbanken",
+  "itjobb",
+  "teamtailor",
+  "kommun",
+  "vakanser",
+] as const;
+
+export const JOB_SOURCE_OPTIONS = [
+  {
+    slug: "platsbanken",
+    label: "Platsbanken",
+    name: "Platsbanken",
+    baseUrl: "https://arbetsformedlingen.se/platsbanken/annonser",
+    kind: "API",
+  },
+  {
+    slug: "itjobb",
+    label: "ITjobb.se",
+    name: "ITjobb.se",
+    baseUrl: "https://itjobb.se",
+    kind: "SCRAPER",
+  },
+  {
+    slug: "teamtailor",
+    label: "Teamtailor-sidor",
+    name: "Teamtailor-karriärsidor",
+    baseUrl: "https://www.teamtailor.com",
+    kind: "SCRAPER",
+  },
+  {
+    slug: "kommun",
+    label: "KOMMUN",
+    name: "Kommunala jobbsidor",
+    baseUrl: "https://malmo.se/ledigajobb",
+    kind: "SCRAPER",
+  },
+  {
+    slug: "vakanser",
+    label: "Vakanser.se",
+    name: "Vakanser.se",
+    baseUrl: "https://vakanser.se",
+    kind: "SCRAPER",
+  },
+] as const;
+
+export type JobSourceSlug = (typeof JOB_SOURCE_SLUGS)[number];
+
+export function getJobSource(slug: JobSourceSlug) {
+  return JOB_SOURCE_OPTIONS.find((source) => source.slug === slug)!;
+}

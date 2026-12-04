@@ -5,10 +5,10 @@ import { z } from "zod";
 const BASE_URL = "https://itjobb.se";
 
 export const itjobbHitSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1),
   url: z.string().url(),
-  title: z.string(),
-  company: z.string(),
+  title: z.string().min(1),
+  company: z.string().min(1),
   location: z.string().nullable(),
   description: z.string().nullable(),
   publishedAt: z.string().nullable(),
@@ -21,17 +21,29 @@ export type SearchItjobbOptions = {
   location?: string;
 };
 
+const categoryRules: Array<[RegExp, string]> = [
+  [/frontend|react|angular|vue|webb|wordpress/i, "webbutveckling"],
+  [/devops|cloud|moln|kubernetes|docker|plattform/i, "devops-processer"],
+  [/data|machine learning|\bml\b|\bai\b|analys/i, "data-analys"],
+  [/säker|security|cyber/i, "sakerhet"],
+  [/arkitekt|architect/i, "arkitektur"],
+  [/test|\bqa\b|quality/i, "test"],
+  [/design|\bux\b|\bui\b/i, "design"],
+  [/support|drift|nätverk|network/i, "drift-support"],
+  [/chef|manager|ledning|lead/i, "ledning"],
+  [/produkt|projekt|verksamhet|scrum|agil/i, "verksamhetsnara-it"],
+  [/backend|fullstack|utveckl|developer|programmer/i, "systemutveckling"],
+];
+
 export async function searchItjobb({
   keywords,
   location,
 }: SearchItjobbOptions): Promise<{ hits: ItjobbHit[] }> {
-  const query = keywords.join(" ");
-  const url = new URL("/sv/jobb", BASE_URL);
-  url.searchParams.set("q", query);
-  if (location) {
-    url.searchParams.set("l", location);
-  }
+  const category = selectCategory(keywords);
+  const pathParts = ["lediga-jobb", category];
+  if (location) pathParts.push(toSlug(location));
 
+  const url = new URL(`/${pathParts.join("/")}`, BASE_URL);
   const response = await fetch(url, {
     headers: {
       Accept: "text/html",
@@ -49,60 +61,83 @@ export async function searchItjobb({
 }
 
 function parseItjobbListings(html: string): ItjobbHit[] {
-  const hits: ItjobbHit[] = [];
+  const rawHits: unknown[] = [];
+  const jobPattern = /<a[^>]*href="(\/jobb\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>/gi;
 
-  // Parse job listing cards from the HTML
-  // ITjobb.se uses structured HTML with job cards containing links and metadata
-  const jobPattern = /<a[^>]*href="(\/sv\/jobb\/[^"]+)"[^>]*>[\s\S]*?<\/a>/gi;
-  const matches = html.matchAll(jobPattern);
-
-  for (const match of matches) {
-    const cardHtml = match[0];
+  for (const match of html.matchAll(jobPattern)) {
     const relativeUrl = match[1];
-    if (!relativeUrl) continue;
+    const cardHtml = match[2];
+    if (!relativeUrl || !cardHtml) continue;
 
     const title = extractText(cardHtml, /<h[23][^>]*>([\s\S]*?)<\/h[23]>/i);
+    if (!title) continue;
+
     const company = extractText(
       cardHtml,
       /class="[^"]*company[^"]*"[^>]*>([\s\S]*?)<\//i,
     );
-    const location = extractText(
+    const metaItems = [
+      ...cardHtml.matchAll(
+        /<span[^>]*class="[^"]*meta_item[^"]*"[^>]*>([\s\S]*?)<\/span>/gi,
+      ),
+    ].map((item) => cleanHtml(item[1] ?? ""));
+    const description = extractText(
       cardHtml,
-      /class="[^"]*location[^"]*"[^>]*>([\s\S]*?)<\//i,
+      /class="[^"]*description[^"]*"[^>]*>([\s\S]*?)<\//i,
     );
 
-    if (!title) continue;
-
-    // Generate a stable ID from the URL path
-    const id = relativeUrl.replace(/^\/sv\/jobb\//, "").replace(/\//g, "-");
-
-    hits.push({
-      id,
+    rawHits.push({
+      id: relativeUrl.slice("/jobb/".length),
       url: `${BASE_URL}${relativeUrl}`,
       title: cleanHtml(title),
       company: company ? cleanHtml(company) : "Okänt företag",
-      location: location ? cleanHtml(location) : null,
-      description: null, // Fetched on detail page if needed
+      location:
+        metaItems.find((item) => item !== cleanHtml(company ?? "")) ?? null,
+      description: description ? cleanHtml(description) : null,
       publishedAt: null,
     });
   }
 
-  return hits;
+  const validated = z.array(itjobbHitSchema).safeParse(rawHits);
+  if (!validated.success) {
+    throw new Error("ITjobb.se returnerade ett oväntat annonsformat.");
+  }
+
+  return [...new Map(validated.data.map((hit) => [hit.id, hit])).values()];
+}
+
+function selectCategory(keywords: string[]) {
+  const query = keywords.join(" ");
+  return (
+    categoryRules.find(([pattern]) => pattern.test(query))?.[1] ?? "data-it"
+  );
+}
+
+function toSlug(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 function extractText(html: string, pattern: RegExp): string | null {
-  const match = html.match(pattern);
-  return match?.[1] ?? null;
+  return html.match(pattern)?.[1] ?? null;
 }
 
 function cleanHtml(text: string): string {
   return text
     .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;|&#160;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&quot;|&#34;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) =>
+      String.fromCodePoint(Number(code)),
+    )
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -27,6 +27,11 @@ const responseJsonSchema = {
             maxItems: 30,
             items: { type: "string" },
           },
+          industries: {
+            type: "array",
+            maxItems: 10,
+            items: { type: "string" },
+          },
           suggestedLocations: {
             type: "array",
             maxItems: 10,
@@ -47,6 +52,7 @@ const responseJsonSchema = {
           "name",
           "roles",
           "keywords",
+          "industries",
           "suggestedLocations",
           "experienceLevel",
           "estimatedYears",
@@ -96,6 +102,7 @@ Varje profil ska ha:
 - name: Kort beskrivande namn, t.ex. "Frontend React" eller "DevOps Cloud"
 - roles: Jobbtitlar som matchar kompetensen
 - keywords: Tekniker, verktyg och kompetenser från CV:t
+- industries: Branscher som uttryckligen framgår av CV:t, eller tom lista
 - suggestedLocations: Platser som nämns i CV:t, eller tom lista
 - experienceLevel: Uppskattad nivå baserat på erfarenhet
 - estimatedYears: Uppskattat antal års erfarenhet, eller null

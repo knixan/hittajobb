@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
-import { CheckIcon, SparklesIcon, XIcon } from "lucide-react";
+import { useActionState, useId, useState } from "react";
+import { CheckIcon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
 
 import {
   saveSearchProfileAction,
   type SearchProfileActionState,
 } from "@/app/(app)/profiles/actions";
+import { TagInput } from "@/components/profiles/tag-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,30 +19,49 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { JOB_SOURCE_OPTIONS } from "@/lib/job-sources";
 import type { CvProfileSuggestion } from "@/lib/validation/cv";
 
 type CvSuggestionCardProps = {
   suggestion: CvProfileSuggestion;
 };
 
+const workplaceOptions = [
+  ["REMOTE", "Distans"],
+  ["HYBRID", "Hybrid"],
+  ["ONSITE", "På plats"],
+] as const;
+
 export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
-  const initialState: SearchProfileActionState = {
+  const fieldId = useId();
+  const [state, formAction, pending] = useActionState(saveSearchProfileAction, {
     status: "idle",
     message: "",
-  };
-  const [state, formAction, pending] = useActionState(
-    saveSearchProfileAction,
-    initialState,
-  );
+  } satisfies SearchProfileActionState);
+  const [dismissed, setDismissed] = useState(false);
+
+  if (dismissed) return null;
 
   if (state.status === "success") {
     return (
-      <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
+      <Card>
         <CardHeader>
-          <CheckIcon aria-hidden="true" className="size-5 text-green-600" />
+          <CheckIcon aria-hidden="true" className="size-5 text-primary" />
           <CardTitle>{suggestion.name}</CardTitle>
-          <CardDescription>Sökprofil skapad!</CardDescription>
+          <CardDescription>
+            <Badge variant="secondary">Sökprofil skapad</Badge>
+          </CardDescription>
         </CardHeader>
       </Card>
     );
@@ -64,87 +84,132 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
         />
         <CardTitle>{suggestion.name}</CardTitle>
         <CardDescription>{suggestion.reasoning}</CardDescription>
+        <p className="text-sm text-muted-foreground">
+          Bedömd nivå: {experienceLabel}
+          {suggestion.estimatedYears !== null
+            ? `, cirka ${suggestion.estimatedYears} år`
+            : ""}
+        </p>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div>
-          <p className="mb-1 text-xs font-medium text-muted-foreground">
-            Roller
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {suggestion.roles.map((role) => (
-              <Badge key={role} variant="secondary">
-                {role}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-medium text-muted-foreground">
-            Nyckelord
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {suggestion.keywords.map((kw) => (
-              <Badge key={kw} variant="outline">
-                {kw}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        <div className="flex gap-4 text-sm">
-          <span>
-            Erfarenhet:{" "}
-            <strong>
-              {experienceLabel}
-              {suggestion.estimatedYears !== null
-                ? ` (~${suggestion.estimatedYears} år)`
-                : ""}
-            </strong>
-          </span>
-          {suggestion.suggestedLocations.length > 0 ? (
-            <span>
-              Platser:{" "}
-              <strong>{suggestion.suggestedLocations.join(", ")}</strong>
-            </span>
-          ) : null}
-        </div>
+      <form action={formAction}>
+        <CardContent>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor={`${fieldId}-name`}>Profilnamn</FieldLabel>
+              <Input
+                id={`${fieldId}-name`}
+                name="name"
+                defaultValue={suggestion.name}
+                minLength={2}
+                maxLength={80}
+                required
+                disabled={pending}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${fieldId}-roles`}>Roller</FieldLabel>
+              <TagInput
+                id={`${fieldId}-roles`}
+                name="roles"
+                defaultValue={suggestion.roles}
+                disabled={pending}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${fieldId}-keywords`}>
+                Kompetenser, verktyg och branscher
+              </FieldLabel>
+              <TagInput
+                id={`${fieldId}-keywords`}
+                name="keywords"
+                defaultValue={[
+                  ...new Set([
+                    ...suggestion.keywords,
+                    ...suggestion.industries,
+                  ]),
+                ]}
+                disabled={pending}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${fieldId}-locations`}>Platser</FieldLabel>
+              <TagInput
+                id={`${fieldId}-locations`}
+                name="locations"
+                defaultValue={suggestion.suggestedLocations}
+                placeholder="Stockholm, Remote"
+                disabled={pending}
+              />
+              <FieldDescription>
+                Minst en plats krävs. Lägg till den om CV:t inte innehöll någon.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${fieldId}-experience`}>
+                Högsta erfarenhetskrav
+              </FieldLabel>
+              <Input
+                id={`${fieldId}-experience`}
+                name="maxExperienceYears"
+                type="number"
+                min={0}
+                max={50}
+                defaultValue={suggestion.estimatedYears ?? ""}
+                disabled={pending}
+              />
+            </Field>
+            <FieldSet>
+              <FieldLegend>Arbetsformer</FieldLegend>
+              <FieldGroup className="flex-row flex-wrap">
+                {workplaceOptions.map(([value, label]) => {
+                  const id = `${fieldId}-workplace-${value}`;
+                  return (
+                    <Field key={value} orientation="horizontal">
+                      <Checkbox
+                        id={id}
+                        name="workplaceTypes"
+                        value={value}
+                        defaultChecked
+                        disabled={pending}
+                      />
+                      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    </Field>
+                  );
+                })}
+              </FieldGroup>
+            </FieldSet>
+            <FieldSet>
+              <FieldLegend>Jobbkällor</FieldLegend>
+              <FieldGroup className="flex-row flex-wrap">
+                {JOB_SOURCE_OPTIONS.map(({ slug: value, label }) => {
+                  const id = `${fieldId}-source-${value}`;
+                  return (
+                    <Field key={value} orientation="horizontal">
+                      <Checkbox
+                        id={id}
+                        name="sourceSlugs"
+                        value={value}
+                        defaultChecked
+                        disabled={pending}
+                      />
+                      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                    </Field>
+                  );
+                })}
+              </FieldGroup>
+            </FieldSet>
+            <input type="hidden" name="excludedTerms" value="" />
+            <input type="hidden" name="active" value="true" />
 
-        {state.status === "error" ? (
-          <Alert variant="destructive">
-            <XIcon aria-hidden="true" />
-            <AlertDescription>{state.message}</AlertDescription>
-          </Alert>
-        ) : null}
-      </CardContent>
-      <CardFooter>
-        <form action={formAction}>
-          <input type="hidden" name="name" value={suggestion.name} />
-          <input
-            type="hidden"
-            name="roles"
-            value={suggestion.roles.join(", ")}
-          />
-          <input
-            type="hidden"
-            name="keywords"
-            value={suggestion.keywords.join(", ")}
-          />
-          <input
-            type="hidden"
-            name="locations"
-            value={suggestion.suggestedLocations.join(", ")}
-          />
-          <input type="hidden" name="workplaceTypes" value="REMOTE" />
-          <input type="hidden" name="workplaceTypes" value="HYBRID" />
-          <input type="hidden" name="workplaceTypes" value="ONSITE" />
-          <input type="hidden" name="sourceSlugs" value="platsbanken" />
-          <input type="hidden" name="active" value="true" />
-          {suggestion.estimatedYears !== null ? (
-            <input
-              type="hidden"
-              name="maxExperienceYears"
-              value={suggestion.estimatedYears}
-            />
-          ) : null}
+            {state.status === "error" ? (
+              <Alert variant="destructive">
+                <XIcon aria-hidden="true" />
+                <AlertDescription>{state.message}</AlertDescription>
+              </Alert>
+            ) : null}
+          </FieldGroup>
+        </CardContent>
+        <CardFooter className="gap-2">
           <Button type="submit" size="sm" disabled={pending}>
             {pending ? (
               <Spinner data-icon="inline-start" />
@@ -153,8 +218,18 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
             )}
             Skapa sökprofil
           </Button>
-        </form>
-      </CardFooter>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setDismissed(true)}
+            disabled={pending}
+          >
+            <Trash2Icon data-icon="inline-start" aria-hidden="true" />
+            Avvisa förslag
+          </Button>
+        </CardFooter>
+      </form>
     </Card>
   );
 }

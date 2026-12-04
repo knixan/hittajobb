@@ -56,6 +56,8 @@ Vid rotation:
 
 - **Platsbanken** – Arbetsförmedlingens öppna API (JobTech)
 - **ITjobb.se** – scraper för IT-nischad jobbsida
+- **Teamtailor** – generisk integration, verifierad mot Job Solution, Nexer Tech
+  Talent och Ants
 
 Fler källor kan läggas till i `src/integrations/`.
 

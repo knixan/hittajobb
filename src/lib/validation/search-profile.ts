@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { JOB_SOURCE_SLUGS } from "@/lib/job-sources";
+
 const commaSeparatedList = (required: boolean) =>
   z
     .string()
@@ -38,7 +40,7 @@ export const searchProfileSchema = z.object({
     z.coerce.number().int().min(0).max(50).optional(),
   ),
   sourceSlugs: z
-    .array(z.enum(["platsbanken", "itjobb"]))
+    .array(z.enum(JOB_SOURCE_SLUGS))
     .min(1, "Välj minst en jobkälla."),
   active: z.boolean(),
 });

@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  syncItjobb: vi.fn(),
+  syncPlatsbanken: vi.fn(),
+  syncTeamtailor: vi.fn(),
+  syncMunicipalities: vi.fn(),
+  syncVakanser: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: { searchProfile: { findMany: mocks.findMany } },
+}));
+vi.mock("@/integrations/itjobb/sync", () => ({
+  syncItjobbForProfile: mocks.syncItjobb,
+}));
+vi.mock("@/integrations/kommun/sync", () => ({
+  syncMunicipalitiesForProfile: mocks.syncMunicipalities,
+}));
+vi.mock("@/integrations/platsbanken/sync", () => ({
+  syncPlatsbankenForProfile: mocks.syncPlatsbanken,
+}));
+vi.mock("@/integrations/teamtailor/sync", () => ({
+  syncTeamtailorForProfile: mocks.syncTeamtailor,
+}));
+vi.mock("@/integrations/vakanser/sync", () => ({
+  syncVakanserForProfile: mocks.syncVakanser,
+}));
+
+import { GET } from "@/app/api/cron/sync-jobs/route";
+
+describe("scheduled job sync", () => {
+  beforeEach(() => {
+    process.env.CRON_SECRET = "test-cron-secret";
+    mocks.findMany.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    delete process.env.CRON_SECRET;
+  });
+
+  it("fails closed when the secret is missing", async () => {
+    delete process.env.CRON_SECRET;
+    const response = await GET(new Request("https://example.test/api/cron"));
+
+    expect(response.status).toBe(500);
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid bearer token", async () => {
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer wrong" },
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("syncs the configured sources for active profiles", async () => {
+    mocks.findMany.mockResolvedValue([
+      {
+        id: "profile-1",
+        userId: "user-1",
+        name: "Frontend",
+        sources: [
+          { jobSource: { slug: "platsbanken" } },
+          { jobSource: { slug: "itjobb" } },
+          { jobSource: { slug: "kommun" } },
+          { jobSource: { slug: "vakanser" } },
+        ],
+      },
+    ]);
+    mocks.syncPlatsbanken.mockResolvedValue({ fetched: 2, saved: 2 });
+    mocks.syncItjobb.mockResolvedValue({ fetched: 3, saved: 3 });
+    mocks.syncMunicipalities.mockResolvedValue({ fetched: 4, saved: 4 });
+    mocks.syncVakanser.mockResolvedValue({ fetched: 5, saved: 5 });
+
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      synced: 1,
+      results: [
+        { profileId: "profile-1", source: "platsbanken" },
+        { profileId: "profile-1", source: "itjobb" },
+        { profileId: "profile-1", source: "kommun" },
+        { profileId: "profile-1", source: "vakanser" },
+      ],
+    });
+    expect(mocks.syncPlatsbanken).toHaveBeenCalledWith("user-1", "profile-1");
+    expect(mocks.syncItjobb).toHaveBeenCalledWith("user-1", "profile-1");
+    expect(mocks.syncMunicipalities).toHaveBeenCalledWith(
+      "user-1",
+      "profile-1",
+    );
+    expect(mocks.syncVakanser).toHaveBeenCalledWith("user-1", "profile-1");
+  });
+});

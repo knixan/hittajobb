@@ -16,9 +16,12 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { JOB_SOURCE_OPTIONS } from "@/lib/job-sources";
 
 type SearchProfileFormProps = {
   profile?: {
@@ -104,9 +107,9 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             Skriv ett värde och tryck Enter eller komma för att lägga till det.
           </FieldDescription>
         </Field>
-        <Field>
-          <FieldLabel>Arbetsformer</FieldLabel>
-          <div className="flex flex-wrap gap-4">
+        <FieldSet>
+          <FieldLegend>Arbetsformer</FieldLegend>
+          <FieldGroup className="flex-row flex-wrap">
             {[
               ["REMOTE", "Distans"],
               ["HYBRID", "Hybrid"],
@@ -114,11 +117,7 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             ].map(([value, label]) => {
               const id = `workplace-${value}-${profile?.id ?? "new"}`;
               return (
-                <label
-                  key={value}
-                  className="flex items-center gap-2 text-sm"
-                  htmlFor={id}
-                >
+                <Field key={value} orientation="horizontal">
                   <Checkbox
                     id={id}
                     name="workplaceTypes"
@@ -130,12 +129,12 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
                     }
                     disabled={pending}
                   />
-                  {label}
-                </label>
+                  <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                </Field>
               );
             })}
-          </div>
-        </Field>
+          </FieldGroup>
+        </FieldSet>
         <Field>
           <FieldLabel htmlFor={`excluded-${profile?.id ?? "new"}`}>
             Exkludera titlar och nyckelord
@@ -168,20 +167,13 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
           />
           <FieldDescription>År. Lämna tomt för obegränsat.</FieldDescription>
         </Field>
-        <Field>
-          <FieldLabel>Jobbkällor</FieldLabel>
-          <div className="flex flex-wrap gap-4">
-            {[
-              ["platsbanken", "Platsbanken"],
-              ["itjobb", "ITjobb.se"],
-            ].map(([value, label]) => {
+        <FieldSet>
+          <FieldLegend>Jobbkällor</FieldLegend>
+          <FieldGroup className="flex-row flex-wrap">
+            {JOB_SOURCE_OPTIONS.map(({ slug: value, label }) => {
               const id = `source-${value}-${profile?.id ?? "new"}`;
               return (
-                <label
-                  key={value}
-                  className="flex items-center gap-2 text-sm"
-                  htmlFor={id}
-                >
+                <Field key={value} orientation="horizontal">
                   <Checkbox
                     id={id}
                     name="sourceSlugs"
@@ -191,12 +183,12 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
                     }
                     disabled={pending}
                   />
-                  {label}
-                </label>
+                  <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                </Field>
               );
             })}
-          </div>
-        </Field>
+          </FieldGroup>
+        </FieldSet>
         <Field orientation="horizontal">
           <Checkbox
             id={`active-${profile?.id ?? "new"}`}

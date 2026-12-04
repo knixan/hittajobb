@@ -79,7 +79,7 @@ export async function syncItjobbForProfile(
 
   for (const hit of hitsById.values()) {
     const data = mapItjobbHit(hit, source.id);
-    const excluded = isExcluded(profile, hit);
+    const evaluation = evaluateItjobbMatch(profile, hit);
     const job = await prisma.job.upsert({
       where: {
         sourceId_externalId: {
@@ -96,7 +96,7 @@ export async function syncItjobbForProfile(
       select: { id: true },
     });
 
-    if (!excluded) {
+    if (!evaluation.excluded) {
       await prisma.jobMatch.updateMany({
         where: {
           searchProfileId: profile.id,
@@ -117,13 +117,16 @@ export async function syncItjobbForProfile(
       create: {
         searchProfileId: profile.id,
         jobId: job.id,
-        reasons: excluded
-          ? ["Exkluderad: matchade ett exkluderingsvillkor."]
-          : ["Hämtad från ITjobb.se via profilens sökfråga."],
-        progress: excluded ? "DISMISSED" : "UNREAD",
-        relevanceScore: excluded ? 0 : null,
+        reasons: evaluation.reasons,
+        progress: evaluation.excluded ? "DISMISSED" : "UNREAD",
+        relevanceScore: evaluation.excluded ? 0 : null,
       },
-      update: {},
+      update: {
+        reasons: evaluation.reasons,
+        ...(evaluation.excluded
+          ? { progress: "DISMISSED" as const, relevanceScore: 0 }
+          : {}),
+      },
     });
   }
 
@@ -151,14 +154,50 @@ function mapItjobbHit(
   };
 }
 
-function isExcluded(
+function evaluateItjobbMatch(
   profile: { excludedTerms: string[]; maxExperienceYears: number | null },
   hit: ItjobbHit,
-): boolean {
+): { excluded: boolean; reasons: string[] } {
   const text = `${hit.title}\n${hit.description ?? ""}`.toLocaleLowerCase(
     "sv-SE",
   );
-  return profile.excludedTerms.some((term) =>
+  const excludedTerm = profile.excludedTerms.find((term) =>
     text.includes(term.toLocaleLowerCase("sv-SE")),
   );
+  if (excludedTerm) {
+    return {
+      excluded: true,
+      reasons: [`Exkluderad: annonsen innehåller ”${excludedTerm}”.`],
+    };
+  }
+
+  const experience = extractHighestExperienceRequirement(text);
+  if (
+    profile.maxExperienceYears !== null &&
+    experience !== null &&
+    experience > profile.maxExperienceYears
+  ) {
+    return {
+      excluded: true,
+      reasons: [
+        `Exkluderad: annonsen kräver ${experience} års erfarenhet, över profilens gräns ${profile.maxExperienceYears}.`,
+      ],
+    };
+  }
+
+  return {
+    excluded: false,
+    reasons: ["Hämtad från ITjobb.se via profilens kategori och plats."],
+  };
+}
+
+function extractHighestExperienceRequirement(text: string) {
+  const patterns = [
+    /(\d{1,2})\s*(?:\+\s*)?år(?:s)?\s+(?:relevant\s+)?(?:arbetslivs)?erfarenhet/giu,
+    /(\d{1,2})\s*(?:\+\s*)?years?(?:\s+of)?\s+(?:relevant\s+)?experience/giu,
+  ];
+  const values = patterns.flatMap((pattern) =>
+    [...text.matchAll(pattern)].map((match) => Number(match[1])),
+  );
+  return values.length > 0 ? Math.max(...values) : null;
 }

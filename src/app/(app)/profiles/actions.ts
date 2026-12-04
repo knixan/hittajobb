@@ -5,7 +5,11 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 
 import { syncItjobbForProfile } from "@/integrations/itjobb/sync";
+import { syncMunicipalitiesForProfile } from "@/integrations/kommun/sync";
 import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
+import { syncTeamtailorForProfile } from "@/integrations/teamtailor/sync";
+import { syncVakanserForProfile } from "@/integrations/vakanser/sync";
+import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
 import {
@@ -44,27 +48,18 @@ export async function saveSearchProfileAction(
 
   const user = await requireCurrentUserForMutation();
   const { id, sourceSlugs, ...data } = parsed.data;
-  const sourceDefaults: Record<
-    string,
-    { name: string; baseUrl: string; kind: "API" | "SCRAPER" }
-  > = {
-    platsbanken: {
-      name: "Platsbanken",
-      baseUrl: "https://arbetsformedlingen.se/platsbanken/annonser",
-      kind: "API",
-    },
-    itjobb: {
-      name: "ITjobb.se",
-      baseUrl: "https://itjobb.se",
-      kind: "SCRAPER",
-    },
-  };
   const sources = await Promise.all(
     sourceSlugs.map((slug) => {
-      const defaults = sourceDefaults[slug]!;
+      const source = getJobSource(slug as JobSourceSlug);
+      const defaults = {
+        slug: source.slug,
+        name: source.name,
+        baseUrl: source.baseUrl,
+        kind: source.kind,
+      };
       return prisma.jobSource.upsert({
         where: { slug },
-        create: { slug, ...defaults },
+        create: defaults,
         update: { enabled: true },
         select: { id: true },
       });
@@ -148,6 +143,15 @@ export async function syncSearchProfileAction(formData: FormData) {
       : Promise.resolve(null),
     slugs.includes("itjobb")
       ? syncItjobbForProfile(user.id, parsedId.data)
+      : Promise.resolve(null),
+    slugs.includes("teamtailor")
+      ? syncTeamtailorForProfile(user.id, parsedId.data)
+      : Promise.resolve(null),
+    slugs.includes("kommun")
+      ? syncMunicipalitiesForProfile(user.id, parsedId.data)
+      : Promise.resolve(null),
+    slugs.includes("vakanser")
+      ? syncVakanserForProfile(user.id, parsedId.data)
       : Promise.resolve(null),
   ]);
 

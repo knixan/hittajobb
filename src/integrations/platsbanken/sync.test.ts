@@ -24,7 +24,11 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
+import {
+  evaluateProfileMatch,
+  extractHighestExperienceRequirement,
+  syncPlatsbankenForProfile,
+} from "@/integrations/platsbanken/sync";
 
 const hit = {
   id: "123",
@@ -72,5 +76,35 @@ describe("Platsbanken sync", () => {
       syncPlatsbankenForProfile("user-2", "profile-1"),
     ).rejects.toThrow("Sökprofilen kunde inte hittas");
     expect(mocks.search).not.toHaveBeenCalled();
+  });
+
+  it("evaluates exclusions and experience requirements in the full ad text", () => {
+    const evaluation = evaluateProfileMatch(
+      {
+        roles: ["Frontendutvecklare"],
+        keywords: ["React"],
+        workplaceTypes: ["REMOTE", "HYBRID", "ONSITE"],
+        excludedTerms: ["personalansvar"],
+        maxExperienceYears: 5,
+      },
+      {
+        ...hit,
+        description: {
+          text: "Rollen har personalansvar och kräver 7 års erfarenhet av React.",
+        },
+      },
+    );
+
+    expect(evaluation.excluded).toBe(true);
+    expect(evaluation.reasons.join(" ")).toContain("personalansvar");
+    expect(evaluation.reasons.join(" ")).toContain("7 års erfarenhet");
+  });
+
+  it("extracts the highest experience requirement from the whole description", () => {
+    expect(
+      extractHighestExperienceRequirement(
+        "Du har 3 års erfarenhet av React och minst 6 years of relevant experience overall.",
+      ),
+    ).toBe(6);
   });
 });

@@ -18,8 +18,17 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/integrations/itjobb/sync", () => ({
   syncItjobbForProfile: vi.fn(),
 }));
+vi.mock("@/integrations/kommun/sync", () => ({
+  syncMunicipalitiesForProfile: vi.fn(),
+}));
 vi.mock("@/integrations/platsbanken/sync", () => ({
   syncPlatsbankenForProfile: vi.fn(),
+}));
+vi.mock("@/integrations/teamtailor/sync", () => ({
+  syncTeamtailorForProfile: vi.fn(),
+}));
+vi.mock("@/integrations/vakanser/sync", () => ({
+  syncVakanserForProfile: vi.fn(),
 }));
 vi.mock("@/lib/session", () => ({
   requireCurrentUserForMutation: mocks.requireUser,

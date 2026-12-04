@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   CheckCircle2Icon,
   CircleAlertIcon,
   FileTextIcon,
   SparklesIcon,
-  UploadIcon,
+  Trash2Icon,
 } from "lucide-react";
 
 import { analyzeCvAction, type CvAnalysisState } from "@/app/(app)/cv/actions";
@@ -20,19 +20,34 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
+const initialState: CvAnalysisState = {
+  status: "idle",
+  message: "",
+  suggestions: [],
+};
+
 export function CvUploadForm() {
-  const initialState: CvAnalysisState = {
-    status: "idle",
-    message: "",
-    suggestions: [],
-  };
   const [state, formAction, pending] = useActionState(
     analyzeCvAction,
     initialState,
   );
   const fileRef = useRef<HTMLInputElement>(null);
+  const [cleared, setCleared] = useState(false);
+  const visibleState = cleared ? initialState : state;
+
+  function clearAnalysis() {
+    if (fileRef.current) fileRef.current.value = "";
+    setCleared(true);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,56 +64,68 @@ export function CvUploadForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={formAction} className="flex flex-col gap-4">
-            <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-colors hover:border-primary hover:bg-muted/50">
-              <UploadIcon className="size-8 text-muted-foreground" />
-              <span className="text-sm font-medium">
-                Klicka för att välja fil
-              </span>
-              <span className="text-xs text-muted-foreground">
-                PDF eller TXT, max 5 MB
-              </span>
-              <input
-                ref={fileRef}
-                type="file"
-                name="cv"
-                accept=".pdf,.txt,application/pdf,text/plain"
-                className="sr-only"
-                required
-                disabled={pending}
-              />
-            </label>
-            <Button type="submit" disabled={pending}>
-              {pending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <SparklesIcon data-icon="inline-start" aria-hidden="true" />
-              )}
-              {pending ? "Analyserar…" : "Analysera CV"}
-            </Button>
+          <form action={formAction} onSubmit={() => setCleared(false)}>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="cv-file">CV-fil</FieldLabel>
+                <Input
+                  id="cv-file"
+                  ref={fileRef}
+                  type="file"
+                  name="cv"
+                  accept=".pdf,.txt,application/pdf,text/plain"
+                  required
+                  disabled={pending}
+                />
+                <FieldDescription>PDF eller TXT, max 5 MB.</FieldDescription>
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={pending}>
+                  {pending ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <SparklesIcon data-icon="inline-start" aria-hidden="true" />
+                  )}
+                  {pending ? "Analyserar…" : "Analysera CV"}
+                </Button>
+                {visibleState.status !== "idle" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={clearAnalysis}
+                    disabled={pending}
+                  >
+                    <Trash2Icon data-icon="inline-start" aria-hidden="true" />
+                    Rensa analys
+                  </Button>
+                ) : null}
+              </div>
+            </FieldGroup>
           </form>
         </CardContent>
       </Card>
 
-      {state.status !== "idle" ? (
-        <Alert variant={state.status === "error" ? "destructive" : "default"}>
-          {state.status === "error" ? (
+      {visibleState.status !== "idle" ? (
+        <Alert
+          variant={visibleState.status === "error" ? "destructive" : "default"}
+        >
+          {visibleState.status === "error" ? (
             <CircleAlertIcon aria-hidden="true" />
           ) : (
             <CheckCircle2Icon aria-hidden="true" />
           )}
-          <AlertDescription>{state.message}</AlertDescription>
+          <AlertDescription>{visibleState.message}</AlertDescription>
         </Alert>
       ) : null}
 
-      {state.suggestions.length > 0 ? (
+      {visibleState.suggestions.length > 0 ? (
         <section className="flex flex-col gap-4" aria-label="Profilförslag">
           <h2 className="text-xl font-semibold">Profilförslag</h2>
           <p className="text-sm text-muted-foreground">
             Granska och godkänn varje förslag för att skapa en sökprofil.
             Redigera gärna innan du sparar.
           </p>
-          {state.suggestions.map((suggestion, index) => (
+          {visibleState.suggestions.map((suggestion, index) => (
             <CvSuggestionCard key={index} suggestion={suggestion} />
           ))}
         </section>
