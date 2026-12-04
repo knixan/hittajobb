@@ -7,8 +7,9 @@ import {
   type JobClassification,
 } from "@/lib/validation/ai";
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_REQUESTS = 5;
+import { registerRateLimitedRequest } from "./rate-limit";
+
+export { AiRateLimitError } from "./rate-limit";
 
 const responseJsonSchema = {
   type: "object",
@@ -44,7 +45,6 @@ const responseJsonSchema = {
   ],
 } as const;
 
-export class AiRateLimitError extends Error {}
 export class JobMatchNotFoundError extends Error {}
 
 export async function classifyJobForUser(
@@ -128,19 +128,6 @@ export async function classifyJobForUser(
   ]);
 
   return classification;
-}
-
-async function registerRateLimitedRequest(userId: string, jobId: string) {
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
-  const recentRequests = await prisma.aiRequest.count({
-    where: { userId, createdAt: { gte: windowStart } },
-  });
-
-  if (recentRequests >= RATE_LIMIT_REQUESTS) {
-    throw new AiRateLimitError("För många AI-anrop. Försök igen om en minut.");
-  }
-
-  await prisma.aiRequest.create({ data: { userId, jobId } });
 }
 
 function buildPrompt(match: {

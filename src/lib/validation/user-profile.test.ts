@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+
+import { userProfileSchema } from "@/lib/validation/user-profile";
+
+describe("Validering av användarprofil", () => {
+  const valid = {
+    experience: "Fem års erfarenhet som frontendutvecklare.",
+    strengths: "React, TypeScript och tillgänglighet.",
+    lookingFor: "En produktnära roll med modernt teknikval.",
+    tonePreference: "professionell",
+  };
+
+  it("accepterar giltig profil", () => {
+    expect(userProfileSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("trimmar blanksteg", () => {
+    const result = userProfileSchema.parse({
+      ...valid,
+      experience: "  Fem års erfarenhet som utvecklare.  ",
+    });
+    expect(result.experience).toBe("Fem års erfarenhet som utvecklare.");
+  });
+
+  it("avvisar för kort erfarenhetstext", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, experience: "Kort" }).success,
+    ).toBe(false);
+  });
+
+  it("avvisar för kort styrketext", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, strengths: "Bra" }).success,
+    ).toBe(false);
+  });
+
+  it("avvisar för kort sökertext", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, lookingFor: "Jobb" }).success,
+    ).toBe(false);
+  });
+
+  it("avvisar tomt tonläge", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, tonePreference: "" }).success,
+    ).toBe(false);
+  });
+
+  it("avvisar erfarenhetstext som är för lång", () => {
+    expect(
+      userProfileSchema.safeParse({
+        ...valid,
+        experience: "a".repeat(5001),
+      }).success,
+    ).toBe(false);
+  });
+});

@@ -34,3 +34,76 @@ export async function setJobProgressAction(formData: FormData) {
 
   revalidatePath("/dashboard");
 }
+
+const toggleStarSchema = z.object({
+  jobId: z.string().cuid(),
+  searchProfileId: z.string().cuid(),
+  starred: z.coerce.boolean(),
+});
+
+export async function toggleStarAction(formData: FormData) {
+  const parsed = toggleStarSchema.safeParse({
+    jobId: formData.get("jobId"),
+    searchProfileId: formData.get("searchProfileId"),
+    starred: formData.get("starred"),
+  });
+  if (!parsed.success) return;
+
+  const user = await requireCurrentUserForMutation();
+  await prisma.jobMatch.updateMany({
+    where: {
+      jobId: parsed.data.jobId,
+      searchProfileId: parsed.data.searchProfileId,
+      searchProfile: { userId: user.id },
+    },
+    data: { starred: parsed.data.starred },
+  });
+
+  revalidatePath("/dashboard");
+}
+
+const deleteMatchSchema = z.object({
+  jobId: z.string().cuid(),
+  searchProfileId: z.string().cuid(),
+});
+
+export async function deleteMatchAction(formData: FormData) {
+  const parsed = deleteMatchSchema.safeParse({
+    jobId: formData.get("jobId"),
+    searchProfileId: formData.get("searchProfileId"),
+  });
+  if (!parsed.success) return;
+
+  const user = await requireCurrentUserForMutation();
+  await prisma.jobMatch.deleteMany({
+    where: {
+      jobId: parsed.data.jobId,
+      searchProfileId: parsed.data.searchProfileId,
+      searchProfile: { userId: user.id },
+    },
+  });
+
+  revalidatePath("/dashboard");
+}
+
+const clearMatchesSchema = z.object({
+  searchProfileId: z.string().cuid(),
+});
+
+export async function clearUnstarredMatchesAction(formData: FormData) {
+  const parsed = clearMatchesSchema.safeParse({
+    searchProfileId: formData.get("searchProfileId"),
+  });
+  if (!parsed.success) return;
+
+  const user = await requireCurrentUserForMutation();
+  await prisma.jobMatch.deleteMany({
+    where: {
+      searchProfileId: parsed.data.searchProfileId,
+      searchProfile: { userId: user.id },
+      starred: false,
+    },
+  });
+
+  revalidatePath("/dashboard");
+}

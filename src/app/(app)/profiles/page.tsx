@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SearchIcon } from "lucide-react";
 
 import { ProfileActions } from "@/components/profiles/profile-actions";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -16,12 +18,19 @@ import {
 } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Sökprofiler",
 };
 
-export default function ProfilesPage() {
+type ProfilesSearchParams = Promise<{ tab?: string }>;
+
+export default function ProfilesPage({
+  searchParams,
+}: {
+  searchParams: ProfilesSearchParams;
+}) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -33,35 +42,25 @@ export default function ProfilesPage() {
         </p>
       </div>
 
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <SearchIcon
-            aria-hidden="true"
-            className="size-5 text-muted-foreground"
-          />
-          <CardTitle>Ny sökprofil</CardTitle>
-          <CardDescription>
-            Du kan finjustera profilen när som helst.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SearchProfileForm />
-        </CardContent>
-      </Card>
-
       <Suspense
         fallback={
           <p className="text-sm text-muted-foreground">Laddar sökprofiler…</p>
         }
       >
-        <ProfileList />
+        <ProfilesContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ProfileList() {
-  const user = await requireCurrentUser();
+async function ProfilesContent({
+  searchParams,
+}: {
+  searchParams: ProfilesSearchParams;
+}) {
+  const [user, query] = await Promise.all([requireCurrentUser(), searchParams]);
+  const activeTab = query.tab === "new" ? "new" : "list";
+
   const profiles = await prisma.searchProfile.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
@@ -79,50 +78,101 @@ async function ProfileList() {
     },
   });
 
-  if (profiles.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed p-8 text-center">
-        <p className="font-medium">Inga sökprofiler ännu</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Skapa din första profil i formuläret ovan.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <section
-      className="grid gap-4 lg:grid-cols-2"
-      aria-label="Dina sökprofiler"
-    >
-      {profiles.map((profile) => (
-        <Card key={profile.id}>
+    <>
+      <nav className="flex gap-2" aria-label="Flikar">
+        <Link
+          href="/profiles"
+          prefetch
+          className={cn(
+            buttonVariants({
+              size: "sm",
+              variant: activeTab === "list" ? "default" : "outline",
+            }),
+          )}
+        >
+          Sökprofiler
+          {profiles.length > 0 ? (
+            <Badge variant="secondary" className="ml-1">
+              {profiles.length}
+            </Badge>
+          ) : null}
+        </Link>
+        <Link
+          href="/profiles?tab=new"
+          prefetch
+          className={cn(
+            buttonVariants({
+              size: "sm",
+              variant: activeTab === "new" ? "default" : "outline",
+            }),
+          )}
+        >
+          Ny sökprofil
+        </Link>
+      </nav>
+
+      {activeTab === "new" ? (
+        <Card className="max-w-2xl">
           <CardHeader>
-            <CardTitle>{profile.name}</CardTitle>
+            <SearchIcon
+              aria-hidden="true"
+              className="size-5 text-muted-foreground"
+            />
+            <CardTitle>Ny sökprofil</CardTitle>
             <CardDescription>
-              {profile.roles.join(" · ")} — {profile.locations.join(" · ")}
+              Du kan finjustera profilen när som helst.
             </CardDescription>
-            <CardAction>
-              <Badge variant={profile.active ? "secondary" : "outline"}>
-                {profile.active ? "Aktiv" : "Pausad"}
-              </Badge>
-            </CardAction>
           </CardHeader>
           <CardContent>
-            <SearchProfileForm
-              profile={{
-                ...profile,
-                sourceSlugs: profile.sources.map(
-                  ({ jobSource }) => jobSource.slug,
-                ),
-              }}
-            />
+            <SearchProfileForm />
           </CardContent>
-          <CardFooter>
-            <ProfileActions profileId={profile.id} />
-          </CardFooter>
         </Card>
-      ))}
-    </section>
+      ) : profiles.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-8 text-center">
+          <p className="font-medium">Inga sökprofiler ännu</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <Link href="/profiles?tab=new" className="underline">
+              Skapa din första profil
+            </Link>{" "}
+            för att börja bevaka jobb.
+          </p>
+        </div>
+      ) : (
+        <section
+          className="grid gap-4 lg:grid-cols-2"
+          aria-label="Dina sökprofiler"
+        >
+          {profiles.map((profile) => (
+            <Card key={profile.id}>
+              <CardHeader>
+                <CardTitle>{profile.name}</CardTitle>
+                <CardDescription>
+                  {profile.roles.join(" · ")} — {profile.locations.join(" · ")}
+                </CardDescription>
+                <CardAction>
+                  <Badge variant={profile.active ? "secondary" : "outline"}>
+                    {profile.active ? "Aktiv" : "Pausad"}
+                  </Badge>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <SearchProfileForm
+                  profile={{
+                    ...profile,
+                    sourceSlugs: profile.sources.map(
+                      ({ jobSource }) => jobSource.slug,
+                    ),
+                  }}
+                />
+              </CardContent>
+              <CardFooter>
+                <ProfileActions profileId={profile.id} />
+              </CardFooter>
+            </Card>
+          ))}
+        </section>
+      )}
+    </>
   );
 }

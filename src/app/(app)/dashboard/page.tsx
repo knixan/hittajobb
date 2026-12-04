@@ -11,6 +11,10 @@ import {
 
 import { setJobProgressAction } from "@/app/(app)/dashboard/actions";
 import { ClassifyButton } from "@/components/jobs/classify-button";
+import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
+import { CoverLetterButton } from "@/components/jobs/cover-letter-button";
+import { DeleteMatchButton } from "@/components/jobs/delete-match-button";
+import { StarButton } from "@/components/jobs/star-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -109,6 +113,7 @@ async function DashboardResults({
       searchProfile: { userId: user.id },
       progress:
         query.status === "excluded" ? "DISMISSED" : { not: "DISMISSED" },
+      ...(query.status === "starred" ? { starred: true } : {}),
       job: {
         ...(query.location
           ? {
@@ -207,12 +212,27 @@ async function DashboardResults({
           defaultValue={query.status ?? "included"}
         >
           <option value="included">Inkluderade jobb</option>
+          <option value="starred">Stjärnmärkta</option>
           <option value="excluded">Exkluderade jobb</option>
         </select>
         <Button type="submit" size="sm">
           Filtrera
         </Button>
       </form>
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          {matches.length} jobb
+          {matches.filter((m) => m.starred).length > 0
+            ? ` · ${matches.filter((m) => m.starred).length} stjärnmärkta`
+            : ""}
+        </p>
+        <ClearMatchesButton
+          searchProfileId={selectedProfile.id}
+          unstarredCount={matches.filter((m) => !m.starred).length}
+          starredCount={matches.filter((m) => m.starred).length}
+        />
+      </div>
 
       {matches.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center">
@@ -241,6 +261,11 @@ async function DashboardResults({
                   <Badge variant="outline">
                     {progressLabel(match.progress)}
                   </Badge>
+                  <StarButton
+                    jobId={match.jobId}
+                    searchProfileId={selectedProfile.id}
+                    starred={match.starred}
+                  />
                 </CardAction>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -294,9 +319,18 @@ async function DashboardResults({
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <DeleteMatchButton
+                    jobId={match.jobId}
+                    searchProfileId={selectedProfile.id}
+                  />
                   <ClassifyButton
                     jobId={match.jobId}
                     searchProfileId={selectedProfile.id}
+                  />
+                  <CoverLetterButton
+                    jobId={match.jobId}
+                    searchProfileId={selectedProfile.id}
+                    jobTitle={match.job.title}
                   />
                   <a
                     className={buttonVariants({ size: "sm" })}

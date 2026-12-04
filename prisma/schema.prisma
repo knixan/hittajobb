@@ -102,6 +102,7 @@ model JobMatch {
   relevanceScore  Int?
   reasons         String[]
   progress        JobProgress   @default(UNREAD)
+  starred         Boolean       @default(false)
   matchedAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   searchProfile   SearchProfile @relation(fields: [searchProfileId], references: [id], onDelete: Cascade)
@@ -124,6 +125,8 @@ model User {
   searchProfiles   SearchProfile[]
   geminiCredential GeminiCredential?
   aiRequests       AiRequest[]
+  userProfile      UserProfile?
+  coverLetters     CoverLetter[]
 
   @@unique([email])
   @@map("user")
@@ -190,6 +193,33 @@ model Account {
 
   @@index([userId])
   @@map("account")
+}
+
+model UserProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  experience     String   @db.Text
+  strengths      String   @db.Text
+  lookingFor     String   @db.Text
+  tonePreference String   @default("professionell")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("user_profile")
+}
+
+model CoverLetter {
+  id                String   @id @default(cuid())
+  userId            String
+  jobMatchProfileId String
+  jobMatchJobId     String
+  content           String   @db.Text
+  createdAt         DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("cover_letter")
 }
 
 model Verification {

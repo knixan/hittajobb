@@ -1,0 +1,143 @@
+"use client";
+
+import { useActionState } from "react";
+import { CheckCircle2Icon, UserIcon } from "lucide-react";
+
+import {
+  saveUserProfileAction,
+  type UserProfileActionState,
+} from "@/app/(app)/profile/actions";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+
+type UserProfileFormProps = {
+  experience: string;
+  strengths: string;
+  lookingFor: string;
+  tonePreference: string;
+};
+
+const toneOptions = [
+  { value: "professionell", label: "Professionell" },
+  { value: "personlig", label: "Personlig" },
+  { value: "entusiastisk", label: "Entusiastisk" },
+  { value: "formell", label: "Formell" },
+];
+
+export function UserProfileForm({
+  experience,
+  strengths,
+  lookingFor,
+  tonePreference,
+}: UserProfileFormProps) {
+  const initialState: UserProfileActionState = {
+    status: "idle",
+    message: "",
+  };
+  const [state, formAction, pending] = useActionState(
+    saveUserProfileAction,
+    initialState,
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <UserIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+        <CardTitle>Om mig</CardTitle>
+        <CardDescription>
+          Den här informationen används för att generera personliga brev
+          anpassade till jobbannonser.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={formAction}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="experience">Erfarenhet</FieldLabel>
+              <Textarea
+                id="experience"
+                name="experience"
+                defaultValue={experience}
+                placeholder="Beskriv din arbetslivserfarenhet, roller och branscher du jobbat inom…"
+                required
+                disabled={pending}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="strengths">
+                Styrkor och kompetenser
+              </FieldLabel>
+              <Textarea
+                id="strengths"
+                name="strengths"
+                defaultValue={strengths}
+                placeholder="Vad är du bra på? Tekniker, mjuka kompetenser, certifieringar…"
+                required
+                disabled={pending}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="lookingFor">Vad söker du?</FieldLabel>
+              <Textarea
+                id="lookingFor"
+                name="lookingFor"
+                defaultValue={lookingFor}
+                placeholder="Vilken typ av roll söker du? Vad är viktigt för dig i nästa jobb?"
+                required
+                disabled={pending}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="tonePreference">Tonläge i brev</FieldLabel>
+              <select
+                id="tonePreference"
+                name="tonePreference"
+                defaultValue={tonePreference}
+                disabled={pending}
+                className="h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
+              >
+                {toneOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            {state.status !== "idle" ? (
+              <Alert
+                variant={state.status === "error" ? "destructive" : "default"}
+              >
+                <CheckCircle2Icon aria-hidden="true" />
+                <AlertTitle>
+                  {state.status === "success" ? "Sparat" : "Det gick inte"}
+                </AlertTitle>
+                <AlertDescription>{state.message}</AlertDescription>
+              </Alert>
+            ) : null}
+
+            <Field orientation="horizontal">
+              <Button type="submit" disabled={pending}>
+                {pending ? <Spinner data-icon="inline-start" /> : null}
+                Spara profil
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

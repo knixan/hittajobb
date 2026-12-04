@@ -6,6 +6,7 @@ import {
   ListFilterIcon,
   SearchIcon,
   SettingsIcon,
+  UserIcon,
 } from "lucide-react";
 
 import { SignOutButton } from "@/components/app/sign-out-button";
@@ -58,6 +59,13 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
             >
               <FileTextIcon aria-hidden="true" className="size-4" />
               CV-analys
+            </Link>
+            <Link
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
+              href="/profile"
+            >
+              <UserIcon aria-hidden="true" className="size-4" />
+              Min profil
             </Link>
             <Link
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
