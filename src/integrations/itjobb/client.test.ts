@@ -69,4 +69,14 @@ describe("ITjobb client", () => {
       "ITjobb.se svarade med status 503",
     );
   });
+
+  it("behandlar en okänd platsrutt som noll träffar", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("", { status: 404 }),
+    );
+
+    await expect(
+      searchItjobb({ keywords: ["React"], location: "Östergötland" }),
+    ).resolves.toEqual({ hits: [] });
+  });
 });

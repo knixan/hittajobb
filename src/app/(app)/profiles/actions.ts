@@ -18,6 +18,11 @@ export type SearchProfileActionState = {
   message: string;
 };
 
+export type SyncProfileActionState = {
+  status: "idle" | "success" | "warning" | "error";
+  message: string;
+};
+
 export async function saveSearchProfileAction(
   _previousState: SearchProfileActionState,
   formData: FormData,
@@ -118,9 +123,14 @@ export async function deleteSearchProfileAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-export async function syncSearchProfileAction(formData: FormData) {
+export async function syncSearchProfileAction(
+  _previousState: SyncProfileActionState,
+  formData: FormData,
+): Promise<SyncProfileActionState> {
   const parsedId = searchProfileIdSchema.safeParse(formData.get("id"));
-  if (!parsedId.success) return;
+  if (!parsedId.success) {
+    return { status: "error", message: "Sökprofilen kunde inte hittas." };
+  }
 
   const user = await requireCurrentUserForMutation();
   const profile = await prisma.searchProfile.findFirst({
@@ -130,26 +140,58 @@ export async function syncSearchProfileAction(formData: FormData) {
     },
   });
 
-  if (!profile) return;
+  if (!profile) {
+    return { status: "error", message: "Sökprofilen kunde inte hittas." };
+  }
 
   const slugs = profile.sources.map(({ jobSource }) => jobSource.slug);
   const tasks = slugs
     .map((slug) => {
       const syncer = getSyncer(slug);
-      return syncer ? syncer(user.id, parsedId.data) : null;
+      return syncer ? { slug, promise: syncer(user.id, parsedId.data) } : null;
     })
     .filter((task) => task !== null);
 
-  const results = await Promise.allSettled(tasks);
+  if (tasks.length === 0) {
+    return {
+      status: "error",
+      message: "Sökprofilen har inga tillgängliga jobbkällor.",
+    };
+  }
 
-  const failedCount = results.filter((r) => r.status === "rejected").length;
+  const results = await Promise.allSettled(tasks.map(({ promise }) => promise));
+  const failedSources = results.flatMap((result, index) =>
+    result.status === "rejected" ? [tasks[index]!.slug] : [],
+  );
+  const saved = results.reduce(
+    (total, result) =>
+      result.status === "fulfilled" ? total + result.value.saved : total,
+    0,
+  );
+  const successfulCount = results.length - failedSources.length;
+  const failedLabels = failedSources.map(
+    (slug) => getJobSource(slug as JobSourceSlug).label,
+  );
 
   revalidatePath("/profiles");
   revalidatePath("/dashboard");
 
-  if (failedCount > 0) {
-    throw new Error(
-      `Synkningen misslyckades för ${failedCount} av ${results.length} källor. Försök igen senare.`,
-    );
+  if (successfulCount === 0) {
+    return {
+      status: "error",
+      message: `Inga jobb kunde hämtas. Kunde inte nå: ${failedLabels.join(", ")}. Försök igen senare.`,
+    };
   }
+
+  if (failedSources.length > 0) {
+    return {
+      status: "warning",
+      message: `${saved} jobb hämtades från ${successfulCount} av ${results.length} källor. Kunde inte nå: ${failedLabels.join(", ")}.`,
+    };
+  }
+
+  return {
+    status: "success",
+    message: `${saved} jobb hämtades från ${successfulCount} källor.`,
+  };
 }

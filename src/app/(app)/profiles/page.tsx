@@ -1,14 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { RefreshCwIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 
-import {
-  deleteSearchProfileAction,
-  syncSearchProfileAction,
-} from "@/app/(app)/profiles/actions";
+import { ProfileActions } from "@/components/profiles/profile-actions";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -122,21 +118,8 @@ async function ProfileList() {
               }}
             />
           </CardContent>
-          <CardFooter className="justify-between">
-            <form action={syncSearchProfileAction}>
-              <input type="hidden" name="id" value={profile.id} />
-              <Button type="submit" size="sm" variant="outline">
-                <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                Hämta jobb
-              </Button>
-            </form>
-            <form action={deleteSearchProfileAction}>
-              <input type="hidden" name="id" value={profile.id} />
-              <Button type="submit" size="sm" variant="destructive">
-                <Trash2Icon data-icon="inline-start" aria-hidden="true" />
-                Ta bort
-              </Button>
-            </form>
+          <CardFooter>
+            <ProfileActions profileId={profile.id} />
           </CardFooter>
         </Card>
       ))}

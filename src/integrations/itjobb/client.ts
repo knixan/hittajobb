@@ -54,6 +54,9 @@ export async function searchItjobb({
     signal: AbortSignal.timeout(15_000),
   });
 
+  if (response.status === 404) {
+    return { hits: [] };
+  }
   if (!response.ok) {
     throw new Error(`ITjobb.se svarade med status ${response.status}.`);
   }

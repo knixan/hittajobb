@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   profileSourceDeleteMany: vi.fn(),
   profileSourceCreateMany: vi.fn(),
   $transaction: vi.fn(),
+  getSyncer: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -29,6 +30,9 @@ vi.mock("@/integrations/teamtailor/sync", () => ({
 }));
 vi.mock("@/integrations/vakanser/sync", () => ({
   syncVakanserForProfile: vi.fn(),
+}));
+vi.mock("@/integrations/shared/sync-registry", () => ({
+  getSyncer: mocks.getSyncer,
 }));
 vi.mock("@/lib/session", () => ({
   requireCurrentUserForMutation: mocks.requireUser,
@@ -53,6 +57,7 @@ vi.mock("@/lib/prisma", () => ({
 import {
   deleteSearchProfileAction,
   saveSearchProfileAction,
+  syncSearchProfileAction,
 } from "@/app/(app)/profiles/actions";
 
 describe("search profile actions", () => {
@@ -102,6 +107,36 @@ describe("search profile actions", () => {
     expect(mocks.deleteMany).toHaveBeenCalledWith({
       where: { id: "cm12345678901234567890123", userId: "user-1" },
     });
+  });
+
+  it("returns a warning without leaking errors when one source fails", async () => {
+    const successfulSync = vi.fn().mockResolvedValue({ fetched: 2, saved: 2 });
+    const failedSync = vi
+      .fn()
+      .mockRejectedValue(new Error("Internt fel från extern källa"));
+    mocks.findFirst.mockResolvedValue({
+      sources: [
+        { jobSource: { slug: "platsbanken" } },
+        { jobSource: { slug: "vakanser" } },
+      ],
+    });
+    mocks.getSyncer.mockImplementation((slug) =>
+      slug === "platsbanken" ? successfulSync : failedSync,
+    );
+    const formData = new FormData();
+    formData.set("id", "cm12345678901234567890123");
+
+    const result = await syncSearchProfileAction(
+      { status: "idle", message: "" },
+      formData,
+    );
+
+    expect(result).toEqual({
+      status: "warning",
+      message:
+        "2 jobb hämtades från 1 av 2 källor. Kunde inte nå: Vakanser.se.",
+    });
+    expect(result.message).not.toContain("Internt fel");
   });
 });
 
