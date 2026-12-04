@@ -50,6 +50,14 @@ export const WORKPLACE_TYPE_OPTIONS = [
   ["ONSITE", "På plats"],
 ] as const;
 
+const WORKPLACE_LOCATION_PATTERN =
+  /^(?:remote|fully remote|distans|på distans|distansarbete|hybrid|hemifrån|work from home)$/iu;
+
+/** Sant om en "plats" egentligen är en arbetsform, t.ex. Remote eller Distans. */
+export function isWorkplaceLocation(value: string) {
+  return WORKPLACE_LOCATION_PATTERN.test(value.trim());
+}
+
 export type JobSourceSlug = (typeof JOB_SOURCE_SLUGS)[number];
 
 export function getJobSource(slug: JobSourceSlug) {

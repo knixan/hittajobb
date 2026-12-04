@@ -39,6 +39,8 @@ model SearchProfile {
   excludedTerms      String[]
   maxExperienceYears Int?
   active             Boolean               @default(true)
+  /// Senaste gången jobb hämtades för profilen.
+  lastSyncedAt       DateTime?
   user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   sources            SearchProfileSource[]
   matches            JobMatch[]
@@ -101,6 +103,8 @@ model JobMatch {
   jobId           String
   relevanceScore  Int?
   reasons         String[]
+  /// Antal matchande roller (x2) och nyckelord. Sorterar jobb som AI inte rankat.
+  keywordScore    Int           @default(0)
   progress        JobProgress   @default(UNREAD)
   starred         Boolean       @default(false)
   /// Satt när användaren tagit bort jobbet från listan. Synken visar det aldrig igen.

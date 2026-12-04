@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import {
+  useActionState,
+  useId,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { CheckIcon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
 
 import {
@@ -30,7 +36,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { JOB_SOURCE_OPTIONS, WORKPLACE_TYPE_OPTIONS } from "@/lib/job-sources";
+import {
+  isWorkplaceLocation,
+  JOB_SOURCE_OPTIONS,
+  WORKPLACE_TYPE_OPTIONS,
+} from "@/lib/job-sources";
 import type { CvProfileSuggestion } from "@/lib/validation/cv";
 
 type CvSuggestionCardProps = {
@@ -39,10 +49,19 @@ type CvSuggestionCardProps = {
 
 export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
   const fieldId = useId();
-  const [state, formAction, pending] = useActionState(saveSearchProfileAction, {
-    status: "idle",
-    message: "",
-  } satisfies SearchProfileActionState);
+  const [state, formAction, actionPending] = useActionState(
+    saveSearchProfileAction,
+    { status: "idle", message: "" } satisfies SearchProfileActionState,
+  );
+  const [transitionPending, startTransition] = useTransition();
+  const pending = actionPending || transitionPending;
+
+  // onSubmit så att React inte tömmer formuläret när servern svarar med fel.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed) return null;
@@ -84,8 +103,13 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
             ? `, cirka ${suggestion.estimatedYears} år`
             : ""}
         </p>
+        {suggestion.industries.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Branscher: {suggestion.industries.join(", ")}
+          </p>
+        ) : null}
       </CardHeader>
-      <form action={formAction}>
+      <form onSubmit={handleSubmit}>
         <CardContent>
           <FieldGroup>
             <Field>
@@ -111,17 +135,12 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
             </Field>
             <Field>
               <FieldLabel htmlFor={`${fieldId}-keywords`}>
-                Kompetenser, verktyg och branscher
+                Nyckelord (kompetenser och verktyg)
               </FieldLabel>
               <TagInput
                 id={`${fieldId}-keywords`}
                 name="keywords"
-                defaultValue={[
-                  ...new Set([
-                    ...suggestion.keywords,
-                    ...suggestion.industries,
-                  ]),
-                ]}
+                defaultValue={suggestion.keywords}
                 disabled={pending}
               />
             </Field>
@@ -130,8 +149,10 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
               <TagInput
                 id={`${fieldId}-locations`}
                 name="locations"
-                defaultValue={suggestion.suggestedLocations}
-                placeholder="Stockholm, Remote"
+                defaultValue={suggestion.suggestedLocations.filter(
+                  (location) => !isWorkplaceLocation(location),
+                )}
+                placeholder="Stockholm, Uppsala"
                 disabled={pending}
               />
               <FieldDescription>

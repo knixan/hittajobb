@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition, type FormEvent } from "react";
 import { CheckCircle2Icon, CircleAlertIcon, SaveIcon } from "lucide-react";
 
 import {
@@ -43,14 +43,28 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
     status: "idle",
     message: "",
   };
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, actionPending] = useActionState(
     saveSearchProfileAction,
     initialState,
   );
+  const [transitionPending, startTransition] = useTransition();
+  const pending = actionPending || transitionPending;
+
+  // onSubmit i stället för action={...}: React tömmer annars formuläret efter
+  // varje skickning, även när servern svarar med ett fel.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
 
   return (
-    <form action={formAction}>
-      {profile ? <input type="hidden" name="id" value={profile.id} /> : null}
+    <form onSubmit={handleSubmit}>
+      {profile ? (
+        <input type="hidden" name="id" value={profile.id} />
+      ) : (
+        <input type="hidden" name="openJobs" value="true" />
+      )}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`name-${profile?.id ?? "new"}`}>Namn</FieldLabel>
@@ -76,6 +90,10 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             placeholder="Frontendutvecklare, Webbutvecklare"
             disabled={pending}
           />
+          <FieldDescription>
+            Jobben söks fram med rollerna. Skriv dem som de brukar stå i
+            annonser.
+          </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`keywords-${profile?.id ?? "new"}`}>
@@ -89,7 +107,8 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             disabled={pending}
           />
           <FieldDescription>
-            Skriv ett värde och tryck Enter eller komma för att lägga till det.
+            Nyckelorden breddar inte sökningen. Jobb som nämner dem rankas
+            högre. Tryck Enter eller komma för att lägga till ett värde.
           </FieldDescription>
         </Field>
         <Field>
@@ -100,11 +119,11 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             id={`locations-${profile?.id ?? "new"}`}
             name="locations"
             defaultValue={profile?.locations}
-            placeholder="Stockholm, Remote"
+            placeholder="Stockholm, Uppsala"
             disabled={pending}
           />
           <FieldDescription>
-            Skriv ett värde och tryck Enter eller komma för att lägga till det.
+            Orter eller län. Distans och hybrid väljer du under Arbetsformer.
           </FieldDescription>
         </Field>
         <FieldSet>
@@ -219,7 +238,11 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
           ) : (
             <SaveIcon data-icon="inline-start" aria-hidden="true" />
           )}
-          {profile ? "Spara ändringar" : "Skapa sökprofil"}
+          {profile
+            ? "Spara ändringar"
+            : pending
+              ? "Skapar profil och hämtar jobb…"
+              : "Skapa och hämta jobb"}
         </Button>
       </FieldGroup>
     </form>

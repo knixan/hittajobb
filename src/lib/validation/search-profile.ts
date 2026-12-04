@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { JOB_SOURCE_SLUGS } from "@/lib/job-sources";
+import { isWorkplaceLocation, JOB_SOURCE_SLUGS } from "@/lib/job-sources";
 
 const commaSeparatedList = (required: boolean) =>
   z
@@ -30,7 +30,10 @@ export const searchProfileSchema = z.object({
     .max(80, "Namnet får vara högst 80 tecken."),
   roles: commaSeparatedList(true),
   keywords: commaSeparatedList(true),
-  locations: commaSeparatedList(true),
+  locations: commaSeparatedList(true).refine(
+    (items) => !items.some(isWorkplaceLocation),
+    "Ange orter som plats. Välj Distans eller Hybrid under Arbetsformer i stället.",
+  ),
   workplaceTypes: z
     .array(z.enum(["REMOTE", "HYBRID", "ONSITE"]))
     .min(1, "Välj minst en arbetsform."),
@@ -41,7 +44,7 @@ export const searchProfileSchema = z.object({
   ),
   sourceSlugs: z
     .array(z.enum(JOB_SOURCE_SLUGS))
-    .min(1, "Välj minst en jobkälla."),
+    .min(1, "Välj minst en jobbkälla."),
   active: z.boolean(),
 });
 

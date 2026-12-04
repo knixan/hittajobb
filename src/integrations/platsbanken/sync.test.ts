@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   sourceUpsert: vi.fn(),
-  profileSourceUpsert: vi.fn(),
   jobUpsert: vi.fn(),
   matchUpdateMany: vi.fn(),
   matchUpsert: vi.fn(),
+  matchDeleteMany: vi.fn(),
   search: vi.fn(),
 }));
 
@@ -18,16 +18,23 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     searchProfile: { findFirst: mocks.findFirst },
     jobSource: { upsert: mocks.sourceUpsert },
-    searchProfileSource: { upsert: mocks.profileSourceUpsert },
     job: { upsert: mocks.jobUpsert },
-    jobMatch: { updateMany: mocks.matchUpdateMany, upsert: mocks.matchUpsert },
+    jobMatch: {
+      updateMany: mocks.matchUpdateMany,
+      upsert: mocks.matchUpsert,
+      deleteMany: mocks.matchDeleteMany,
+    },
   },
 }));
 
-import { extractHighestExperienceRequirement } from "@/integrations/shared/evaluation";
 import {
-  evaluateProfileMatch,
+  evaluateHit,
+  extractHighestExperienceRequirement,
+} from "@/integrations/shared/evaluation";
+import {
+  getSearchQueries,
   getSearchTerms,
+  mapPlatsbankenHit,
   syncPlatsbankenForProfile,
 } from "@/integrations/platsbanken/sync";
 
@@ -59,6 +66,17 @@ describe("Platsbanken sync", () => {
   });
 
   it("verifies ownership and deduplicates the same ad across locations", async () => {
+    mocks.findFirst.mockResolvedValueOnce({
+      id: "profile-1",
+      roles: [],
+      keywords: ["React"],
+      locations: ["Stockholm", "Uppsala"],
+      workplaceTypes: [],
+      excludedTerms: [],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "platsbanken" } }],
+    });
+
     const result = await syncPlatsbankenForProfile("user-1", "profile-1");
 
     expect(mocks.findFirst).toHaveBeenCalledWith(
@@ -70,7 +88,15 @@ describe("Platsbanken sync", () => {
     expect(result).toEqual({ fetched: 1, saved: 1 });
   });
 
-  it("söker på ett ord i taget per plats", async () => {
+  it("söker inte på Remote som plats", async () => {
+    await syncPlatsbankenForProfile("user-1", "profile-1");
+
+    expect(mocks.search.mock.calls.map(([options]) => options)).toEqual([
+      { keywords: ["React"], location: "Stockholm" },
+    ]);
+  });
+
+  it("söker på rollerna, inte på nyckelorden", async () => {
     mocks.findFirst.mockResolvedValueOnce({
       id: "profile-1",
       roles: ["Sjuksköterska", "Undersköterska"],
@@ -87,9 +113,65 @@ describe("Platsbanken sync", () => {
     expect(mocks.search.mock.calls.map(([options]) => options)).toEqual([
       { keywords: ["Sjuksköterska"], location: "Örebro" },
       { keywords: ["Undersköterska"], location: "Örebro" },
-      { keywords: ["vårdbiträde"], location: "Örebro" },
     ]);
     expect(mocks.jobUpsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("söker på nyckelorden bara när profilen saknar roller", () => {
+    expect(
+      getSearchQueries({ roles: [], keywords: ["React", "TypeScript"] }),
+    ).toEqual(["React", "TypeScript"]);
+    expect(
+      getSearchQueries({ roles: ["Frontendutvecklare"], keywords: ["Git"] }),
+    ).toEqual(["Frontendutvecklare"]);
+  });
+
+  it("ger högre poäng för fler matchande nyckelord", () => {
+    const profile = {
+      roles: ["Frontendutvecklare"],
+      keywords: ["React", "TypeScript", "Git"],
+      workplaceTypes: ["REMOTE", "HYBRID", "ONSITE"],
+      excludedTerms: [],
+      maxExperienceYears: null,
+    };
+    const few = evaluateHit(
+      profile,
+      { title: "Frontendutvecklare", description: "Vi använder React." },
+      "Hämtad.",
+    );
+    const many = evaluateHit(
+      profile,
+      {
+        title: "Frontendutvecklare",
+        description: "React, TypeScript och Git varje dag.",
+      },
+      "Hämtad.",
+    );
+
+    expect(many.keywordScore).toBeGreaterThan(few.keywordScore);
+    expect(many.reasons).toContain(
+      "Matchande nyckelord: React, TypeScript, Git.",
+    );
+  });
+
+  it("exkluderar arbetsformer som profilen inte valt", () => {
+    const evaluation = evaluateHit(
+      {
+        roles: [],
+        keywords: [],
+        workplaceTypes: ["ONSITE"],
+        excludedTerms: [],
+        maxExperienceYears: null,
+      },
+      mapPlatsbankenHit({
+        ...hit,
+        workplace_model: { label: "Distansarbete" },
+      }),
+      "Hämtad.",
+    );
+
+    expect(evaluation.excluded).toBe(true);
+    expect(evaluation.reasons.join(" ")).toContain("distans");
   });
 
   it("rejects profiles not owned by the authenticated user", async () => {
@@ -102,25 +184,34 @@ describe("Platsbanken sync", () => {
   });
 
   it("evaluates exclusions and experience requirements in the full ad text", () => {
-    const evaluation = evaluateProfileMatch(
-      {
-        roles: ["Frontendutvecklare"],
-        keywords: ["React"],
-        workplaceTypes: ["REMOTE", "HYBRID", "ONSITE"],
-        excludedTerms: ["personalansvar"],
-        maxExperienceYears: 5,
-      },
-      {
+    const profile = {
+      roles: ["Frontendutvecklare"],
+      keywords: ["React"],
+      workplaceTypes: ["REMOTE", "HYBRID", "ONSITE"],
+      excludedTerms: ["personalansvar"],
+      maxExperienceYears: 5,
+    };
+    const excludedTerm = evaluateHit(
+      profile,
+      mapPlatsbankenHit({
         ...hit,
-        description: {
-          text: "Rollen har personalansvar och kräver 7 års erfarenhet av React.",
-        },
-      },
+        description: { text: "Rollen har personalansvar." },
+      }),
+      "Hämtad.",
+    );
+    const tooSenior = evaluateHit(
+      profile,
+      mapPlatsbankenHit({
+        ...hit,
+        description: { text: "Kräver 7 års erfarenhet av React." },
+      }),
+      "Hämtad.",
     );
 
-    expect(evaluation.excluded).toBe(true);
-    expect(evaluation.reasons.join(" ")).toContain("personalansvar");
-    expect(evaluation.reasons.join(" ")).toContain("7 års erfarenhet");
+    expect(excludedTerm.excluded).toBe(true);
+    expect(excludedTerm.reasons.join(" ")).toContain("personalansvar");
+    expect(tooSenior.excluded).toBe(true);
+    expect(tooSenior.reasons.join(" ")).toContain("7 års erfarenhet");
   });
 
   it("tar unika sökord, högst tio, och söker utan ord om profilen saknar dem", () => {

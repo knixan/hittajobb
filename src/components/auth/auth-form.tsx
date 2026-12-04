@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircleIcon } from "lucide-react";
@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-errors";
 import { signInSchema, signUpSchema } from "@/lib/validation/auth";
 
 type AuthFormProps = {
@@ -37,7 +38,11 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const isSignUp = mode === "sign-up";
 
-  async function handleSubmit(formData: FormData) {
+  // onSubmit i stället för action={...}: React tömmer annars fälten efter
+  // varje skickning, även när inloggningen misslyckas.
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
 
@@ -69,7 +74,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         });
 
     if (response.error) {
-      setError(response.error.message ?? "Inloggningen misslyckades.");
+      setError(authErrorMessage(response.error, mode));
       setPending(false);
       return;
     }
@@ -89,7 +94,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <FieldGroup>
             {isSignUp ? (
               <Field>

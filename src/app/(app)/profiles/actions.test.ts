@@ -11,11 +11,14 @@ const mocks = vi.hoisted(() => ({
   profileSourceDeleteMany: vi.fn(),
   profileSourceCreateMany: vi.fn(),
   $transaction: vi.fn(),
-  getSyncer: vi.fn(),
+  syncProfileSources: vi.fn(),
+  redirect: vi.fn(),
+  matchDeleteMany: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/integrations/itjobb/sync", () => ({
   syncItjobbForProfile: vi.fn(),
 }));
@@ -29,7 +32,7 @@ vi.mock("@/integrations/teamtailor/sync", () => ({
   syncTeamtailorForProfile: vi.fn(),
 }));
 vi.mock("@/integrations/shared/sync-registry", () => ({
-  getSyncer: mocks.getSyncer,
+  syncProfileSources: mocks.syncProfileSources,
 }));
 vi.mock("@/lib/session", () => ({
   requireCurrentUserForMutation: mocks.requireUser,
@@ -47,6 +50,7 @@ vi.mock("@/lib/prisma", () => ({
       deleteMany: mocks.profileSourceDeleteMany,
       createMany: mocks.profileSourceCreateMany,
     },
+    jobMatch: { deleteMany: mocks.matchDeleteMany },
     $transaction: mocks.$transaction,
   },
 }));
@@ -76,9 +80,11 @@ describe("search profile actions", () => {
     );
 
     expect(result.status).toBe("success");
-    expect(mocks.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ userId: "user-1" }),
-    });
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: "user-1" }),
+      }),
+    );
   });
 
   it("scopes updates to the authenticated owner", async () => {
@@ -106,20 +112,62 @@ describe("search profile actions", () => {
     });
   });
 
+  it("avvisar Remote som plats", async () => {
+    const formData = validFormData();
+    formData.set("locations", "Stockholm, Remote");
+
+    const result = await saveSearchProfileAction(
+      { status: "idle", message: "" },
+      formData,
+    );
+
+    expect(result.status).toBe("error");
+    expect(result.message).toContain("Arbetsformer");
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("hämtar jobb och visar dem när profilen skapas från sökprofilsformuläret", async () => {
+    mocks.syncProfileSources.mockResolvedValue({ sources: [] });
+    const formData = validFormData();
+    formData.set("openJobs", "true");
+
+    await saveSearchProfileAction({ status: "idle", message: "" }, formData);
+
+    expect(mocks.syncProfileSources).toHaveBeenCalledWith(
+      "user-1",
+      "profile-1",
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith("/dashboard?profile=profile-1");
+  });
+
+  it("skapar profilen även om hämtningen misslyckas", async () => {
+    mocks.syncProfileSources.mockRejectedValue(new Error("Nätverksfel"));
+    const formData = validFormData();
+    formData.set("openJobs", "true");
+
+    await saveSearchProfileAction({ status: "idle", message: "" }, formData);
+
+    expect(mocks.create).toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith("/dashboard?profile=profile-1");
+  });
+
+  it("hämtar inte jobb för profiler från CV-förslag", async () => {
+    await saveSearchProfileAction(
+      { status: "idle", message: "" },
+      validFormData(),
+    );
+
+    expect(mocks.syncProfileSources).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
   it("returns a warning without leaking errors when one source fails", async () => {
-    const successfulSync = vi.fn().mockResolvedValue({ fetched: 2, saved: 2 });
-    const failedSync = vi
-      .fn()
-      .mockRejectedValue(new Error("Internt fel från extern källa"));
-    mocks.findFirst.mockResolvedValue({
+    mocks.syncProfileSources.mockResolvedValue({
       sources: [
-        { jobSource: { slug: "platsbanken" } },
-        { jobSource: { slug: "itjobb" } },
+        { slug: "platsbanken", ok: true, saved: 2 },
+        { slug: "itjobb", ok: false, error: "Internt fel från extern källa" },
       ],
     });
-    mocks.getSyncer.mockImplementation((slug) =>
-      slug === "platsbanken" ? successfulSync : failedSync,
-    );
     const formData = new FormData();
     formData.set("id", "cm12345678901234567890123");
 
@@ -141,7 +189,7 @@ function validFormData() {
   formData.set("name", "Frontend");
   formData.set("roles", "Frontendutvecklare");
   formData.set("keywords", "React, TypeScript");
-  formData.set("locations", "Stockholm, Remote");
+  formData.set("locations", "Stockholm, Uppsala");
   formData.append("workplaceTypes", "REMOTE");
   formData.append("sourceSlugs", "platsbanken");
   formData.set("active", "true");

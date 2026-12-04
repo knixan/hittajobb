@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { evaluateHit } from "@/integrations/shared/evaluation";
+import { evaluateHit, searchLocations } from "@/integrations/shared/evaluation";
 import { prisma } from "@/lib/prisma";
 
 export type ScrapedJobHit = {
@@ -29,14 +29,23 @@ type SyncScrapedSourceOptions = {
   userId: string;
   profileId: string;
   source: ScrapedSource;
+  /** Får profilens orter utan arbetsformer som "Remote". */
   fetchHits: (profile: {
     roles: string[];
     keywords: string[];
     locations: string[];
   }) => Promise<ScrapedJobHit[]>;
   reason: string;
+  /**
+   * Ta bort olästa matchningar som inte kom med i den här synken. Bara för
+   * källor som alltid returnerar hela listan (annars försvinner jobb som bara
+   * hamnade utanför en sida).
+   */
   removeStaleUnreadMatches?: boolean;
 };
+
+/** Olästa jobb som inte setts på så här länge räknas som borttagna hos källan. */
+export const STALE_AFTER_DAYS = 7;
 
 export async function syncScrapedSourceForProfile({
   userId,
@@ -53,6 +62,7 @@ export async function syncScrapedSourceForProfile({
       roles: true,
       keywords: true,
       locations: true,
+      workplaceTypes: true,
       excludedTerms: true,
       maxExperienceYears: true,
       sources: { select: { jobSource: { select: { slug: true } } } },
@@ -78,7 +88,11 @@ export async function syncScrapedSourceForProfile({
     },
   });
 
-  const hits = await fetchHits(profile);
+  const hits = await fetchHits({
+    roles: profile.roles,
+    keywords: profile.keywords,
+    locations: searchLocations(profile.locations),
+  });
   const currentJobIds: string[] = [];
 
   for (const hit of hits) {
@@ -95,6 +109,8 @@ export async function syncScrapedSourceForProfile({
     currentJobIds.push(job.id);
 
     if (!evaluation.excluded) {
+      // Återställ jobb som profilens filter exkluderat tidigare, men aldrig
+      // jobb som användaren själv har dolt.
       await prisma.jobMatch.updateMany({
         where: {
           searchProfileId: profile.id,
@@ -117,11 +133,13 @@ export async function syncScrapedSourceForProfile({
         searchProfileId: profile.id,
         jobId: job.id,
         reasons: evaluation.reasons,
+        keywordScore: evaluation.keywordScore,
         progress: evaluation.excluded ? "DISMISSED" : "UNREAD",
         relevanceScore: evaluation.excluded ? 0 : null,
       },
       update: {
         reasons: evaluation.reasons,
+        keywordScore: evaluation.keywordScore,
         ...(evaluation.excluded
           ? { progress: "DISMISSED" as const, relevanceScore: 0 }
           : {}),
@@ -144,7 +162,36 @@ export async function syncScrapedSourceForProfile({
     });
   }
 
+  await removeExpiredUnreadMatches(profile.id, source.id);
+
   return { fetched: hits.length, saved: hits.length };
+}
+
+/**
+ * Tar bort olästa matchningar vars annons har gått ut eller inte setts hos
+ * källan på STALE_AFTER_DAYS dagar. Stjärnmärkta, lästa, intressanta, sökta
+ * och dolda jobb rörs inte.
+ */
+export async function removeExpiredUnreadMatches(
+  searchProfileId: string,
+  sourceId: string,
+  now = new Date(),
+) {
+  const staleBefore = new Date(
+    now.getTime() - STALE_AFTER_DAYS * 24 * 60 * 60 * 1000,
+  );
+  await prisma.jobMatch.deleteMany({
+    where: {
+      searchProfileId,
+      progress: "UNREAD",
+      starred: false,
+      hiddenAt: null,
+      job: {
+        sourceId,
+        OR: [{ lastSeenAt: { lt: staleBefore } }, { expiresAt: { lt: now } }],
+      },
+    },
+  });
 }
 
 function mapHit(
@@ -162,8 +209,14 @@ function mapHit(
     employmentType: hit.employmentType ?? null,
     workplaceType: hit.workplaceType ?? "UNKNOWN",
     techStack: [],
-    publishedAt: hit.publishedAt ? new Date(hit.publishedAt) : null,
-    expiresAt: hit.expiresAt ? new Date(hit.expiresAt) : null,
+    publishedAt: parseDate(hit.publishedAt),
+    expiresAt: parseDate(hit.expiresAt),
     raw: (hit.raw ?? hit) as Prisma.InputJsonValue,
   };
+}
+
+function parseDate(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getSyncer } from "@/integrations/shared/sync-registry";
+import { syncProfileSources } from "@/integrations/shared/sync-registry";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
@@ -22,53 +22,23 @@ export async function GET(request: Request) {
 
   const profiles = await prisma.searchProfile.findMany({
     where: { active: true },
-    select: {
-      id: true,
-      userId: true,
-      name: true,
-      sources: { select: { jobSource: { select: { slug: true } } } },
-    },
+    select: { id: true, userId: true, name: true },
   });
 
   const results: SyncResult[] = [];
 
   for (const profile of profiles) {
-    const slugs = profile.sources.map(({ jobSource }) => jobSource.slug);
-    const tasks = slugs
-      .map((slug) => {
-        const syncer = getSyncer(slug);
-        if (!syncer) return null;
-        return syncer(profile.userId, profile.id).then((r) => ({
-          source: slug,
-          ...r,
-        }));
-      })
-      .filter((task) => task !== null);
-
-    const settled = await Promise.allSettled(tasks);
-    for (const result of settled) {
-      if (result.status === "fulfilled") {
-        results.push({
-          profileId: profile.id,
-          profileName: profile.name,
-          source: result.value.source,
-          fetched: result.value.fetched,
-          saved: result.value.saved,
-          error: null,
-        });
-      } else {
-        results.push({
-          profileId: profile.id,
-          profileName: profile.name,
-          source: "unknown",
-          fetched: 0,
-          saved: 0,
-          error:
-            result.reason instanceof Error
-              ? result.reason.message
-              : "Okänt fel",
-        });
-      }
+    const result = await syncProfileSources(profile.userId, profile.id).catch(
+      () => null,
+    );
+    for (const source of result?.sources ?? []) {
+      results.push({
+        profileId: profile.id,
+        profileName: profile.name,
+        source: source.slug,
+        saved: source.ok ? source.saved : 0,
+        error: source.ok ? null : source.error,
+      });
     }
   }
 
@@ -82,7 +52,6 @@ type SyncResult = {
   profileId: string;
   profileName: string;
   source: string;
-  fetched: number;
   saved: number;
   error: string | null;
 };

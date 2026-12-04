@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
+  findFirst: vi.fn(),
+  updateMany: vi.fn(),
   syncItjobb: vi.fn(),
   syncPlatsbanken: vi.fn(),
   syncTeamtailor: vi.fn(),
@@ -10,7 +12,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { searchProfile: { findMany: mocks.findMany } },
+  prisma: {
+    searchProfile: {
+      findMany: mocks.findMany,
+      findFirst: mocks.findFirst,
+      updateMany: mocks.updateMany,
+    },
+  },
 }));
 vi.mock("@/integrations/itjobb/sync", () => ({
   syncItjobbForProfile: mocks.syncItjobb,
@@ -63,20 +71,18 @@ describe("scheduled job sync", () => {
 
   it("syncs the configured sources and skips removed ones", async () => {
     mocks.findMany.mockResolvedValue([
-      {
-        id: "profile-1",
-        userId: "user-1",
-        name: "Frontend",
-        sources: [
-          { jobSource: { slug: "platsbanken" } },
-          { jobSource: { slug: "itjobb" } },
-          { jobSource: { slug: "kommun" } },
-          // Borttagen källa som kan finnas kvar på äldre profiler hoppas över.
-          { jobSource: { slug: "vakanser" } },
-          { jobSource: { slug: "careergrain" } },
-        ],
-      },
+      { id: "profile-1", userId: "user-1", name: "Frontend" },
     ]);
+    mocks.findFirst.mockResolvedValue({
+      sources: [
+        { jobSource: { slug: "platsbanken" } },
+        { jobSource: { slug: "itjobb" } },
+        { jobSource: { slug: "kommun" } },
+        // Borttagen källa som kan finnas kvar på äldre profiler hoppas över.
+        { jobSource: { slug: "vakanser" } },
+        { jobSource: { slug: "careergrain" } },
+      ],
+    });
     mocks.syncPlatsbanken.mockResolvedValue({ fetched: 2, saved: 2 });
     mocks.syncItjobb.mockResolvedValue({ fetched: 3, saved: 3 });
     mocks.syncMunicipalities.mockResolvedValue({ fetched: 4, saved: 4 });
@@ -105,5 +111,9 @@ describe("scheduled job sync", () => {
       "profile-1",
     );
     expect(mocks.syncCareergrain).toHaveBeenCalledWith("user-1", "profile-1");
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: "profile-1", userId: "user-1" },
+      data: { lastSyncedAt: expect.any(Date) },
+    });
   });
 });

@@ -16,6 +16,7 @@ import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { CoverLetterButton } from "@/components/jobs/cover-letter-button";
 import { DeleteMatchButton } from "@/components/jobs/delete-match-button";
 import { StarButton } from "@/components/jobs/star-button";
+import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -29,7 +30,7 @@ import {
 } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dina jobb" };
 
@@ -73,7 +74,7 @@ async function DashboardResults({
   const profiles = await prisma.searchProfile.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, lastSyncedAt: true },
   });
 
   if (profiles.length === 0) {
@@ -90,7 +91,7 @@ async function DashboardResults({
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Link className={buttonVariants()} href="/profiles">
+          <Link className={buttonVariants()} href="/profiles?tab=new">
             Skapa sökprofil
           </Link>
         </CardFooter>
@@ -107,6 +108,8 @@ async function DashboardResults({
   )
     ? (query.workplace as "REMOTE" | "HYBRID" | "ONSITE")
     : undefined;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
   const matches = await prisma.jobMatch.findMany({
     where: {
       searchProfileId: selectedProfile.id,
@@ -127,6 +130,13 @@ async function DashboardResults({
         ...(workplace ? { workplaceType: workplace } : {}),
         ...(query.source ? { source: { slug: query.source } } : {}),
       },
+      // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
+      OR: [
+        { job: { expiresAt: null } },
+        { job: { expiresAt: { gte: startOfToday } } },
+        { starred: true },
+        { progress: { in: ["INTERESTED", "APPLIED"] } },
+      ],
     },
     // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
     // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
@@ -138,6 +148,7 @@ async function DashboardResults({
           ]
         : [
             { relevanceScore: { sort: "desc", nulls: "last" } },
+            { keywordScore: "desc" },
             { job: { publishedAt: { sort: "desc", nulls: "last" } } },
             { job: { firstSeenAt: "desc" } },
           ],
@@ -178,6 +189,16 @@ async function DashboardResults({
           </Link>
         ))}
       </nav>
+
+      <SyncProfileButton
+        key={selectedProfile.id}
+        profileId={selectedProfile.id}
+        lastSyncedAt={
+          selectedProfile.lastSyncedAt
+            ? formatDateTime(selectedProfile.lastSyncedAt)
+            : null
+        }
+      />
 
       <form
         className="grid gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_12px_35px_-28px_rgba(47,37,75,0.5)] md:grid-cols-2 lg:grid-cols-6"
@@ -252,7 +273,7 @@ async function DashboardResults({
         <div className="rounded-xl border border-dashed p-8 text-center">
           <p className="font-medium">Inga jobb matchar filtret</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Hämta jobb från sökprofilens sida eller ändra filtren.
+            Hämta nya jobb med knappen ovan eller ändra filtren.
           </p>
         </div>
       ) : (
@@ -315,8 +336,14 @@ async function DashboardResults({
                   </ul>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  Publicerad{" "}
-                  {formatDate(match.job.publishedAt ?? match.job.firstSeenAt)}
+                  {match.job.publishedAt
+                    ? `Publicerad ${formatDate(match.job.publishedAt)}`
+                    : `Hittad ${formatDate(match.job.firstSeenAt)}`}
+                  {match.job.expiresAt
+                    ? match.job.expiresAt < startOfToday
+                      ? " · Sista ansökningsdag har passerat"
+                      : ` · Sök senast ${formatDate(match.job.expiresAt)}`
+                    : null}
                 </p>
               </CardContent>
               <CardFooter className="flex-wrap justify-between gap-3">

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Sökprofiler",
@@ -74,6 +74,7 @@ async function ProfilesContent({
       maxExperienceYears: true,
       sources: { select: { jobSource: { select: { slug: true } } } },
       active: true,
+      lastSyncedAt: true,
     },
   });
 
@@ -120,7 +121,8 @@ async function ProfilesContent({
             />
             <CardTitle>Ny sökprofil</CardTitle>
             <CardDescription>
-              Du kan finjustera profilen när som helst.
+              Jobben hämtas direkt när profilen skapas. Du kan finjustera
+              profilen när som helst.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -166,7 +168,14 @@ async function ProfilesContent({
                 />
               </CardContent>
               <CardFooter>
-                <ProfileActions profileId={profile.id} />
+                <ProfileActions
+                  profileId={profile.id}
+                  lastSyncedAt={
+                    profile.lastSyncedAt
+                      ? formatDateTime(profile.lastSyncedAt)
+                      : null
+                  }
+                />
               </CardFooter>
             </Card>
           ))}
