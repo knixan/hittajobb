@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  findFirst: vi.fn(),
+  sourceUpsert: vi.fn(),
+  profileSourceUpsert: vi.fn(),
+  jobUpsert: vi.fn(),
+  matchUpdateMany: vi.fn(),
+  matchUpsert: vi.fn(),
+  search: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/integrations/platsbanken/client", () => ({
+  searchPlatsbanken: mocks.search,
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    searchProfile: { findFirst: mocks.findFirst },
+    jobSource: { upsert: mocks.sourceUpsert },
+    searchProfileSource: { upsert: mocks.profileSourceUpsert },
+    job: { upsert: mocks.jobUpsert },
+    jobMatch: { updateMany: mocks.matchUpdateMany, upsert: mocks.matchUpsert },
+  },
+}));
+
+import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
+
+const hit = {
+  id: "123",
+  webpage_url: "https://arbetsformedlingen.se/platsbanken/annonser/123",
+  headline: "Frontendutvecklare",
+  employer: { name: "Exempel AB" },
+  workplace_address: { city: "Stockholm" },
+  description: { text: "Bygg bra saker." },
+};
+
+describe("Platsbanken sync", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findFirst.mockResolvedValue({
+      id: "profile-1",
+      roles: [],
+      keywords: ["React"],
+      locations: ["Stockholm", "Remote"],
+      workplaceTypes: [],
+      excludedTerms: [],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "platsbanken" } }],
+    });
+    mocks.sourceUpsert.mockResolvedValue({ id: "source-1" });
+    mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
+    mocks.search.mockResolvedValue({ total: { value: 1 }, hits: [hit] });
+  });
+
+  it("verifies ownership and deduplicates the same ad across locations", async () => {
+    const result = await syncPlatsbankenForProfile("user-1", "profile-1");
+
+    expect(mocks.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "profile-1", userId: "user-1" } }),
+    );
+    expect(mocks.search).toHaveBeenCalledTimes(2);
+    expect(mocks.jobUpsert).toHaveBeenCalledTimes(1);
+    expect(mocks.matchUpsert).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ fetched: 1, saved: 1 });
+  });
+
+  it("rejects profiles not owned by the authenticated user", async () => {
+    mocks.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      syncPlatsbankenForProfile("user-2", "profile-1"),
+    ).rejects.toThrow("Sökprofilen kunde inte hittas");
+    expect(mocks.search).not.toHaveBeenCalled();
+  });
+});

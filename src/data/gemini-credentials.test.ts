@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  upsert: vi.fn(),
+  deleteMany: vi.fn(),
+  findUnique: vi.fn(),
+  encrypt: vi.fn(),
+  decrypt: vi.fn(),
+  constructorOptions: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: class {
+    models = { list: mocks.list };
+
+    constructor(options: { apiKey: string }) {
+      mocks.constructorOptions(options);
+    }
+  },
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    geminiCredential: {
+      upsert: mocks.upsert,
+      deleteMany: mocks.deleteMany,
+      findUnique: mocks.findUnique,
+    },
+  },
+}));
+vi.mock("@/lib/security/encryption", () => ({
+  encryptSecret: mocks.encrypt,
+  decryptSecret: mocks.decrypt,
+}));
+
+import {
+  deleteGeminiCredential,
+  getGeminiClientForUser,
+  saveGeminiCredential,
+  validateGeminiApiKey,
+} from "@/data/gemini-credentials";
+
+describe("Gemini credentials", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.list.mockResolvedValue(
+      (async function* () {
+        yield { name: "models/test" };
+      })(),
+    );
+    mocks.encrypt.mockReturnValue({
+      ciphertext: "encrypted",
+      iv: "iv",
+      authTag: "tag",
+      keyVersion: 1,
+    });
+  });
+
+  it("validates a key through Gemini without returning it", async () => {
+    await expect(validateGeminiApiKey("secret-key")).resolves.toBeUndefined();
+    expect(mocks.constructorOptions).toHaveBeenCalledWith({
+      apiKey: "secret-key",
+    });
+    expect(mocks.list).toHaveBeenCalledWith({ config: { pageSize: 1 } });
+  });
+
+  it("propagates an invalid-key failure", async () => {
+    mocks.list.mockRejectedValueOnce(new Error("invalid api key"));
+
+    await expect(validateGeminiApiKey("invalid-key")).rejects.toThrow(
+      "invalid api key",
+    );
+  });
+
+  it("replaces credentials with an owner-scoped encrypted upsert", async () => {
+    await saveGeminiCredential("user-1", "new-secret-1234");
+
+    expect(mocks.encrypt).toHaveBeenCalledWith("new-secret-1234", "user-1");
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1" },
+        create: expect.objectContaining({
+          userId: "user-1",
+          ciphertext: "encrypted",
+          lastFour: "1234",
+        }),
+        update: expect.objectContaining({
+          ciphertext: "encrypted",
+          lastFour: "1234",
+        }),
+      }),
+    );
+  });
+
+  it("deletes only the authenticated user's credential", async () => {
+    await deleteGeminiCredential("user-1");
+
+    expect(mocks.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+    });
+  });
+
+  it("creates a Gemini client from the owning user's decrypted key", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ciphertext: "encrypted",
+      iv: "iv",
+      authTag: "tag",
+      keyVersion: 1,
+    });
+    mocks.decrypt.mockReturnValue("decrypted-key");
+
+    await getGeminiClientForUser("user-1");
+
+    expect(mocks.findUnique).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+    });
+    expect(mocks.decrypt).toHaveBeenCalledWith(
+      expect.objectContaining({ ciphertext: "encrypted" }),
+      "user-1",
+    );
+    expect(mocks.constructorOptions).toHaveBeenLastCalledWith({
+      apiKey: "decrypted-key",
+    });
+  });
+});

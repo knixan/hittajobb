@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  findFirst: vi.fn(),
+  rateCount: vi.fn(),
+  rateCreate: vi.fn(),
+  jobUpdate: vi.fn(),
+  matchUpdate: vi.fn(),
+  transaction: vi.fn(),
+  getClient: vi.fn(),
+  generateContent: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/data/gemini-credentials", () => ({
+  getGeminiClientForUser: mocks.getClient,
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    jobMatch: { findFirst: mocks.findFirst, update: mocks.matchUpdate },
+    job: { update: mocks.jobUpdate },
+    aiRequest: { count: mocks.rateCount, create: mocks.rateCreate },
+    $transaction: mocks.transaction,
+  },
+}));
+
+import {
+  AiRateLimitError,
+  classifyJobForUser,
+  JobMatchNotFoundError,
+} from "@/services/ai/classify-job";
+
+describe("Gemini job classification", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findFirst.mockResolvedValue({
+      job: {
+        title: "Frontendutvecklare",
+        company: "Exempel AB",
+        location: "Stockholm",
+        description: "React och TypeScript.",
+        employmentType: "Heltid",
+      },
+      searchProfile: {
+        name: "Frontend",
+        keywords: ["React", "TypeScript"],
+        locations: ["Stockholm"],
+      },
+    });
+    mocks.rateCount.mockResolvedValue(0);
+    mocks.rateCreate.mockResolvedValue({});
+    mocks.getClient.mockResolvedValue({
+      models: { generateContent: mocks.generateContent },
+    });
+    mocks.generateContent.mockResolvedValue({
+      text: JSON.stringify({
+        relevanceScore: 92,
+        reasons: ["Matchar React och TypeScript."],
+        workplaceType: "HYBRID",
+        seniority: "SENIOR",
+        techStack: ["React", "TypeScript"],
+      }),
+    });
+    mocks.jobUpdate.mockReturnValue(Promise.resolve({}));
+    mocks.matchUpdate.mockReturnValue(Promise.resolve({}));
+    mocks.transaction.mockResolvedValue([]);
+  });
+
+  it("uses the user's Gemini client and persists validated output", async () => {
+    const result = await classifyJobForUser("user-1", "job-1", "profile-1");
+
+    expect(mocks.getClient).toHaveBeenCalledWith("user-1");
+    expect(mocks.generateContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          responseMimeType: "application/json",
+        }),
+      }),
+    );
+    expect(result.relevanceScore).toBe(92);
+    expect(mocks.jobUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "job-1" },
+        data: expect.objectContaining({ workplaceType: "HYBRID" }),
+      }),
+    );
+  });
+
+  it("rejects matches outside the authenticated user's ownership", async () => {
+    mocks.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      classifyJobForUser("user-2", "job-1", "profile-1"),
+    ).rejects.toBeInstanceOf(JobMatchNotFoundError);
+    expect(mocks.getClient).not.toHaveBeenCalled();
+  });
+
+  it("enforces the database-backed per-user rate limit", async () => {
+    mocks.rateCount.mockResolvedValueOnce(5);
+
+    await expect(
+      classifyJobForUser("user-1", "job-1", "profile-1"),
+    ).rejects.toBeInstanceOf(AiRateLimitError);
+    expect(mocks.getClient).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed structured model output before persistence", async () => {
+    mocks.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ relevanceScore: 400 }),
+    });
+
+    await expect(
+      classifyJobForUser("user-1", "job-1", "profile-1"),
+    ).rejects.toThrow();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+});
