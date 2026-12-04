@@ -27,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
 import { extractHighestExperienceRequirement } from "@/integrations/shared/evaluation";
 import {
   evaluateProfileMatch,
+  getSearchTerms,
   syncPlatsbankenForProfile,
 } from "@/integrations/platsbanken/sync";
 
@@ -69,6 +70,28 @@ describe("Platsbanken sync", () => {
     expect(result).toEqual({ fetched: 1, saved: 1 });
   });
 
+  it("söker på ett ord i taget per plats", async () => {
+    mocks.findFirst.mockResolvedValueOnce({
+      id: "profile-1",
+      roles: ["Sjuksköterska", "Undersköterska"],
+      keywords: ["sjuksköterska", "vårdbiträde"],
+      locations: ["Örebro"],
+      workplaceTypes: [],
+      excludedTerms: [],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "platsbanken" } }],
+    });
+
+    await syncPlatsbankenForProfile("user-1", "profile-1");
+
+    expect(mocks.search.mock.calls.map(([options]) => options)).toEqual([
+      { keywords: ["Sjuksköterska"], location: "Örebro" },
+      { keywords: ["Undersköterska"], location: "Örebro" },
+      { keywords: ["vårdbiträde"], location: "Örebro" },
+    ]);
+    expect(mocks.jobUpsert).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects profiles not owned by the authenticated user", async () => {
     mocks.findFirst.mockResolvedValueOnce(null);
 
@@ -98,6 +121,14 @@ describe("Platsbanken sync", () => {
     expect(evaluation.excluded).toBe(true);
     expect(evaluation.reasons.join(" ")).toContain("personalansvar");
     expect(evaluation.reasons.join(" ")).toContain("7 års erfarenhet");
+  });
+
+  it("tar unika sökord, högst tio, och söker utan ord om profilen saknar dem", () => {
+    expect(getSearchTerms([" React ", "react", ""])).toEqual(["React"]);
+    expect(
+      getSearchTerms(Array.from({ length: 12 }, (_, i) => `ord${i}`)),
+    ).toHaveLength(10);
+    expect(getSearchTerms([])).toEqual([undefined]);
   });
 
   it("extracts the highest experience requirement from the whole description", () => {

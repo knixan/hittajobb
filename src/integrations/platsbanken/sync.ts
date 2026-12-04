@@ -72,14 +72,20 @@ export async function syncPlatsbankenForProfile(
   const locations =
     profile.locations.length > 0 ? profile.locations : [undefined];
 
-  for (const location of locations) {
-    const result = await searchPlatsbanken({
-      keywords: [...profile.roles, ...profile.keywords],
-      location,
-    });
+  const terms = getSearchTerms([...profile.roles, ...profile.keywords]);
 
-    for (const hit of result.hits) {
-      hitsById.set(hit.id, hit);
+  // JobTech kräver att en annons matchar alla ord i frågan. Sök därför på ett
+  // ord i taget och slå ihop träffarna, annars ger flera ord oftast noll jobb.
+  for (const location of locations) {
+    for (const term of terms) {
+      const result = await searchPlatsbanken({
+        keywords: term ? [term] : [],
+        location,
+      });
+
+      for (const hit of result.hits) {
+        hitsById.set(hit.id, hit);
+      }
     }
   }
 
@@ -146,6 +152,20 @@ type ProfileCriteria = {
   excludedTerms: string[];
   maxExperienceYears: number | null;
 };
+
+const MAX_SEARCH_TERMS = 10;
+
+/** Unika sökord (skiftlägesokänsligt), högst MAX_SEARCH_TERMS stycken. */
+export function getSearchTerms(values: string[]): Array<string | undefined> {
+  const unique = new Map<string, string>();
+  for (const value of values) {
+    const term = value.trim();
+    const key = term.toLocaleLowerCase("sv-SE");
+    if (term && !unique.has(key)) unique.set(key, term);
+  }
+  const terms = [...unique.values()].slice(0, MAX_SEARCH_TERMS);
+  return terms.length > 0 ? terms : [undefined];
+}
 
 export function evaluateProfileMatch(
   profile: ProfileCriteria,

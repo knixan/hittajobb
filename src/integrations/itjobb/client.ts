@@ -23,6 +23,8 @@ export type SearchItjobbOptions = {
   location?: string;
 };
 
+const FALLBACK_CATEGORY = "data-it";
+
 const categoryRules: Array<[RegExp, string]> = [
   [/frontend|react|angular|vue|webb|wordpress/i, "webbutveckling"],
   [/devops|cloud|moln|kubernetes|docker|plattform/i, "devops-processer"],
@@ -41,8 +43,8 @@ export async function searchItjobb({
   keywords,
   location,
 }: SearchItjobbOptions): Promise<{ hits: ItjobbHit[] }> {
-  const category = selectCategory(keywords);
-  const pathParts = ["lediga-jobb", category];
+  const matchedCategory = selectCategory(keywords);
+  const pathParts = ["lediga-jobb", matchedCategory ?? FALLBACK_CATEGORY];
   if (location) pathParts.push(toSlug(location));
 
   const url = new URL(`/${pathParts.join("/")}`, BASE_URL);
@@ -62,7 +64,12 @@ export async function searchItjobb({
   }
 
   const html = await response.text();
-  return { hits: parseItjobbListings(html) };
+  const hits = parseItjobbListings(html);
+  // Utan passande kategori hämtas hela Data & IT. Behåll då bara annonser som
+  // nämner något av profilens ord, så att t.ex. en vårdprofil inte får IT-jobb.
+  return {
+    hits: matchedCategory ? hits : filterHitsByKeywords(hits, keywords),
+  };
 }
 
 function parseItjobbListings(html: string): ItjobbHit[] {
@@ -113,9 +120,18 @@ function parseItjobbListings(html: string): ItjobbHit[] {
 
 function selectCategory(keywords: string[]) {
   const query = keywords.join(" ");
-  return (
-    categoryRules.find(([pattern]) => pattern.test(query))?.[1] ?? "data-it"
-  );
+  return categoryRules.find(([pattern]) => pattern.test(query))?.[1] ?? null;
+}
+
+function filterHitsByKeywords(hits: ItjobbHit[], keywords: string[]) {
+  const terms = keywords
+    .map((keyword) => keyword.trim().toLocaleLowerCase("sv-SE"))
+    .filter(Boolean);
+  return hits.filter((hit) => {
+    const text = `${hit.title}
+${hit.description ?? ""}`.toLocaleLowerCase("sv-SE");
+    return terms.some((term) => text.includes(term));
+  });
 }
 
 function toSlug(value: string) {

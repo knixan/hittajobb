@@ -60,6 +60,41 @@ describe("ITjobb client", () => {
     );
   });
 
+  it("ger inga IT-jobb till en profil utan IT-ord", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(listingHtml, { status: 200 }),
+    );
+
+    const result = await searchItjobb({
+      keywords: ["sjuksköterska", "undersköterska", "vårdbiträde"],
+      location: "Örebro",
+    });
+
+    expect(result.hits).toEqual([]);
+  });
+
+  it("behåller träffar som nämner profilens ord när ingen kategori passar", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(listingHtml, { status: 200 }),
+    );
+
+    const result = await searchItjobb({ keywords: ["Webbappar"] });
+
+    expect(result.hits).toEqual([
+      expect.objectContaining({ id: "react-developer-123" }),
+    ]);
+  });
+
+  it("filtrerar inte träffar när en kategori passar", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(listingHtml, { status: 200 }),
+    );
+
+    const result = await searchItjobb({ keywords: ["Frontend"] });
+
+    expect(result.hits).toHaveLength(1);
+  });
+
   it("throws on non-200 response", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("", { status: 503 }),
