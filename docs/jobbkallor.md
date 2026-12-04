@@ -265,10 +265,9 @@ Links-datamängd i filformat. [JobAd Links](https://links.api.jobtechdev.se/) ·
 
 ## Fortsatt kartläggning
 
-- Använd samma poster för #17 och #19. Fortsätt med övriga API:er,
-  rekryteringssystem och RSS-flöden, inklusive vård och omsorg, samt
-  återstående rekryterare och arbetsgivare. För regionala källor gäller
-  Skåne, Örebro län och Östergötland.
+- [Kartläggningen för #19](jobbkallor-kartlaggning.md) samlar övriga API:er,
+  rekryteringssystem, RSS-flöden, rekryterare och arbetsgivare. För regionala
+  källor gäller Skåne, Örebro län och Östergötland.
 - Följ upp publicistvillkoren i #18. Förstahandsfrågan gäller HittaJobbs
   åtkomst till just metadata för lokal matchning och visning med länk.
   Bedöm textlagring och extern AI-bearbetning som egna användningar.
