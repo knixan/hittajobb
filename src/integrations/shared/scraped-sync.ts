@@ -22,7 +22,7 @@ type ScrapedSource = {
   slug: string;
   name: string;
   baseUrl: string;
-  kind: "SCRAPER";
+  kind: "API" | "SCRAPER";
 };
 
 type SyncScrapedSourceOptions = {

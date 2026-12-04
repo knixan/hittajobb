@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   syncTeamtailor: vi.fn(),
   syncMunicipalities: vi.fn(),
   syncVakanser: vi.fn(),
+  syncCareergrain: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -26,6 +27,9 @@ vi.mock("@/integrations/teamtailor/sync", () => ({
 }));
 vi.mock("@/integrations/vakanser/sync", () => ({
   syncVakanserForProfile: mocks.syncVakanser,
+}));
+vi.mock("@/integrations/careergrain/sync", () => ({
+  syncCareergrainForProfile: mocks.syncCareergrain,
 }));
 vi.mock("server-only", () => ({}));
 
@@ -72,6 +76,7 @@ describe("scheduled job sync", () => {
           { jobSource: { slug: "itjobb" } },
           { jobSource: { slug: "kommun" } },
           { jobSource: { slug: "vakanser" } },
+          { jobSource: { slug: "careergrain" } },
         ],
       },
     ]);
@@ -79,6 +84,7 @@ describe("scheduled job sync", () => {
     mocks.syncItjobb.mockResolvedValue({ fetched: 3, saved: 3 });
     mocks.syncMunicipalities.mockResolvedValue({ fetched: 4, saved: 4 });
     mocks.syncVakanser.mockResolvedValue({ fetched: 5, saved: 5 });
+    mocks.syncCareergrain.mockResolvedValue({ fetched: 6, saved: 6 });
 
     const response = await GET(
       new Request("https://example.test/api/cron", {
@@ -94,6 +100,7 @@ describe("scheduled job sync", () => {
         { profileId: "profile-1", source: "itjobb" },
         { profileId: "profile-1", source: "kommun" },
         { profileId: "profile-1", source: "vakanser" },
+        { profileId: "profile-1", source: "careergrain" },
       ],
     });
     expect(mocks.syncPlatsbanken).toHaveBeenCalledWith("user-1", "profile-1");
@@ -103,5 +110,6 @@ describe("scheduled job sync", () => {
       "profile-1",
     );
     expect(mocks.syncVakanser).toHaveBeenCalledWith("user-1", "profile-1");
+    expect(mocks.syncCareergrain).toHaveBeenCalledWith("user-1", "profile-1");
   });
 });

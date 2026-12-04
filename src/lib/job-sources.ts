@@ -4,6 +4,7 @@ export const JOB_SOURCE_SLUGS = [
   "teamtailor",
   "kommun",
   "vakanser",
+  "careergrain",
 ] as const;
 
 export const JOB_SOURCE_OPTIONS = [
@@ -41,6 +42,13 @@ export const JOB_SOURCE_OPTIONS = [
     name: "Vakanser.se",
     baseUrl: "https://vakanser.se",
     kind: "SCRAPER",
+  },
+  {
+    slug: "careergrain",
+    label: "Sogeti / Capgemini",
+    name: "Sogeti / Capgemini",
+    baseUrl: "https://www.sogeti.se/karriar/lediga-jobb/",
+    kind: "API",
   },
 ] as const;
 

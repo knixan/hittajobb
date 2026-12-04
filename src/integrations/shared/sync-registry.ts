@@ -1,5 +1,6 @@
 import "server-only";
 
+import { syncCareergrainForProfile } from "@/integrations/careergrain/sync";
 import { syncItjobbForProfile } from "@/integrations/itjobb/sync";
 import { syncMunicipalitiesForProfile } from "@/integrations/kommun/sync";
 import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
@@ -18,6 +19,7 @@ const syncers: Record<JobSourceSlug, SyncFunction> = {
   teamtailor: syncTeamtailorForProfile,
   kommun: syncMunicipalitiesForProfile,
   vakanser: syncVakanserForProfile,
+  careergrain: syncCareergrainForProfile,
 };
 
 export function getSyncer(slug: string): SyncFunction | undefined {
