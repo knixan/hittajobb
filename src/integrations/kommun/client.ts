@@ -30,10 +30,8 @@ type SearchMunicipalJobsOptions = {
 
 const recruitmentHosts =
   /(?:reachmee\.com|recruit\.visma\.com|varbi\.com|offentligajobb\.se|jobylon\.com)/i;
-const jobUrlPattern =
-  /(?:jobbid=|rmjob=|assignment(?:view|presentation)|\/annons(?:\.html)?|\/ledigt-jobb|\/lediga-jobb\/[^/?#]+|\/tjanst(?:\.|\/)|\/what:job|\/jobs?\/[^/?#]+)/i;
 const ignoredTitles =
-  /^(?:lediga jobb|sök jobb|läs mer|logga in|ansök|ansök här|iframe|jobb|jobba hos oss)$/i;
+  /^(?:lediga jobb|sök jobb|läs mer|logga in|ansök|ansök här|iframe|jobb|jobba hos oss|dela på .+|skriv ut|gör ansökan|tipsa en vän|sortera efter .+|offentliga jobb|utökad sökning|lista jobb per .+|om offentliga jobb|support|boka annons|att skapa annons|favoritmärkta jobb|bevakningar|cv-guide|personligt brev|anställningsintervjun|att söka jobb|löneförhandling|arbetsskador|skapa användarkonto!?|vad är delningsknappar\??|om cookies|hjälp\/kontakta oss)$/i;
 
 export async function searchMunicipalJobs({
   keywords,
@@ -52,10 +50,7 @@ export async function searchMunicipalJobs({
     throw new Error("Ingen kommunal jobbsida kunde hämtas.");
   }
 
-  const matchingHits = filterByKeywords(hits, keywords);
-  return {
-    hits: uniqueByUrl(matchingHits.length > 0 ? matchingHits : hits),
-  };
+  return { hits: uniqueByUrl(filterMunicipalHitsByKeywords(hits, keywords)) };
 }
 
 export function parseMunicipalListings(
@@ -161,12 +156,61 @@ function extractRecruitmentUrls(html: string, pageUrl: string) {
 }
 
 function isJobUrl(url: URL, site: MunicipalSite, title: string) {
-  if (title.length < 5 || url.href === site.url) return false;
-  if (jobUrlPattern.test(`${url.pathname}${url.search}`)) return true;
-  return (
-    recruitmentHosts.test(url.hostname) &&
-    !/(?:profile|login|logon|customerjs)/i.test(url.href)
+  if (
+    title.length < 5 ||
+    url.href === site.url ||
+    !["http:", "https:"].includes(url.protocol)
+  ) {
+    return false;
+  }
+
+  const host = url.hostname.toLocaleLowerCase("sv-SE");
+  const path = url.pathname.toLocaleLowerCase("sv-SE");
+
+  if (matchesHost(host, "offentligajobb.se")) {
+    return (
+      path === "/public/assignmentview.aspx" &&
+      Boolean(url.searchParams.get("RemoteId"))
+    );
+  }
+  if (matchesHost(host, "recruit.visma.com")) {
+    return (
+      /\/assignment(?:view|presentation)\.aspx$/i.test(path) &&
+      Boolean(
+        url.searchParams.get("guid") ??
+        url.searchParams.get("guidAssignment") ??
+        url.searchParams.get("assignmentId"),
+      )
+    );
+  }
+  if (matchesHost(host, "varbi.com")) {
+    return /\/what:job\/jobid:\d+/i.test(path);
+  }
+  if (matchesHost(host, "jobylon.com")) {
+    return /^\/jobs\/\d+-[^/]+\/?$/i.test(path);
+  }
+  if (matchesHost(host, "reachmee.com")) {
+    return Boolean(
+      url.searchParams.get("jobbid") ?? url.searchParams.get("rmjob"),
+    );
+  }
+
+  if (host !== new URL(site.url).hostname.toLocaleLowerCase("sv-SE")) {
+    return false;
+  }
+
+  const rmJob = url.searchParams.get("rmjob");
+  if (url.searchParams.get("rmpage") === "job") {
+    return Boolean(rmJob && /^\d+$/.test(rmJob));
+  }
+
+  return /(?:\/annons(?:\.html)?|\/ledigt-jobb|\/lediga-jobb\/[^/?#]+|\/tjanst(?:\.|\/)|\/jobs?\/\d+-[^/?#]+)/i.test(
+    path,
   );
+}
+
+function matchesHost(host: string, domain: string) {
+  return host === domain || host.endsWith(`.${domain}`);
 }
 
 function selectSites(locations: string[]) {
@@ -183,7 +227,10 @@ function selectSites(locations: string[]) {
   return selected.length > 0 ? selected : MUNICIPAL_SITES;
 }
 
-function filterByKeywords(hits: MunicipalHit[], keywords: string[]) {
+export function filterMunicipalHitsByKeywords(
+  hits: MunicipalHit[],
+  keywords: string[],
+) {
   const terms = keywords
     .flatMap((keyword) => normalize(keyword).split(/\s+/))
     .filter((term) => term.length >= 3);

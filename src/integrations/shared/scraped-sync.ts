@@ -35,6 +35,7 @@ type SyncScrapedSourceOptions = {
     locations: string[];
   }) => Promise<ScrapedJobHit[]>;
   reason: string;
+  removeStaleUnreadMatches?: boolean;
 };
 
 export async function syncScrapedSourceForProfile({
@@ -43,6 +44,7 @@ export async function syncScrapedSourceForProfile({
   source: sourceConfig,
   fetchHits,
   reason,
+  removeStaleUnreadMatches = false,
 }: SyncScrapedSourceOptions) {
   const profile = await prisma.searchProfile.findFirst({
     where: { id: profileId, userId },
@@ -77,6 +79,7 @@ export async function syncScrapedSourceForProfile({
   });
 
   const hits = await fetchHits(profile);
+  const currentJobIds: string[] = [];
 
   for (const hit of hits) {
     const data = mapHit(hit, source.id);
@@ -89,6 +92,7 @@ export async function syncScrapedSourceForProfile({
       update: { ...data, firstSeenAt: undefined, lastSeenAt: new Date() },
       select: { id: true },
     });
+    currentJobIds.push(job.id);
 
     if (!evaluation.excluded) {
       await prisma.jobMatch.updateMany({
@@ -119,6 +123,19 @@ export async function syncScrapedSourceForProfile({
         reasons: evaluation.reasons,
         ...(evaluation.excluded
           ? { progress: "DISMISSED" as const, relevanceScore: 0 }
+          : {}),
+      },
+    });
+  }
+
+  if (removeStaleUnreadMatches) {
+    await prisma.jobMatch.deleteMany({
+      where: {
+        searchProfileId: profile.id,
+        progress: "UNREAD",
+        job: { sourceId: source.id },
+        ...(currentJobIds.length > 0
+          ? { jobId: { notIn: currentJobIds } }
           : {}),
       },
     });

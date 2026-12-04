@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  profileFindFirst: vi.fn(),
+  sourceUpsert: vi.fn(),
+  jobUpsert: vi.fn(),
+  matchUpsert: vi.fn(),
+  matchUpdateMany: vi.fn(),
+  matchDeleteMany: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    searchProfile: { findFirst: mocks.profileFindFirst },
+    jobSource: { upsert: mocks.sourceUpsert },
+    job: { upsert: mocks.jobUpsert },
+    jobMatch: {
+      upsert: mocks.matchUpsert,
+      updateMany: mocks.matchUpdateMany,
+      deleteMany: mocks.matchDeleteMany,
+    },
+  },
+}));
+
+import { syncScrapedSourceForProfile } from "@/integrations/shared/scraped-sync";
+
+describe("delad synk för jobbträffar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.profileFindFirst.mockResolvedValue({
+      id: "profile-1",
+      roles: ["Frontendutvecklare"],
+      keywords: ["React"],
+      locations: ["Örebro"],
+      excludedTerms: [],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "kommun" } }],
+    });
+    mocks.sourceUpsert.mockResolvedValue({ id: "source-1" });
+  });
+
+  it("removes only stale unread matches when reconciliation is enabled", async () => {
+    await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi.fn().mockResolvedValue([]),
+      reason: "Kommunal träff.",
+      removeStaleUnreadMatches: true,
+    });
+
+    expect(mocks.matchDeleteMany).toHaveBeenCalledWith({
+      where: {
+        searchProfileId: "profile-1",
+        progress: "UNREAD",
+        job: { sourceId: "source-1" },
+      },
+    });
+  });
+
+  it("preserves unread matches returned by the current sync", async () => {
+    mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
+
+    await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi.fn().mockResolvedValue([
+        {
+          id: "kommun:1",
+          url: "https://example.com/jobb/1",
+          title: "Frontendutvecklare",
+          company: "Exempelkommun",
+          location: "Örebro",
+          description: null,
+          publishedAt: null,
+        },
+      ]),
+      reason: "Kommunal träff.",
+      removeStaleUnreadMatches: true,
+    });
+
+    expect(mocks.matchDeleteMany).toHaveBeenCalledWith({
+      where: {
+        searchProfileId: "profile-1",
+        progress: "UNREAD",
+        job: { sourceId: "source-1" },
+        jobId: { notIn: ["job-1"] },
+      },
+    });
+  });
+});

@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { parseMunicipalListings } from "@/integrations/kommun/client";
+import {
+  filterMunicipalHitsByKeywords,
+  parseMunicipalListings,
+} from "@/integrations/kommun/client";
 import { MUNICIPAL_SITES } from "@/integrations/kommun/sites";
 
 describe("municipal job client", () => {
@@ -55,5 +58,43 @@ describe("municipal job client", () => {
     expect(parseMunicipalListings(html, site)).toEqual([
       expect.objectContaining({ title: "Stödpedagog till Funktionsstöd" }),
     ]);
+  });
+
+  it("ignores navigation, sharing and application links from recruitment providers", () => {
+    const site = MUNICIPAL_SITES.find(({ slug }) => slug === "askersund")!;
+    const html = `<nav>
+      <a href="https://www.offentligajobb.se/arbetssokande/cv-guide">CV-Guide</a>
+      <a href="https://facebook.com/share.php?u=jobb">Dela på Facebook</a>
+      <a href="https://recruit.visma.com/spa/public/apply?guidAssignment=123">Gör ansökan</a>
+      <a href="javascript:window.print()">Skriv ut</a>
+    </nav>`;
+
+    expect(parseMunicipalListings(html, site)).toEqual([]);
+  });
+
+  it("decodes hexadecimal HTML entities in job titles", () => {
+    const site = MUNICIPAL_SITES.find(({ slug }) => slug === "askersund")!;
+    const html = `<a href="https://www.offentligajobb.se/Public/AssignmentView.aspx?RemoteId=123">
+      F&#xF6;rskoll&#xE4;rare
+    </a>`;
+
+    expect(parseMunicipalListings(html, site)[0]?.title).toBe("Förskollärare");
+  });
+
+  it("returns no municipal jobs when no profile keyword matches", () => {
+    const hit = {
+      id: "kommun:1",
+      url: "https://example.com/jobb/1",
+      title: "Sjuksköterska",
+      company: "Exempelkommun",
+      location: "Örebro",
+      description: null,
+      publishedAt: null,
+      raw: {},
+    };
+
+    expect(filterMunicipalHitsByKeywords([hit], ["frontend", "React"])).toEqual(
+      [],
+    );
   });
 });

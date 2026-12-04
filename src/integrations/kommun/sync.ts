@@ -26,5 +26,6 @@ export function syncMunicipalitiesForProfile(
         })
       ).hits,
     reason: "Hämtad direkt från en kommunal jobbsida.",
+    removeStaleUnreadMatches: true,
   });
 }
