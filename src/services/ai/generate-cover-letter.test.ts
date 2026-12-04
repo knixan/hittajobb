@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   findUniqueProfile: vi.fn(),
   rateCount: vi.fn(),
   rateCreate: vi.fn(),
-  coverLetterCreate: vi.fn(),
   getClient: vi.fn(),
   generateContent: vi.fn(),
 }));
@@ -19,7 +18,6 @@ vi.mock("@/lib/prisma", () => ({
     jobMatch: { findFirst: mocks.findFirstMatch },
     userProfile: { findUnique: mocks.findUniqueProfile },
     aiRequest: { count: mocks.rateCount, create: mocks.rateCreate },
-    coverLetter: { create: mocks.coverLetterCreate },
   },
 }));
 
@@ -61,10 +59,9 @@ describe("Generera personligt brev med Gemini", () => {
     mocks.generateContent.mockResolvedValue({
       text: JSON.stringify({ coverLetter: validLetter }),
     });
-    mocks.coverLetterCreate.mockResolvedValue({ id: "cl-1" });
   });
 
-  it("genererar och sparar ett personligt brev", async () => {
+  it("genererar ett personligt brev utan att spara det", async () => {
     const result = await generateCoverLetterForUser(
       "user-1",
       "job-1",
@@ -72,17 +69,8 @@ describe("Generera personligt brev med Gemini", () => {
     );
 
     expect(result.coverLetter).toBe(validLetter);
-    expect(result.id).toBe("cl-1");
     expect(mocks.getClient).toHaveBeenCalledWith("user-1");
-    expect(mocks.coverLetterCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          userId: "user-1",
-          jobMatchJobId: "job-1",
-          jobMatchProfileId: "profile-1",
-        }),
-      }),
-    );
+    expect(result).toEqual({ coverLetter: validLetter });
   });
 
   it("kastar fel om jobbmatchningen inte hittas", async () => {
@@ -120,6 +108,5 @@ describe("Generera personligt brev med Gemini", () => {
     await expect(
       generateCoverLetterForUser("user-1", "job-1", "profile-1"),
     ).rejects.toThrow();
-    expect(mocks.coverLetterCreate).not.toHaveBeenCalled();
   });
 });

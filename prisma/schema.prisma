@@ -126,7 +126,6 @@ model User {
   geminiCredential GeminiCredential?
   aiRequests       AiRequest[]
   userProfile      UserProfile?
-  coverLetters     CoverLetter[]
 
   @@unique([email])
   @@map("user")
@@ -207,19 +206,6 @@ model UserProfile {
   updatedAt      DateTime @updatedAt
 
   @@map("user_profile")
-}
-
-model CoverLetter {
-  id                String   @id @default(cuid())
-  userId            String
-  jobMatchProfileId String
-  jobMatchJobId     String
-  content           String   @db.Text
-  createdAt         DateTime @default(now())
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-  @@map("cover_letter")
 }
 
 model Verification {

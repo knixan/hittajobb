@@ -27,7 +27,7 @@ export async function generateCoverLetterForUser(
   userId: string,
   jobId: string,
   searchProfileId: string,
-): Promise<CoverLetterResponse & { id: string }> {
+): Promise<CoverLetterResponse> {
   const match = await prisma.jobMatch.findFirst({
     where: {
       jobId,
@@ -87,17 +87,8 @@ export async function generateCoverLetterForUser(
     JSON.parse(response.text) as unknown,
   );
 
-  const saved = await prisma.coverLetter.create({
-    data: {
-      userId,
-      jobMatchProfileId: searchProfileId,
-      jobMatchJobId: jobId,
-      content: result.coverLetter,
-    },
-    select: { id: true },
-  });
-
-  return { ...result, id: saved.id };
+  // Brevet sparas inte. Det visas bara i rutan och försvinner när den stängs.
+  return result;
 }
 
 function buildPrompt(
