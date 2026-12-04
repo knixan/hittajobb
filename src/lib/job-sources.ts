@@ -3,7 +3,6 @@ export const JOB_SOURCE_SLUGS = [
   "itjobb",
   "teamtailor",
   "kommun",
-  "vakanser",
   "careergrain",
 ] as const;
 
@@ -34,13 +33,6 @@ export const JOB_SOURCE_OPTIONS = [
     label: "Kommunala jobb",
     name: "Kommunala jobbsidor",
     baseUrl: "https://malmo.se/ledigajobb",
-    kind: "SCRAPER",
-  },
-  {
-    slug: "vakanser",
-    label: "Vakanser.se",
-    name: "Vakanser.se",
-    baseUrl: "https://vakanser.se",
     kind: "SCRAPER",
   },
   {

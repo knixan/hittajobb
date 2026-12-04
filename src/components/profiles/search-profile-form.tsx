@@ -109,11 +109,15 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
         </Field>
         <FieldSet>
           <FieldLegend>Arbetsformer</FieldLegend>
-          <FieldGroup className="flex-row flex-wrap">
+          <FieldGroup className="flex-row flex-wrap gap-x-5 gap-y-3">
             {WORKPLACE_TYPE_OPTIONS.map(([value, label]) => {
               const id = `workplace-${value}-${profile?.id ?? "new"}`;
               return (
-                <Field key={value} orientation="horizontal">
+                <Field
+                  key={value}
+                  orientation="horizontal"
+                  className="w-auto shrink-0"
+                >
                   <Checkbox
                     id={id}
                     name="workplaceTypes"
@@ -165,7 +169,7 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
         </Field>
         <FieldSet>
           <FieldLegend>Jobbkällor</FieldLegend>
-          <FieldGroup className="flex-row flex-wrap">
+          <FieldGroup className="grid grid-cols-2 gap-x-4 gap-y-3">
             {JOB_SOURCE_OPTIONS.map(({ slug: value, label }) => {
               const id = `source-${value}-${profile?.id ?? "new"}`;
               return (

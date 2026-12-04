@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { SettingsIcon } from "lucide-react";
 
+import { PageHeading } from "@/components/app/page-heading";
 import { GeminiKeyForm } from "@/components/settings/gemini-key-form";
 import { getGeminiCredentialStatus } from "@/data/gemini-credentials";
 import { requireCurrentUser } from "@/lib/session";
@@ -11,21 +13,24 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Konto</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Inställningar</h1>
-        <p className="text-muted-foreground">
-          Hantera integrationer och hemligheter för ditt konto.
-        </p>
+    <div className="flex flex-col gap-8">
+      <PageHeading
+        eyebrow="Konto"
+        title="Inställningar"
+        description="Hantera integrationer och hemligheter för ditt konto."
+        aside={<SettingsIcon aria-hidden="true" className="size-8" />}
+      />
+      <div className="max-w-2xl">
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">
+              Laddar inställningar…
+            </p>
+          }
+        >
+          <GeminiSettings />
+        </Suspense>
       </div>
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">Laddar inställningar…</p>
-        }
-      >
-        <GeminiSettings />
-      </Suspense>
     </div>
   );
 }

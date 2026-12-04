@@ -28,9 +28,6 @@ vi.mock("@/integrations/platsbanken/sync", () => ({
 vi.mock("@/integrations/teamtailor/sync", () => ({
   syncTeamtailorForProfile: vi.fn(),
 }));
-vi.mock("@/integrations/vakanser/sync", () => ({
-  syncVakanserForProfile: vi.fn(),
-}));
 vi.mock("@/integrations/shared/sync-registry", () => ({
   getSyncer: mocks.getSyncer,
 }));
@@ -117,7 +114,7 @@ describe("search profile actions", () => {
     mocks.findFirst.mockResolvedValue({
       sources: [
         { jobSource: { slug: "platsbanken" } },
-        { jobSource: { slug: "vakanser" } },
+        { jobSource: { slug: "itjobb" } },
       ],
     });
     mocks.getSyncer.mockImplementation((slug) =>
@@ -133,8 +130,7 @@ describe("search profile actions", () => {
 
     expect(result).toEqual({
       status: "warning",
-      message:
-        "2 jobb hämtades från 1 av 2 källor. Kunde inte nå: Vakanser.se.",
+      message: "2 jobb hämtades från 1 av 2 källor. Kunde inte nå: ITjobb.se.",
     });
     expect(result.message).not.toContain("Internt fel");
   });

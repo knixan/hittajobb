@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { setJobProgressAction } from "@/app/(app)/dashboard/actions";
+import { PageHeading } from "@/components/app/page-heading";
 import { ClassifyButton } from "@/components/jobs/classify-button";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { CoverLetterButton } from "@/components/jobs/cover-letter-button";
@@ -48,13 +49,12 @@ export default function DashboardPage({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Översikt</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Dina jobb</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Jobb från dina källor, samlade och rankade mot dina sökprofiler.
-        </p>
-      </div>
+      <PageHeading
+        eyebrow="Översikt"
+        title="Dina jobb"
+        description="Jobb från dina källor, samlade och rankade mot dina sökprofiler."
+        aside={<BriefcaseBusinessIcon aria-hidden="true" className="size-8" />}
+      />
       <Suspense
         fallback={<p className="text-sm text-muted-foreground">Laddar jobb…</p>}
       >
@@ -166,18 +166,18 @@ async function DashboardResults({
       </nav>
 
       <form
-        className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-6"
+        className="grid gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_12px_35px_-28px_rgba(47,37,75,0.5)] md:grid-cols-2 lg:grid-cols-6"
         method="get"
       >
         <input type="hidden" name="profile" value={selectedProfile.id} />
         <input
-          className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           name="location"
           defaultValue={query.location}
           placeholder="Filtrera plats"
         />
         <select
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
           name="workplace"
           defaultValue={query.workplace ?? ""}
         >
@@ -187,7 +187,7 @@ async function DashboardResults({
           <option value="ONSITE">På plats</option>
         </select>
         <select
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
           name="source"
           defaultValue={query.source ?? ""}
         >
@@ -199,7 +199,7 @@ async function DashboardResults({
           ))}
         </select>
         <select
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
           name="sort"
           defaultValue={query.sort ?? "relevance"}
         >
@@ -207,7 +207,7 @@ async function DashboardResults({
           <option value="date">Nyast först</option>
         </select>
         <select
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
           name="status"
           defaultValue={query.status ?? "included"}
         >
@@ -221,7 +221,7 @@ async function DashboardResults({
       </form>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm font-semibold text-foreground">
           {matches.length} jobb
           {matches.filter((m) => m.starred).length > 0
             ? ` · ${matches.filter((m) => m.starred).length} stjärnmärkta`
@@ -243,17 +243,28 @@ async function DashboardResults({
         </div>
       ) : (
         <section
-          className="grid gap-4"
+          className="grid gap-3"
           aria-label={`Jobb för ${selectedProfile.name}`}
         >
           {matches.map((match) => (
             <Card key={match.jobId}>
               <CardHeader>
-                <CardTitle>{match.job.title}</CardTitle>
-                <CardDescription>
-                  {match.job.company} · {match.job.location ?? "Okänd plats"} ·{" "}
-                  {match.job.source.name}
-                </CardDescription>
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-sm">
+                    <BriefcaseBusinessIcon
+                      aria-hidden="true"
+                      className="size-5"
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <CardTitle>{match.job.title}</CardTitle>
+                    <CardDescription className="mt-1">
+                      {match.job.company} ·{" "}
+                      {match.job.location ?? "Okänd plats"} ·{" "}
+                      {match.job.source.name}
+                    </CardDescription>
+                  </div>
+                </div>
                 <CardAction className="flex items-center gap-2">
                   {match.relevanceScore !== null ? (
                     <Badge>{match.relevanceScore}% match</Badge>

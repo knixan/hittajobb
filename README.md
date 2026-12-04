@@ -98,7 +98,6 @@ följande sidor och företag:
 | ----------------------- | ------------------------------------------------------------------ | ------------------------ |
 | **Platsbanken**         | Arbetsförmedlingens annonser från hela Sverige                     | Öppet API (JobTech)      |
 | **ITjobb.se**           | IT-jobb, sökta efter profilens kategori och plats                  | Scraper                  |
-| **Vakanser.se**         | Annonser sökta efter taggar från profilens nyckelord               | Scraper                  |
 | **Teamtailor**          | Karriärsidorna hos Job Solution Sweden, Nexer Tech Talent och Ants | Scraper (HTML + JSON-LD) |
 | **Sogeti / Capgemini**  | Lediga jobb hos Sogeti och Capgemini                               | Careergrains jobb-API    |
 | **Kommunala jobbsidor** | Lediga jobb hos tolv kommuner (se nedan)                           | Scraper                  |
@@ -131,8 +130,8 @@ aktiveras utan godkännande. Filen sparas inte.
 - `src/app` – routes, layouts och route handlers
 - `src/components/ui` – shadcn-komponenter som ägs av projektet
 - `src/lib` – delad domän- och infrastrukturkod
-- `src/integrations` – jobbkällor (Platsbanken, ITjobb.se, Vakanser.se,
-  Teamtailor, Sogeti/Capgemini och kommuner)
+- `src/integrations` – jobbkällor (Platsbanken, ITjobb.se, Teamtailor,
+  Sogeti/Capgemini och kommuner)
 - `src/services/ai` – AI-tjänster (klassificering, CV-analys, personligt brev)
 - `src/data` – dataåtkomst (Gemini-credentials)
 

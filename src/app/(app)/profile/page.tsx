@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { UserIcon } from "lucide-react";
 
+import { PageHeading } from "@/components/app/page-heading";
 import { UserProfileForm } from "@/components/profile/user-profile-form";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
@@ -11,22 +13,22 @@ export const metadata: Metadata = {
 
 export default function ProfilePage() {
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Verktyg</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Min profil</h1>
-        <p className="text-muted-foreground">
-          Beskriv dig själv för att kunna generera personliga brev anpassade
-          till jobbannonser du är intresserad av.
-        </p>
+    <div className="flex flex-col gap-8">
+      <PageHeading
+        eyebrow="Verktyg"
+        title="Min profil"
+        description="Beskriv dig själv för att kunna generera personliga brev anpassade till jobbannonser du är intresserad av."
+        aside={<UserIcon aria-hidden="true" className="size-8" />}
+      />
+      <div className="max-w-2xl">
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">Laddar profil…</p>
+          }
+        >
+          <ProfileFormLoader />
+        </Suspense>
       </div>
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">Laddar profil…</p>
-        }
-      >
-        <ProfileFormLoader />
-      </Suspense>
     </div>
   );
 }

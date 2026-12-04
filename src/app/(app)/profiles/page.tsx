@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchIcon } from "lucide-react";
 
+import { PageHeading } from "@/components/app/page-heading";
 import { ProfileActions } from "@/components/profiles/profile-actions";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { Badge } from "@/components/ui/badge";
@@ -33,14 +34,12 @@ export default function ProfilesPage({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Bevakningar</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Sökprofiler</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Beskriv vilka roller och platser du vill bevaka. Profilerna används
-          när nya jobb hämtas och rankas.
-        </p>
-      </div>
+      <PageHeading
+        eyebrow="Bevakningar"
+        title="Sökprofiler"
+        description="Beskriv vilka roller och platser du vill bevaka. Profilerna används när nya jobb hämtas och rankas."
+        aside={<SearchIcon aria-hidden="true" className="size-8" />}
+      />
 
       <Suspense
         fallback={

@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   syncPlatsbanken: vi.fn(),
   syncTeamtailor: vi.fn(),
   syncMunicipalities: vi.fn(),
-  syncVakanser: vi.fn(),
   syncCareergrain: vi.fn(),
 }));
 
@@ -24,9 +23,6 @@ vi.mock("@/integrations/platsbanken/sync", () => ({
 }));
 vi.mock("@/integrations/teamtailor/sync", () => ({
   syncTeamtailorForProfile: mocks.syncTeamtailor,
-}));
-vi.mock("@/integrations/vakanser/sync", () => ({
-  syncVakanserForProfile: mocks.syncVakanser,
 }));
 vi.mock("@/integrations/careergrain/sync", () => ({
   syncCareergrainForProfile: mocks.syncCareergrain,
@@ -65,7 +61,7 @@ describe("scheduled job sync", () => {
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 
-  it("syncs the configured sources for active profiles", async () => {
+  it("syncs the configured sources and skips removed ones", async () => {
     mocks.findMany.mockResolvedValue([
       {
         id: "profile-1",
@@ -75,6 +71,7 @@ describe("scheduled job sync", () => {
           { jobSource: { slug: "platsbanken" } },
           { jobSource: { slug: "itjobb" } },
           { jobSource: { slug: "kommun" } },
+          // Borttagen källa som kan finnas kvar på äldre profiler hoppas över.
           { jobSource: { slug: "vakanser" } },
           { jobSource: { slug: "careergrain" } },
         ],
@@ -83,7 +80,6 @@ describe("scheduled job sync", () => {
     mocks.syncPlatsbanken.mockResolvedValue({ fetched: 2, saved: 2 });
     mocks.syncItjobb.mockResolvedValue({ fetched: 3, saved: 3 });
     mocks.syncMunicipalities.mockResolvedValue({ fetched: 4, saved: 4 });
-    mocks.syncVakanser.mockResolvedValue({ fetched: 5, saved: 5 });
     mocks.syncCareergrain.mockResolvedValue({ fetched: 6, saved: 6 });
 
     const response = await GET(
@@ -99,7 +95,6 @@ describe("scheduled job sync", () => {
         { profileId: "profile-1", source: "platsbanken" },
         { profileId: "profile-1", source: "itjobb" },
         { profileId: "profile-1", source: "kommun" },
-        { profileId: "profile-1", source: "vakanser" },
         { profileId: "profile-1", source: "careergrain" },
       ],
     });
@@ -109,7 +104,6 @@ describe("scheduled job sync", () => {
       "user-1",
       "profile-1",
     );
-    expect(mocks.syncVakanser).toHaveBeenCalledWith("user-1", "profile-1");
     expect(mocks.syncCareergrain).toHaveBeenCalledWith("user-1", "profile-1");
   });
 });
