@@ -66,12 +66,28 @@ Vid rotation:
 
 ## Jobbkällor
 
-- **Platsbanken** – Arbetsförmedlingens öppna API (JobTech)
-- **ITjobb.se** – scraper för IT-nischad jobbsida
-- **Teamtailor** – generisk integration, verifierad mot Job Solution, Nexer Tech
-  Talent och Ants
+Varje sökprofil väljer vilka källor den ska söka i. Appen hämtar annonser från
+följande sidor och företag:
 
-Fler källor kan läggas till i `src/integrations/`.
+| Källa                   | Vad som hämtas                                                     | Hur                      |
+| ----------------------- | ------------------------------------------------------------------ | ------------------------ |
+| **Platsbanken**         | Arbetsförmedlingens annonser från hela Sverige                     | Öppet API (JobTech)      |
+| **ITjobb.se**           | IT-jobb, sökta efter profilens kategori och plats                  | Scraper                  |
+| **Vakanser.se**         | Annonser sökta efter taggar från profilens nyckelord               | Scraper                  |
+| **Teamtailor**          | Karriärsidorna hos Job Solution Sweden, Nexer Tech Talent och Ants | Scraper (HTML + JSON-LD) |
+| **Sogeti / Capgemini**  | Lediga jobb hos Sogeti och Capgemini                               | Careergrains jobb-API    |
+| **Kommunala jobbsidor** | Lediga jobb hos tolv kommuner (se nedan)                           | Scraper                  |
+
+Kommunerna som ingår:
+
+- **Skåne:** Malmö stad, Helsingborgs stad, Lunds kommun, Landskrona stad
+- **Östergötland:** Linköpings kommun, Norrköpings kommun, Mjölby kommun
+- **Örebro län:** Örebro kommun, Hallsbergs kommun, Askersunds kommun, Kumla
+  kommun, Laxå kommun
+
+Nya källor läggs till som en ny mapp i `src/integrations/`. Nya Teamtailor-företag
+läggs till i `src/integrations/teamtailor/client.ts` och nya kommuner i
+`src/integrations/kommun/sites.ts`.
 
 ## Schemalagda sökningar
 
@@ -90,7 +106,8 @@ aktiveras utan godkännande. Filen sparas inte.
 - `src/app` – routes, layouts och route handlers
 - `src/components/ui` – shadcn-komponenter som ägs av projektet
 - `src/lib` – delad domän- och infrastrukturkod
-- `src/integrations` – jobbkälleintegrationer (Platsbanken, ITjobb.se, Teamtailor)
+- `src/integrations` – jobbkällor (Platsbanken, ITjobb.se, Vakanser.se,
+  Teamtailor, Sogeti/Capgemini och kommuner)
 - `src/services/ai` – AI-tjänster (klassificering, CV-analys, personligt brev)
 - `src/data` – dataåtkomst (Gemini-credentials)
 
