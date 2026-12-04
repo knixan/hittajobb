@@ -52,6 +52,18 @@ Vid rotation:
 3. Behåll föregående nyckel tills alla credentials har sparats om med den nya
    versionen. Ta sedan bort föregående nyckel ur secret store.
 
+## Funktioner
+
+- **Sökprofiler** – skapa profiler med roller, nyckelord, platser och arbetsformer
+- **Jobbmatchning** – annonser hämtas automatiskt och matchas mot profiler
+- **AI-klassificering** – Gemini rankar matchningar med relevanspoäng, skäl,
+  arbetsform, senioritet och teknikstack
+- **CV-analys** – ladda upp CV (PDF/TXT) och få AI-förslag på sökprofiler
+- **Hantera jobblista** – stjärnmärk favoriter, ta bort enskilda jobb eller rensa
+  hela listan (stjärnmärkta skyddas)
+- **Personlig profil & personligt brev** – spara information om dig själv och
+  generera anpassade personliga brev riktade till specifika annonser
+
 ## Jobbkällor
 
 - **Platsbanken** – Arbetsförmedlingens öppna API (JobTech)
@@ -78,8 +90,8 @@ aktiveras utan godkännande. Filen sparas inte.
 - `src/app` – routes, layouts och route handlers
 - `src/components/ui` – shadcn-komponenter som ägs av projektet
 - `src/lib` – delad domän- och infrastrukturkod
-- `src/integrations` – jobbkälleintegrationer (Platsbanken, ITjobb.se)
-- `src/services/ai` – AI-tjänster (klassificering, CV-analys)
-- `.agents/skills` – projektspecifika agentinstruktioner
+- `src/integrations` – jobbkälleintegrationer (Platsbanken, ITjobb.se, Teamtailor)
+- `src/services/ai` – AI-tjänster (klassificering, CV-analys, personligt brev)
+- `src/data` – dataåtkomst (Gemini-credentials)
 
 Arbetet planeras i [GitHub-projektet](https://github.com/users/knixan/projects/29).
