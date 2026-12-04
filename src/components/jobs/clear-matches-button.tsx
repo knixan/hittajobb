@@ -18,20 +18,20 @@ import { Spinner } from "@/components/ui/spinner";
 
 type ClearMatchesButtonProps = {
   searchProfileId: string;
-  unstarredCount: number;
-  starredCount: number;
+  clearableCount: number;
+  keptCount: number;
 };
 
 export function ClearMatchesButton({
   searchProfileId,
-  unstarredCount,
-  starredCount,
+  clearableCount,
+  keptCount,
 }: ClearMatchesButtonProps) {
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
 
-  if (unstarredCount === 0) return null;
+  if (clearableCount === 0) return null;
 
   function handleConfirm() {
     startTransition(async () => {
@@ -54,10 +54,10 @@ export function ClearMatchesButton({
         <DialogHeader>
           <DialogTitle>Rensa jobblistan?</DialogTitle>
           <DialogDescription>
-            {unstarredCount} jobb tas bort.
-            {starredCount > 0
-              ? ` ${starredCount} stjärnmärkta jobb behålls.`
-              : ""}
+            {clearableCount} jobb tas bort från listan och visas inte igen.
+            {keptCount > 0
+              ? ` ${keptCount} stjärnmärkta, intressanta eller sökta jobb behålls.`
+              : " Stjärnmärkta, intressanta och sökta jobb behålls alltid."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

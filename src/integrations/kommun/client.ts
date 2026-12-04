@@ -224,7 +224,9 @@ function selectSites(locations: string[]) {
       ),
     ),
   );
-  return selected.length > 0 ? selected : MUNICIPAL_SITES;
+  // Ingen gissning: en ort som inte finns i listan ska ge noll kommunjobb,
+  // inte jobb från alla kommuner.
+  return selected;
 }
 
 export function filterMunicipalHitsByKeywords(

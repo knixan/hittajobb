@@ -59,6 +59,7 @@ describe("delad synk för jobbträffar", () => {
       where: {
         searchProfileId: "profile-1",
         progress: "UNREAD",
+        hiddenAt: null,
         job: { sourceId: "source-1" },
       },
     });
@@ -95,9 +96,50 @@ describe("delad synk för jobbträffar", () => {
       where: {
         searchProfileId: "profile-1",
         progress: "UNREAD",
+        hiddenAt: null,
         job: { sourceId: "source-1" },
         jobId: { notIn: ["job-1"] },
       },
     });
+  });
+
+  it("återställer inte jobb som användaren har dolt", async () => {
+    mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
+
+    await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi.fn().mockResolvedValue([
+        {
+          id: "kommun:1",
+          url: "https://example.com/jobb/1",
+          title: "Frontendutvecklare",
+          company: "Exempelkommun",
+          location: "Örebro",
+          description: null,
+          publishedAt: null,
+        },
+      ]),
+      reason: "Kommunal träff.",
+    });
+
+    expect(mocks.matchUpdateMany).toHaveBeenCalledWith({
+      where: {
+        searchProfileId: "profile-1",
+        jobId: "job-1",
+        progress: "DISMISSED",
+        hiddenAt: null,
+      },
+      data: { progress: "UNREAD" },
+    });
+    // Upsert skriver aldrig över hiddenAt.
+    const upsert = mocks.matchUpsert.mock.calls[0]?.[0];
+    expect(upsert.update).not.toHaveProperty("hiddenAt");
   });
 });

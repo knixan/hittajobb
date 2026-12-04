@@ -111,6 +111,7 @@ async function DashboardResults({
     where: {
       searchProfileId: selectedProfile.id,
       searchProfile: { userId: user.id },
+      hiddenAt: null,
       progress:
         query.status === "excluded" ? "DISMISSED" : { not: "DISMISSED" },
       ...(query.status === "starred" ? { starred: true } : {}),
@@ -127,17 +128,30 @@ async function DashboardResults({
         ...(query.source ? { source: { slug: query.source } } : {}),
       },
     },
+    // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
+    // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
     orderBy:
       query.sort === "date"
-        ? { job: { publishedAt: "desc" } }
-        : [{ relevanceScore: "desc" }, { job: { publishedAt: "desc" } }],
+        ? [
+            { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+            { job: { firstSeenAt: "desc" } },
+          ]
+        : [
+            { relevanceScore: { sort: "desc", nulls: "last" } },
+            { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+            { job: { firstSeenAt: "desc" } },
+          ],
     take: 100,
     include: { job: { include: { source: true } } },
   });
   const sources = await prisma.jobSource.findMany({
     where: {
       jobs: {
-        some: { matches: { some: { searchProfileId: selectedProfile.id } } },
+        some: {
+          matches: {
+            some: { searchProfileId: selectedProfile.id, hiddenAt: null },
+          },
+        },
       },
     },
     orderBy: { name: "asc" },
@@ -229,8 +243,8 @@ async function DashboardResults({
         </p>
         <ClearMatchesButton
           searchProfileId={selectedProfile.id}
-          unstarredCount={matches.filter((m) => !m.starred).length}
-          starredCount={matches.filter((m) => m.starred).length}
+          clearableCount={matches.filter(isClearable).length}
+          keptCount={matches.filter((m) => !isClearable(m)).length}
         />
       </div>
 
@@ -362,6 +376,15 @@ async function DashboardResults({
         </section>
       )}
     </div>
+  );
+}
+
+/** Samma regel som Rensa listan på servern. */
+function isClearable(match: { starred: boolean; progress: string }) {
+  return (
+    !match.starred &&
+    match.progress !== "INTERESTED" &&
+    match.progress !== "APPLIED"
   );
 }
 

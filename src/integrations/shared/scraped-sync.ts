@@ -100,6 +100,7 @@ export async function syncScrapedSourceForProfile({
           searchProfileId: profile.id,
           jobId: job.id,
           progress: "DISMISSED",
+          hiddenAt: null,
         },
         data: { progress: "UNREAD" },
       });
@@ -133,6 +134,8 @@ export async function syncScrapedSourceForProfile({
       where: {
         searchProfileId: profile.id,
         progress: "UNREAD",
+        // Dolda matchningar sparas, annars dyker jobbet upp igen om det återkommer.
+        hiddenAt: null,
         job: { sourceId: source.id },
         ...(currentJobIds.length > 0
           ? { jobId: { notIn: currentJobIds } }

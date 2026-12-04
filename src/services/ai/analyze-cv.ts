@@ -3,6 +3,10 @@ import "server-only";
 import { getGeminiClientForUser } from "@/data/gemini-credentials";
 import { cvSuggestionSchema, type CvSuggestion } from "@/lib/validation/cv";
 
+import { registerRateLimitedRequest } from "./rate-limit";
+
+export { AiRateLimitError } from "./rate-limit";
+
 const responseJsonSchema = {
   type: "object",
   additionalProperties: false,
@@ -68,6 +72,7 @@ export async function analyzeCvForUser(
   userId: string,
   cvText: string,
 ): Promise<CvSuggestion> {
+  await registerRateLimitedRequest(userId);
   const client = await getGeminiClientForUser(userId);
 
   const response = await client.models.generateContent({

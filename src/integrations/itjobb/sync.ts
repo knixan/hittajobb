@@ -107,6 +107,7 @@ export async function syncItjobbForProfile(
           searchProfileId: profile.id,
           jobId: job.id,
           progress: "DISMISSED",
+          hiddenAt: null,
         },
         data: { progress: "UNREAD" },
       });

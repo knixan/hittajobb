@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
 
@@ -75,16 +76,25 @@ export async function deleteMatchAction(formData: FormData) {
   if (!parsed.success) return;
 
   const user = await requireCurrentUserForMutation();
-  await prisma.jobMatch.deleteMany({
+  // Döljs i stället för att raderas, annars skapar nästa synk matchningen igen.
+  await prisma.jobMatch.updateMany({
     where: {
       jobId: parsed.data.jobId,
       searchProfileId: parsed.data.searchProfileId,
       searchProfile: { userId: user.id },
     },
+    data: { hiddenAt: new Date() },
   });
 
   revalidatePath("/dashboard");
 }
+
+/** Jobb som Rensa listan döljer: inte stjärnmärkta, intressanta eller sökta. */
+const clearableMatchesWhere = {
+  hiddenAt: null,
+  starred: false,
+  progress: { notIn: ["INTERESTED", "APPLIED"] },
+} satisfies Prisma.JobMatchWhereInput;
 
 const clearMatchesSchema = z.object({
   searchProfileId: z.string().cuid(),
@@ -97,12 +107,13 @@ export async function clearUnstarredMatchesAction(formData: FormData) {
   if (!parsed.success) return;
 
   const user = await requireCurrentUserForMutation();
-  await prisma.jobMatch.deleteMany({
+  await prisma.jobMatch.updateMany({
     where: {
+      ...clearableMatchesWhere,
       searchProfileId: parsed.data.searchProfileId,
       searchProfile: { userId: user.id },
-      starred: false,
     },
+    data: { hiddenAt: new Date() },
   });
 
   revalidatePath("/dashboard");

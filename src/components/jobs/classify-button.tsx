@@ -14,22 +14,35 @@ export function ClassifyButton({
   searchProfileId,
 }: ClassifyButtonProps) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [refreshing, startTransition] = useTransition();
+  const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pending = requesting || refreshing;
 
   async function classify() {
+    if (pending) return;
     setError(null);
-    const response = await fetch("/api/ai/classify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jobId, searchProfileId }),
-    });
-    const body = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      setError(body.error ?? "Jobbet kunde inte analyseras.");
-      return;
+    setRequesting(true);
+
+    try {
+      const response = await fetch("/api/ai/classify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jobId, searchProfileId }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!response.ok) {
+        setError(body.error ?? "Jobbet kunde inte analyseras.");
+        return;
+      }
+      startTransition(() => router.refresh());
+    } catch {
+      setError("Kunde inte nå servern. Kontrollera din internetanslutning.");
+    } finally {
+      setRequesting(false);
     }
-    startTransition(() => router.refresh());
   }
 
   return (
@@ -46,7 +59,7 @@ export function ClassifyButton({
         ) : (
           <SparklesIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        AI-ranka
+        {pending ? "Rankar…" : "AI-ranka"}
       </Button>
       {error ? (
         <p className="max-w-56 text-xs text-destructive">{error}</p>

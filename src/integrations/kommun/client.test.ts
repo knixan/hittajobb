@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import {
   filterMunicipalHitsByKeywords,
   parseMunicipalListings,
+  searchMunicipalJobs,
 } from "@/integrations/kommun/client";
 import { MUNICIPAL_SITES } from "@/integrations/kommun/sites";
 
@@ -96,5 +97,40 @@ describe("municipal job client", () => {
     expect(filterMunicipalHitsByKeywords([hit], ["frontend", "React"])).toEqual(
       [],
     );
+  });
+
+  describe("val av kommuner efter ort", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("hämtar inga kommunjobb när orten inte finns i listan", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      const result = await searchMunicipalJobs({
+        keywords: ["Undersköterska"],
+        locations: ["Stockholm"],
+      });
+
+      expect(result.hits).toEqual([]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("hämtar bara kommuner som matchar profilens ort", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response("<main></main>"));
+
+      await searchMunicipalJobs({
+        keywords: ["Undersköterska"],
+        locations: ["Örebro"],
+      });
+
+      const hosts = fetchSpy.mock.calls.map(
+        ([url]) => new URL(String(url)).hostname,
+      );
+      expect(hosts).toContain("extra.orebro.se");
+      expect(hosts).not.toContain("malmo.se");
+    });
   });
 });

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { CopyIcon, PenLineIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,8 +25,7 @@ export function CoverLetterButton({
   searchProfileId,
   jobTitle,
 }: CoverLetterButtonProps) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coverLetter, setCoverLetter] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -37,6 +35,7 @@ export function CoverLetterButton({
     setError(null);
     setCoverLetter(null);
     setDialogOpen(true);
+    setPending(true);
 
     try {
       const response = await fetch("/api/ai/cover-letter", {
@@ -44,7 +43,7 @@ export function CoverLetterButton({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jobId, searchProfileId }),
       });
-      const body = (await response.json()) as {
+      const body = (await response.json().catch(() => ({}))) as {
         error?: string;
         result?: { coverLetter: string };
       };
@@ -55,9 +54,10 @@ export function CoverLetterButton({
       }
 
       setCoverLetter(body.result?.coverLetter ?? null);
-      startTransition(() => router.refresh());
     } catch {
       setError("Kunde inte nå servern. Kontrollera din internetanslutning.");
+    } finally {
+      setPending(false);
     }
   }
 

@@ -103,6 +103,8 @@ model JobMatch {
   reasons         String[]
   progress        JobProgress   @default(UNREAD)
   starred         Boolean       @default(false)
+  /// Satt när användaren tagit bort jobbet från listan. Synken visar det aldrig igen.
+  hiddenAt        DateTime?
   matchedAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   searchProfile   SearchProfile @relation(fields: [searchProfileId], references: [id], onDelete: Cascade)

@@ -3,18 +3,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getClient: vi.fn(),
   generateContent: vi.fn(),
+  aiRequestCount: vi.fn(),
+  aiRequestCreate: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/data/gemini-credentials", () => ({
   getGeminiClientForUser: mocks.getClient,
 }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    aiRequest: {
+      count: mocks.aiRequestCount,
+      create: mocks.aiRequestCreate,
+    },
+  },
+}));
 
-import { analyzeCvForUser } from "@/services/ai/analyze-cv";
+import { AiRateLimitError, analyzeCvForUser } from "@/services/ai/analyze-cv";
 
 describe("Gemini CV analysis", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.aiRequestCount.mockResolvedValue(0);
     mocks.getClient.mockResolvedValue({
       models: { generateContent: mocks.generateContent },
     });
@@ -60,5 +71,25 @@ describe("Gemini CV analysis", () => {
     });
 
     await expect(analyzeCvForUser("user-1", "CV-text")).rejects.toThrow();
+  });
+
+  it("registrerar anropet i rate limit", async () => {
+    await analyzeCvForUser(
+      "user-1",
+      "Fyra års erfarenhet av React och TypeScript inom SaaS i Stockholm.",
+    );
+
+    expect(mocks.aiRequestCreate).toHaveBeenCalledWith({
+      data: { userId: "user-1", jobId: undefined },
+    });
+  });
+
+  it("avvisar analysen när användaren gjort 5 AI-anrop senaste minuten", async () => {
+    mocks.aiRequestCount.mockResolvedValueOnce(5);
+
+    await expect(
+      analyzeCvForUser("user-1", "Ett CV med tillräckligt mycket text i sig."),
+    ).rejects.toBeInstanceOf(AiRateLimitError);
+    expect(mocks.generateContent).not.toHaveBeenCalled();
   });
 });
