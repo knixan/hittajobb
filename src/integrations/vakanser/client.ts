@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { cleanHtml, decodeHtml } from "@/integrations/shared/html";
+
 export const vakanserHitSchema = z.object({
   id: z.string().min(1),
   url: z.string().url(),
@@ -82,21 +84,4 @@ function toTag(value: string) {
     .trim()
     .replace(/[^a-z0-9]+/g, "+")
     .replace(/^\+|\+$/g, "");
-}
-
-function cleanHtml(value: string) {
-  return decodeHtml(value.replace(/<[^>]*>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function decodeHtml(value: string) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;|&#34;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCodePoint(Number(code)),
-    );
 }

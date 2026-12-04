@@ -24,18 +24,18 @@ Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden och commit-meddela
 
 En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, nyckelord, platser och arbetsformer. Appen hämtar jobbannonser från **Platsbanken** (API), **ITjobb.se** (scraper) och **Teamtailor-karriärsidor** (scraper), matchar dem mot profilerna och lagrar resultaten som **JobMatch**. Användaren kan **klassificera** jobb med AI (Gemini, BYOK-nyckel) för att få relevanspoäng, skäl, arbetsform, senioritet och teknikstack. Man kan också **ladda upp ett CV** och få AI-förslag på sökprofiler.
 
-| Del          | Teknik                                                               |
-| ------------ | -------------------------------------------------------------------- |
-| Ramverk      | Next.js 16 (App Router, server components, server actions), React 19 |
-| Databas      | PostgreSQL via Prisma 7 med driver adaptern `PrismaPg`               |
-| Auth         | better-auth 1.7 med Prisma-adaptern                                 |
-| AI           | Google Gemini (`@google/genai`), BYOK – användarens egen nyckel      |
-| UI           | Tailwind v4, shadcn (Base UI), lucide                                |
-| Validering   | zod 4                                                                |
-| PDF          | unpdf (CV-extrahering)                                               |
-| Kryptering   | AES-256-GCM (Gemini-nyckel krypterad at rest)                        |
-| Test         | Vitest                                                               |
-| Hosting      | Vercel (planerad)                                                    |
+| Del        | Teknik                                                               |
+| ---------- | -------------------------------------------------------------------- |
+| Ramverk    | Next.js 16 (App Router, server components, server actions), React 19 |
+| Databas    | PostgreSQL via Prisma 7 med driver adaptern `PrismaPg`               |
+| Auth       | better-auth 1.7 med Prisma-adaptern                                  |
+| AI         | Google Gemini (`@google/genai`), BYOK – användarens egen nyckel      |
+| UI         | Tailwind v4, shadcn (Base UI), lucide                                |
+| Validering | zod 4                                                                |
+| PDF        | unpdf (CV-extrahering)                                               |
+| Kryptering | AES-256-GCM (Gemini-nyckel krypterad at rest)                        |
+| Test       | Vitest                                                               |
+| Hosting    | Vercel (planerad)                                                    |
 
 ### Struktur
 
@@ -96,17 +96,17 @@ Versionerna är nyare än det du lärt dig. Slå upp i dokumentationen innan du 
 
 - **`llms.txt` är en innehållsförteckning.** Hämta den, hitta rätt sida och hämta bara den sidan. Hämta aldrig `llms-full.txt`.
 
-| Bibliotek   | Version | Dokumentation                                                              |
-| ----------- | ------- | -------------------------------------------------------------------------- |
-| Next.js     | 16.5    | `node_modules/next/dist/docs/` (lokalt, exakt rätt version)               |
-| better-auth | 1.7     | https://better-auth.com/docs/llms.txt                                      |
-| Prisma      | 7.10    | https://www.prisma.io/docs/llms/orm-v7.txt                                |
-| zod         | 4       | https://zod.dev/llms.txt                                                   |
-| shadcn/ui   | 4       | https://ui.shadcn.com/llms.txt                                            |
-| Base UI     | 1       | https://base-ui.com/llms.txt                                              |
-| Tailwind    | 4       | https://tailwindcss.com/docs                                              |
-| Vitest      | 5       | https://vitest.dev/llms.txt                                                |
-| Gemini      | –       | https://aistudio.google.com/llms.txt (SDK: `@google/genai`)               |
+| Bibliotek   | Version | Dokumentation                                               |
+| ----------- | ------- | ----------------------------------------------------------- |
+| Next.js     | 16.5    | `node_modules/next/dist/docs/` (lokalt, exakt rätt version) |
+| better-auth | 1.7     | https://better-auth.com/docs/llms.txt                       |
+| Prisma      | 7.10    | https://www.prisma.io/docs/llms/orm-v7.txt                  |
+| zod         | 4       | https://zod.dev/llms.txt                                    |
+| shadcn/ui   | 4       | https://ui.shadcn.com/llms.txt                              |
+| Base UI     | 1       | https://base-ui.com/llms.txt                                |
+| Tailwind    | 4       | https://tailwindcss.com/docs                                |
+| Vitest      | 5       | https://vitest.dev/llms.txt                                 |
+| Gemini      | –       | https://aistudio.google.com/llms.txt (SDK: `@google/genai`) |
 
 ## Claude Code
 
@@ -144,9 +144,9 @@ GitHub Project 29 (`knixan`, "hitta jobb"), vyn _Board_: https://github.com/user
 - Flytta inte kort, skapa inte kort och stäng inte issues utan att användaren har bett om kanban-uppdatering eller att det ingår i uppgiften.
 - `/kanban` visar tavlan och hjälper till att flytta och skapa kort.
 
-| Vad         | ID                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| Projekt     | `PVT_kwHODHG13M4Bueu1`                                                                      |
+| Vad         | ID                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| Projekt     | `PVT_kwHODHG13M4Bueu1`                                                                                           |
 | Status-fält | `PVTSSF_lAHODHG13M4Bueu1zhsjDOw` – Backlog `f75ad846`, Later `61e4505c`, In progress `47fc9ee4`, Done `98236657` |
 
 ```bash

@@ -4,11 +4,7 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 
-import { syncItjobbForProfile } from "@/integrations/itjobb/sync";
-import { syncMunicipalitiesForProfile } from "@/integrations/kommun/sync";
-import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
-import { syncTeamtailorForProfile } from "@/integrations/teamtailor/sync";
-import { syncVakanserForProfile } from "@/integrations/vakanser/sync";
+import { getSyncer } from "@/integrations/shared/sync-registry";
 import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
@@ -137,32 +133,23 @@ export async function syncSearchProfileAction(formData: FormData) {
   if (!profile) return;
 
   const slugs = profile.sources.map(({ jobSource }) => jobSource.slug);
-  const results = await Promise.allSettled([
-    slugs.includes("platsbanken")
-      ? syncPlatsbankenForProfile(user.id, parsedId.data)
-      : Promise.resolve(null),
-    slugs.includes("itjobb")
-      ? syncItjobbForProfile(user.id, parsedId.data)
-      : Promise.resolve(null),
-    slugs.includes("teamtailor")
-      ? syncTeamtailorForProfile(user.id, parsedId.data)
-      : Promise.resolve(null),
-    slugs.includes("kommun")
-      ? syncMunicipalitiesForProfile(user.id, parsedId.data)
-      : Promise.resolve(null),
-    slugs.includes("vakanser")
-      ? syncVakanserForProfile(user.id, parsedId.data)
-      : Promise.resolve(null),
-  ]);
+  const tasks = slugs
+    .map((slug) => {
+      const syncer = getSyncer(slug);
+      return syncer ? syncer(user.id, parsedId.data) : null;
+    })
+    .filter((task) => task !== null);
 
-  const errors = results
-    .filter((r): r is PromiseRejectedResult => r.status === "rejected")
-    .map((r) => (r.reason instanceof Error ? r.reason.message : "Okänt fel"));
+  const results = await Promise.allSettled(tasks);
+
+  const failedCount = results.filter((r) => r.status === "rejected").length;
 
   revalidatePath("/profiles");
   revalidatePath("/dashboard");
 
-  if (errors.length > 0) {
-    throw new Error(`Synkfel: ${errors.join("; ")}`);
+  if (failedCount > 0) {
+    throw new Error(
+      `Synkningen misslyckades för ${failedCount} av ${results.length} källor. Försök igen senare.`,
+    );
   }
 }

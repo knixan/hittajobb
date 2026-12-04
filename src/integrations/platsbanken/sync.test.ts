@@ -24,9 +24,9 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { extractHighestExperienceRequirement } from "@/integrations/shared/evaluation";
 import {
   evaluateProfileMatch,
-  extractHighestExperienceRequirement,
   syncPlatsbankenForProfile,
 } from "@/integrations/platsbanken/sync";
 

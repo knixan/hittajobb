@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { cleanHtml } from "@/integrations/shared/html";
+
 const BASE_URL = "https://itjobb.se";
 
 export const itjobbHitSchema = z.object({
@@ -124,20 +126,4 @@ function toSlug(value: string) {
 
 function extractText(html: string, pattern: RegExp): string | null {
   return html.match(pattern)?.[1] ?? null;
-}
-
-function cleanHtml(text: string): string {
-  return text
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;|&#34;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCodePoint(Number(code)),
-    )
-    .replace(/\s+/g, " ")
-    .trim();
 }

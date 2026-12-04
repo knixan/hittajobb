@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { evaluateHit } from "@/integrations/shared/evaluation";
 import { prisma } from "@/lib/prisma";
 
 export type ScrapedJobHit = {
@@ -12,6 +13,8 @@ export type ScrapedJobHit = {
   description: string | null;
   publishedAt: string | null;
   expiresAt?: string | null;
+  employmentType?: string | null;
+  workplaceType?: "REMOTE" | "HYBRID" | "ONSITE" | "UNKNOWN";
   raw?: Record<string, unknown>;
 };
 
@@ -87,6 +90,17 @@ export async function syncScrapedSourceForProfile({
       select: { id: true },
     });
 
+    if (!evaluation.excluded) {
+      await prisma.jobMatch.updateMany({
+        where: {
+          searchProfileId: profile.id,
+          jobId: job.id,
+          progress: "DISMISSED",
+        },
+        data: { progress: "UNREAD" },
+      });
+    }
+
     await prisma.jobMatch.upsert({
       where: {
         searchProfileId_jobId: {
@@ -125,57 +139,11 @@ function mapHit(
     location: hit.location,
     description: hit.description,
     url: hit.url,
-    employmentType: null,
-    workplaceType: "UNKNOWN",
+    employmentType: hit.employmentType ?? null,
+    workplaceType: hit.workplaceType ?? "UNKNOWN",
     techStack: [],
     publishedAt: hit.publishedAt ? new Date(hit.publishedAt) : null,
     expiresAt: hit.expiresAt ? new Date(hit.expiresAt) : null,
-    raw: JSON.parse(JSON.stringify(hit.raw ?? hit)) as Prisma.InputJsonValue,
+    raw: (hit.raw ?? hit) as Prisma.InputJsonValue,
   };
-}
-
-function evaluateHit(
-  profile: { excludedTerms: string[]; maxExperienceYears: number | null },
-  hit: ScrapedJobHit,
-  reason: string,
-) {
-  const text = `${hit.title}\n${hit.description ?? ""}`.toLocaleLowerCase(
-    "sv-SE",
-  );
-  const excludedTerm = profile.excludedTerms.find((term) =>
-    text.includes(term.toLocaleLowerCase("sv-SE")),
-  );
-  if (excludedTerm) {
-    return {
-      excluded: true,
-      reasons: [`Exkluderad: annonsen innehåller ”${excludedTerm}”.`],
-    };
-  }
-
-  const experience = extractHighestExperienceRequirement(text);
-  if (
-    profile.maxExperienceYears !== null &&
-    experience !== null &&
-    experience > profile.maxExperienceYears
-  ) {
-    return {
-      excluded: true,
-      reasons: [
-        `Exkluderad: annonsen kräver ${experience} års erfarenhet, över profilens gräns ${profile.maxExperienceYears}.`,
-      ],
-    };
-  }
-
-  return { excluded: false, reasons: [reason] };
-}
-
-function extractHighestExperienceRequirement(text: string) {
-  const patterns = [
-    /(\d{1,2})\s*(?:\+\s*)?år(?:s)?\s+(?:relevant\s+)?(?:arbetslivs)?erfarenhet/giu,
-    /(\d{1,2})\s*(?:\+\s*)?years?(?:\s+of)?\s+(?:relevant\s+)?experience/giu,
-  ];
-  const values = patterns.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1])),
-  );
-  return values.length > 0 ? Math.max(...values) : null;
 }

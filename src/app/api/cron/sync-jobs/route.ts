@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { syncItjobbForProfile } from "@/integrations/itjobb/sync";
-import { syncMunicipalitiesForProfile } from "@/integrations/kommun/sync";
-import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
-import { syncTeamtailorForProfile } from "@/integrations/teamtailor/sync";
-import { syncVakanserForProfile } from "@/integrations/vakanser/sync";
+import { getSyncer } from "@/integrations/shared/sync-registry";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
@@ -38,50 +34,18 @@ export async function GET(request: Request) {
 
   for (const profile of profiles) {
     const slugs = profile.sources.map(({ jobSource }) => jobSource.slug);
-    const syncers = [];
+    const tasks = slugs
+      .map((slug) => {
+        const syncer = getSyncer(slug);
+        if (!syncer) return null;
+        return syncer(profile.userId, profile.id).then((r) => ({
+          source: slug,
+          ...r,
+        }));
+      })
+      .filter((task) => task !== null);
 
-    if (slugs.includes("platsbanken")) {
-      syncers.push(
-        syncPlatsbankenForProfile(profile.userId, profile.id).then((r) => ({
-          source: "platsbanken",
-          ...r,
-        })),
-      );
-    }
-    if (slugs.includes("itjobb")) {
-      syncers.push(
-        syncItjobbForProfile(profile.userId, profile.id).then((r) => ({
-          source: "itjobb",
-          ...r,
-        })),
-      );
-    }
-    if (slugs.includes("teamtailor")) {
-      syncers.push(
-        syncTeamtailorForProfile(profile.userId, profile.id).then((r) => ({
-          source: "teamtailor",
-          ...r,
-        })),
-      );
-    }
-    if (slugs.includes("kommun")) {
-      syncers.push(
-        syncMunicipalitiesForProfile(profile.userId, profile.id).then((r) => ({
-          source: "kommun",
-          ...r,
-        })),
-      );
-    }
-    if (slugs.includes("vakanser")) {
-      syncers.push(
-        syncVakanserForProfile(profile.userId, profile.id).then((r) => ({
-          source: "vakanser",
-          ...r,
-        })),
-      );
-    }
-
-    const settled = await Promise.allSettled(syncers);
+    const settled = await Promise.allSettled(tasks);
     for (const result of settled) {
       if (result.status === "fulfilled") {
         results.push({

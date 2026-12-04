@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { searchItjobb, type ItjobbHit } from "@/integrations/itjobb/client";
+import { evaluateHit } from "@/integrations/shared/evaluation";
 import { prisma } from "@/lib/prisma";
 
 const ITJOBB_SOURCE = {
@@ -79,7 +80,11 @@ export async function syncItjobbForProfile(
 
   for (const hit of hitsById.values()) {
     const data = mapItjobbHit(hit, source.id);
-    const evaluation = evaluateItjobbMatch(profile, hit);
+    const evaluation = evaluateHit(
+      profile,
+      hit,
+      "Hämtad från ITjobb.se via profilens kategori och plats.",
+    );
     const job = await prisma.job.upsert({
       where: {
         sourceId_externalId: {
@@ -150,54 +155,6 @@ function mapItjobbHit(
     techStack: [],
     publishedAt: hit.publishedAt ? new Date(hit.publishedAt) : null,
     expiresAt: null,
-    raw: JSON.parse(JSON.stringify(hit)) as Prisma.InputJsonValue,
+    raw: hit as unknown as Prisma.InputJsonValue,
   };
-}
-
-function evaluateItjobbMatch(
-  profile: { excludedTerms: string[]; maxExperienceYears: number | null },
-  hit: ItjobbHit,
-): { excluded: boolean; reasons: string[] } {
-  const text = `${hit.title}\n${hit.description ?? ""}`.toLocaleLowerCase(
-    "sv-SE",
-  );
-  const excludedTerm = profile.excludedTerms.find((term) =>
-    text.includes(term.toLocaleLowerCase("sv-SE")),
-  );
-  if (excludedTerm) {
-    return {
-      excluded: true,
-      reasons: [`Exkluderad: annonsen innehåller ”${excludedTerm}”.`],
-    };
-  }
-
-  const experience = extractHighestExperienceRequirement(text);
-  if (
-    profile.maxExperienceYears !== null &&
-    experience !== null &&
-    experience > profile.maxExperienceYears
-  ) {
-    return {
-      excluded: true,
-      reasons: [
-        `Exkluderad: annonsen kräver ${experience} års erfarenhet, över profilens gräns ${profile.maxExperienceYears}.`,
-      ],
-    };
-  }
-
-  return {
-    excluded: false,
-    reasons: ["Hämtad från ITjobb.se via profilens kategori och plats."],
-  };
-}
-
-function extractHighestExperienceRequirement(text: string) {
-  const patterns = [
-    /(\d{1,2})\s*(?:\+\s*)?år(?:s)?\s+(?:relevant\s+)?(?:arbetslivs)?erfarenhet/giu,
-    /(\d{1,2})\s*(?:\+\s*)?years?(?:\s+of)?\s+(?:relevant\s+)?experience/giu,
-  ];
-  const values = patterns.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1])),
-  );
-  return values.length > 0 ? Math.max(...values) : null;
 }

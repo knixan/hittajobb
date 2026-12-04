@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { JOB_SOURCE_OPTIONS } from "@/lib/job-sources";
+import { JOB_SOURCE_OPTIONS, WORKPLACE_TYPE_OPTIONS } from "@/lib/job-sources";
 
 type SearchProfileFormProps = {
   profile?: {
@@ -110,11 +110,7 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
         <FieldSet>
           <FieldLegend>Arbetsformer</FieldLegend>
           <FieldGroup className="flex-row flex-wrap">
-            {[
-              ["REMOTE", "Distans"],
-              ["HYBRID", "Hybrid"],
-              ["ONSITE", "På plats"],
-            ].map(([value, label]) => {
+            {WORKPLACE_TYPE_OPTIONS.map(([value, label]) => {
               const id = `workplace-${value}-${profile?.id ?? "new"}`;
               return (
                 <Field key={value} orientation="horizontal">

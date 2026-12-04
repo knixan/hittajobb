@@ -7,6 +7,7 @@ import {
   MUNICIPAL_SITES,
   type MunicipalSite,
 } from "@/integrations/kommun/sites";
+import { cleanHtml, decodeHtml } from "@/integrations/shared/html";
 import type { ScrapedJobHit } from "@/integrations/shared/scraped-sync";
 
 export const municipalHitSchema = z.object({
@@ -207,25 +208,6 @@ function normalize(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("sv-SE")
     .trim();
-}
-
-function cleanHtml(value: string) {
-  return decodeHtml(value.replace(/<[^>]*>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function decodeHtml(value: string) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;|&#34;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCodePoint(Number(code)),
-    );
 }
 
 export type { ScrapedJobHit };

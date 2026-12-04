@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { cleanHtml } from "@/integrations/shared/html";
+
 export const TEAMTAILOR_SITES = [
   {
     slug: "jobsolution",
@@ -181,17 +183,4 @@ function requestOptions(): RequestInit {
     },
     signal: AbortSignal.timeout(15_000),
   };
-}
-
-function cleanHtml(value: string) {
-  return value
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;|&#34;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
 }

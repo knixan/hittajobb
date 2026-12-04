@@ -27,6 +27,7 @@ vi.mock("@/integrations/teamtailor/sync", () => ({
 vi.mock("@/integrations/vakanser/sync", () => ({
   syncVakanserForProfile: mocks.syncVakanser,
 }));
+vi.mock("server-only", () => ({}));
 
 import { GET } from "@/app/api/cron/sync-jobs/route";
 

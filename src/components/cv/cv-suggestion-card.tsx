@@ -30,18 +30,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { JOB_SOURCE_OPTIONS } from "@/lib/job-sources";
+import { JOB_SOURCE_OPTIONS, WORKPLACE_TYPE_OPTIONS } from "@/lib/job-sources";
 import type { CvProfileSuggestion } from "@/lib/validation/cv";
 
 type CvSuggestionCardProps = {
   suggestion: CvProfileSuggestion;
 };
-
-const workplaceOptions = [
-  ["REMOTE", "Distans"],
-  ["HYBRID", "Hybrid"],
-  ["ONSITE", "På plats"],
-] as const;
 
 export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
   const fieldId = useId();
@@ -161,7 +155,7 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
             <FieldSet>
               <FieldLegend>Arbetsformer</FieldLegend>
               <FieldGroup className="flex-row flex-wrap">
-                {workplaceOptions.map(([value, label]) => {
+                {WORKPLACE_TYPE_OPTIONS.map(([value, label]) => {
                   const id = `${fieldId}-workplace-${value}`;
                   return (
                     <Field key={value} orientation="horizontal">

@@ -30,7 +30,7 @@ export const JOB_SOURCE_OPTIONS = [
   },
   {
     slug: "kommun",
-    label: "KOMMUN",
+    label: "Kommunala jobb",
     name: "Kommunala jobbsidor",
     baseUrl: "https://malmo.se/ledigajobb",
     kind: "SCRAPER",
@@ -42,6 +42,12 @@ export const JOB_SOURCE_OPTIONS = [
     baseUrl: "https://vakanser.se",
     kind: "SCRAPER",
   },
+] as const;
+
+export const WORKPLACE_TYPE_OPTIONS = [
+  ["REMOTE", "Distans"],
+  ["HYBRID", "Hybrid"],
+  ["ONSITE", "På plats"],
 ] as const;
 
 export type JobSourceSlug = (typeof JOB_SOURCE_SLUGS)[number];
