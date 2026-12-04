@@ -16,7 +16,12 @@ export const userProfileSchema = z.object({
     .trim()
     .min(10, "Beskriv vad du söker (minst 10 tecken).")
     .max(3000, "Max 3 000 tecken."),
-  tonePreference: z.string().trim().min(1).max(40),
+  tonePreference: z.enum([
+    "professionell",
+    "personlig",
+    "entusiastisk",
+    "formell",
+  ]),
 });
 
 export type UserProfileInput = z.infer<typeof userProfileSchema>;

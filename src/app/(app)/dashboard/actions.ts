@@ -38,7 +38,7 @@ export async function setJobProgressAction(formData: FormData) {
 const toggleStarSchema = z.object({
   jobId: z.string().cuid(),
   searchProfileId: z.string().cuid(),
-  starred: z.coerce.boolean(),
+  starred: z.enum(["true", "false"]).transform((v) => v === "true"),
 });
 
 export async function toggleStarAction(formData: FormData) {

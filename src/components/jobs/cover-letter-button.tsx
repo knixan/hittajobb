@@ -38,23 +38,27 @@ export function CoverLetterButton({
     setCoverLetter(null);
     setDialogOpen(true);
 
-    const response = await fetch("/api/ai/cover-letter", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jobId, searchProfileId }),
-    });
-    const body = (await response.json()) as {
-      error?: string;
-      result?: { coverLetter: string };
-    };
+    try {
+      const response = await fetch("/api/ai/cover-letter", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jobId, searchProfileId }),
+      });
+      const body = (await response.json()) as {
+        error?: string;
+        result?: { coverLetter: string };
+      };
 
-    if (!response.ok) {
-      setError(body.error ?? "Personligt brev kunde inte genereras.");
-      return;
+      if (!response.ok) {
+        setError(body.error ?? "Personligt brev kunde inte genereras.");
+        return;
+      }
+
+      setCoverLetter(body.result?.coverLetter ?? null);
+      startTransition(() => router.refresh());
+    } catch {
+      setError("Kunde inte nå servern. Kontrollera din internetanslutning.");
     }
-
-    setCoverLetter(body.result?.coverLetter ?? null);
-    startTransition(() => router.refresh());
   }
 
   async function copyToClipboard() {

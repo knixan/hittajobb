@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { EraserIcon } from "lucide-react";
 
 import { clearUnstarredMatchesAction } from "@/app/(app)/dashboard/actions";
@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 
 type ClearMatchesButtonProps = {
   searchProfileId: string;
@@ -28,12 +29,15 @@ export function ClearMatchesButton({
 }: ClearMatchesButtonProps) {
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [pending, startTransition] = useTransition();
 
   if (unstarredCount === 0) return null;
 
   function handleConfirm() {
-    formRef.current?.requestSubmit();
-    setOpen(false);
+    startTransition(async () => {
+      formRef.current?.requestSubmit();
+      setOpen(false);
+    });
   }
 
   return (
@@ -63,7 +67,13 @@ export function ClearMatchesButton({
               name="searchProfileId"
               value={searchProfileId}
             />
-            <Button type="button" variant="destructive" onClick={handleConfirm}>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={handleConfirm}
+            >
+              {pending ? <Spinner data-icon="inline-start" /> : null}
               Rensa
             </Button>
           </form>
