@@ -4,7 +4,7 @@ import "server-only";
 
 import { extractText, getDocumentProxy } from "unpdf";
 
-import { requireCurrentUserForMutation } from "@/lib/session";
+import { getCurrentUserForMutation } from "@/lib/session";
 import {
   ALLOWED_CV_TYPES,
   hasValidCvSignature,
@@ -39,6 +39,14 @@ export async function analyzeCvAction(
     return errorState("Filen är för stor. Max 5 MB.");
   }
 
+  // Undantag från ordningen i AGENTS.md: inloggningen kontrolleras före
+  // inläsningen av filen, eftersom det är den dyra delen. Annars kan den som
+  // inte är inloggad få servern att läsa in stora PDF:er om och om igen.
+  const user = await getCurrentUserForMutation();
+  if (!user) {
+    return errorState("Du måste vara inloggad för att analysera ett CV.");
+  }
+
   const type = file.type as AllowedCvType;
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!hasValidCvSignature(bytes, type)) {
@@ -62,8 +70,6 @@ export async function analyzeCvAction(
       "Kunde inte extrahera tillräckligt med text. Prova en annan fil.",
     );
   }
-
-  const user = await requireCurrentUserForMutation();
 
   try {
     const result = await analyzeCvForUser(user.id, text);
