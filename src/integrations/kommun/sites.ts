@@ -96,6 +96,13 @@ export const MUNICIPAL_SITES = [
     ],
   },
   {
+    slug: "uppsala",
+    name: "Uppsala kommun",
+    location: "Uppsala",
+    regions: ["Uppsala län"],
+    url: "https://www.uppsala.se/jobb/lediga-jobb/",
+  },
+  {
     slug: "landskrona",
     name: "Landskrona stad",
     location: "Landskrona",

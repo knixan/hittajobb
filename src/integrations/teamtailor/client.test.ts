@@ -14,7 +14,7 @@ describe("Teamtailor client", () => {
   it("filters listing cards and parses JobPosting JSON-LD", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = input.toString();
-      if (url.includes("show_more")) return new Response("", { status: 200 });
+      if (url.includes("page=")) return new Response("", { status: 200 });
       if (url.endsWith("/jobs")) {
         return new Response(
           '<a href="/jobs/123-react-developer"><h3>React Developer</h3><span>Stockholm</span></a>',
@@ -73,6 +73,139 @@ describe("Teamtailor client", () => {
   });
 });
 
+describe("Teamtailor-bläddring", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Listsidor efter nummer. En sida utöver listan är tom, som hos Teamtailor. */
+  function mockPages(pages: string[]) {
+    const listRequests: number[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(input.toString());
+      if (url.pathname === "/jobs") {
+        const page = Number(url.searchParams.get("page") ?? "1");
+        listRequests.push(page);
+        return new Response(pages[page - 1] ?? "", { status: 200 });
+      }
+      return new Response(
+        `<script type="application/ld+json">${JSON.stringify({
+          "@type": "JobPosting",
+          title: "Lagerarbetare",
+        })}</script>`,
+        { status: 200 },
+      );
+    });
+    return listRequests;
+  }
+
+  const job = (id: number, text: string) =>
+    `<a href="/jobs/${id}-jobb">${text}</a>`;
+
+  it("bläddrar vidare förbi en sida utan matchande jobb", async () => {
+    mockPages([
+      job(1, "Lagerarbetare · Malmö"),
+      job(2, "Ekonomiassistent · Malmö"),
+      job(3, "Lagerarbetare · Malmö"),
+    ]);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Lagerarbetare"],
+      locations: ["Malmö"],
+    });
+
+    expect(hits.map((hit) => hit.url)).toEqual([
+      expect.stringContaining("/jobs/1-jobb"),
+      expect.stringContaining("/jobs/3-jobb"),
+    ]);
+  });
+
+  it("når jobb längre bak än sida fem, som hos Uniflex och Vardaga", async () => {
+    const pages = Array.from({ length: 10 }, (_, index) =>
+      job(index + 1, "Ekonomiassistent · Malmö"),
+    );
+    pages[9] = job(10, "Lagerarbetare · Malmö");
+    mockPages(pages);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Lagerarbetare"],
+      locations: ["Malmö"],
+    });
+
+    expect(hits).toHaveLength(1);
+  });
+
+  it("läser orten under länken, där Vardaga och Skill visar den", async () => {
+    const card = (id: number, title: string, location: string) =>
+      `<li><div><a href="https://vardaga.teamtailor.com/jobs/${id}-jobb"><span></span> ${title} </a>` +
+      `<div class="text-md mt-4"><span>Omsorgspersonal</span> <span>&middot;</span> <span>${location}</span></div></div></li>`;
+    mockPages([
+      card(1, "Undersköterska till Vardaga i Hägersten", "Stockholms län") +
+        card(2, "Undersköterska till Villa Tule", "Skåne län"),
+    ]);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Undersköterska"],
+      locations: ["Stockholm"],
+    });
+
+    expect(hits.map((hit) => hit.url)).toEqual([
+      expect.stringContaining("/jobs/1-jobb"),
+    ]);
+  });
+
+  it("tar inte med nästa korts ort", async () => {
+    const card = (id: number, location: string) =>
+      `<li><a href="/jobs/${id}-jobb">Undersköterska</a><div>${location}</div></li>`;
+    mockPages([card(1, "Uppsala") + card(2, "Stockholm")]);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Undersköterska"],
+      locations: ["Stockholm"],
+    });
+
+    expect(hits.map((hit) => hit.url)).toEqual([
+      expect.stringContaining("/jobs/2-jobb"),
+    ]);
+  });
+
+  it("läser orten i slutet av en lång länk, som hos Nexer och Prevas", async () => {
+    const longTitle = "Mycket lång rubrik ".repeat(120);
+    mockPages([
+      `<a href="/jobs/1-jobb" title="${longTitle}">${longTitle} · Västerås</a>`,
+    ]);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["rubrik"],
+      locations: ["Västerås"],
+    });
+
+    expect(hits).toHaveLength(1);
+  });
+
+  it("räknar inte sidfoten till sista kortet", async () => {
+    mockPages([
+      `<a href="/jobs/1-jobb">Undersköterska</a>${"<p>.</p>".repeat(300)}<footer>Stockholm</footer>`,
+    ]);
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Undersköterska"],
+      locations: ["Stockholm"],
+    });
+
+    expect(hits).toEqual([]);
+  });
+
+  it("slutar vid första tomma sidan", async () => {
+    const listRequests = mockPages([job(1, "Lagerarbetare · Malmö")]);
+
+    await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["Lagerarbetare"],
+      locations: ["Malmö"],
+    });
+
+    expect(listRequests).toEqual([1, 2]);
+  });
+});
+
 describe("Teamtailor-matchning på kortet", () => {
   it("hittar en engelsk titel för en svensk roll", () => {
     expect(
@@ -99,7 +232,7 @@ describe("Teamtailor-bolagens namn", () => {
   function mockPosting(hiringOrganizationName: string) {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = input.toString();
-      if (url.includes("show_more")) return new Response("", { status: 200 });
+      if (url.includes("page=")) return new Response("", { status: 200 });
       if (url.endsWith("/jobs")) {
         return new Response(
           '<a href="/jobs/1-supportspecialist"><h3>Supportspecialist</h3></a>',

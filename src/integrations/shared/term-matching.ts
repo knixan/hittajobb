@@ -72,12 +72,25 @@ function termParts(term: string) {
 }
 
 /**
+ * Ordet eller dess plural på -or i texten: "undersköterska" hittar
+ * "Undersköterskor till hemtjänsten". Båda ska vara i gemener.
+ */
+export function includesWordForm(text: string, word: string) {
+  if (text.includes(word)) return true;
+  return (
+    word.length > 5 &&
+    word.endsWith("a") &&
+    text.includes(`${word.slice(0, -1)}or`)
+  );
+}
+
+/**
  * Långa ord räcker som delsträng ("utvecklare" i "frontendutvecklare"). Ord på
  * fyra tecken måste börja ett ord ("java", "webb") och kortare ord måste stå
  * för sig själva ("qa" ska inte hitta "Qatar").
  */
 function containsWord(text: string, word: string) {
-  if (word.length > 4) return text.includes(word);
+  if (word.length > 4) return includesWordForm(text, word);
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const end = word.length <= 3 ? "(?![\\p{L}\\p{N}])" : "";
   return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}${end}`, "u").test(text);

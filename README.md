@@ -94,29 +94,47 @@ Vid rotation:
 Varje sökprofil väljer vilka källor den ska söka i. Appen hämtar annonser från
 följande sidor och företag:
 
-| Källa                   | Vad som hämtas                                                   | Hur                      |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------ |
-| **Platsbanken**         | Arbetsförmedlingens annonser från hela Sverige                   | Öppet API (JobTech)      |
-| **ITjobb.se**           | IT-jobb, sökta efter profilens kategori och plats                | Scraper                  |
-| **Teamtailor**          | Karriärsidorna hos nio konsult- och rekryteringsbolag (se nedan) | Scraper (HTML + JSON-LD) |
-| **Sogeti / Capgemini**  | Lediga jobb hos Sogeti och Capgemini                             | Careergrains jobb-API    |
-| **Kommunala jobbsidor** | Lediga jobb hos tolv kommuner (se nedan)                         | Scraper                  |
+| Källa                     | Vad som hämtas                                                                | Hur                      |
+| ------------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| **Platsbanken**           | Arbetsförmedlingens annonser från hela Sverige                                | Öppet API (JobTech)      |
+| **ITjobb.se**             | IT-jobb, sökta efter profilens kategori och plats                             | Scraper                  |
+| **Teamtailor**            | Karriärsidorna hos 17 företag, mest konsult- och rekryteringsbolag (se nedan) | Scraper (HTML + JSON-LD) |
+| **Sogeti / Capgemini**    | Lediga jobb hos Sogeti och Capgemini                                          | Careergrains jobb-API    |
+| **Kommuner och regioner** | Lediga jobb hos 28 kommuner och 9 regioner (se nedan)                         | Scraper + Varbis RSS     |
 
-Teamtailor-bolagen som ingår: Job Solution, Nexer Tech Talent, Nexer Recruit,
-Ants, Amendo, Thalamus IT, Zendr, Planima och Avaron. Appen söker bara hos de
-här bolagen, inte på alla Teamtailor-sidor. En profil som väljer Teamtailor får
-alla nio – enskilda bolag går inte att välja.
+Teamtailor-bolagen som ingår:
 
-Kommunerna som ingår:
+- **Konsult och rekrytering:** Job Solution, Nexer Tech Talent, Nexer Recruit,
+  Ants, Amendo, Thalamus IT, Zendr, Planima, Avaron, Poolia, Skill, Uniflex,
+  Jurek, Hero och Prevas
+- **Andra arbetsgivare:** Oatly och Vardaga
 
-- **Skåne:** Malmö stad, Helsingborgs stad, Lunds kommun, Landskrona stad
-- **Östergötland:** Linköpings kommun, Norrköpings kommun, Mjölby kommun
-- **Örebro län:** Örebro kommun, Hallsbergs kommun, Askersunds kommun, Kumla
-  kommun, Laxå kommun
+Appen söker bara hos de här bolagen, inte på alla Teamtailor-sidor. En profil
+som väljer Teamtailor får alla 17 – enskilda bolag går inte att välja.
+
+Kommunerna och regionerna som ingår:
+
+- **Kommunernas egna jobbsidor:** Malmö, Helsingborg, Lund, Landskrona,
+  Linköping, Norrköping, Mjölby, Örebro, Hallsberg, Askersund, Kumla, Laxå och
+  Uppsala
+- **Kommuner via Varbi:** Stockholm, Göteborg, Jönköping, Västerås, Umeå,
+  Halmstad, Karlstad, Sundsvall, Nacka, Botkyrka, Haninge, Kungsbacka, Solna,
+  Trollhättan och Sollentuna
+- **Regioner via Varbi:** Region Stockholm, Västra Götalandsregionen, Region
+  Östergötland, Region Värmland, Region Kalmar län, Region Gotland, Region
+  Blekinge, Region Halland och Region Norrbotten
+
+Profilens ort avgör vilka som söks. En kommun söks när profilen anger kommunen
+eller länet, en region när profilen anger länet eller en kommun i länet (t.ex.
+Borås för Västra Götalandsregionen). Regionjobben filtreras sedan på annonsens
+ort, så Borås ger inte jobb i Skövde. "Stockholm" räknas som hela Stockholms
+län. Tabellen över län och kommuner finns i
+`src/integrations/shared/counties.ts`.
 
 Nya källor läggs till som en ny mapp i `src/integrations/`. Nya Teamtailor-företag
-läggs till i `src/integrations/teamtailor/client.ts` och nya kommuner i
-`src/integrations/kommun/sites.ts`.
+läggs till i `src/integrations/teamtailor/client.ts`, nya kommunsidor i
+`src/integrations/kommun/sites.ts` och nya Varbi-kunder i
+`src/integrations/varbi/employers.ts`.
 
 ## Schemalagda sökningar
 

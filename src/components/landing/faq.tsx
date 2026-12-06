@@ -7,6 +7,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  COVERED_MUNICIPALITIES,
+  COVERED_REGIONS,
+} from "@/integrations/kommun/coverage";
+import { TEAMTAILOR_SITES } from "@/integrations/teamtailor/client";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 type Question = {
@@ -39,10 +44,12 @@ const leftColumn: Question[] = [
     question: "Var kommer jobben ifrån?",
     answer: (
       <p>
-        Från Platsbanken, ITjobb.se, konsultbolagen Job Solution Sweden, Nexer
-        och Ants, Sogeti och Capgemini samt tolv kommuner i Skåne, Östergötland
-        och Örebro län. Du väljer källor i varje sökprofil och hämtar nya jobb
-        med knappen <em>Hämta nya jobb</em>.
+        Från Platsbanken, ITjobb.se, {TEAMTAILOR_SITES.length} företag som
+        använder Teamtailor (bland andra Poolia, Jurek och Nexer), Sogeti och
+        Capgemini samt {COVERED_MUNICIPALITIES.length} kommuner och{" "}
+        {COVERED_REGIONS.length} regioner, bland andra Stockholm, Göteborg och
+        Västra Götalandsregionen. Du väljer källor i varje sökprofil och hämtar
+        nya jobb med knappen <em>Hämta nya jobb</em>.
       </p>
     ),
   },

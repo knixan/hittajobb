@@ -8,6 +8,7 @@ import {
   type MunicipalSite,
 } from "@/integrations/kommun/sites";
 import { cleanHtml, decodeHtml } from "@/integrations/shared/html";
+import { includesWordForm } from "@/integrations/shared/term-matching";
 import type { ScrapedJobHit } from "@/integrations/shared/scraped-sync";
 
 export const municipalHitSchema = z.object({
@@ -251,7 +252,7 @@ export function filterMunicipalHitsByKeywords(
     .filter((term) => term.length >= 3);
   if (terms.length === 0) return hits;
   return hits.filter((hit) =>
-    terms.some((term) => normalize(hit.title).includes(term)),
+    terms.some((term) => includesWordForm(normalize(hit.title), term)),
   );
 }
 

@@ -24,15 +24,15 @@ export const JOB_SOURCE_OPTIONS = [
   {
     slug: "teamtailor",
     // Bara de fasta bolagen i TEAMTAILOR_SITES, inte alla Teamtailor-sidor.
-    label: "Konsultbolag (Teamtailor)",
-    name: "Konsultbolag (Teamtailor)",
+    label: "Företag (Teamtailor)",
+    name: "Företag (Teamtailor)",
     baseUrl: "https://www.teamtailor.com",
     kind: "SCRAPER",
   },
   {
     slug: "kommun",
-    label: "Kommunala jobb",
-    name: "Kommunala jobbsidor",
+    label: "Kommuner och regioner",
+    name: "Kommuner och regioner",
     baseUrl: "https://malmo.se/ledigajobb",
     kind: "SCRAPER",
   },

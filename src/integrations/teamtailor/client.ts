@@ -31,6 +31,20 @@ export const TEAMTAILOR_SITES = [
   { slug: "zendr", name: "Zendr", baseUrl: "https://career.zendr.se" },
   { slug: "planima", name: "Planima", baseUrl: "https://jobb.planima.se" },
   { slug: "avaron", name: "Avaron", baseUrl: "https://jobs.avaron.se" },
+  // Poolias egen sida poolia.se/lediga-jobb hämtar annonserna härifrån.
+  { slug: "poolia", name: "Poolia", baseUrl: "https://karriar.poolia.se" },
+  // Listan länkar även till systersajten jobb.skillexecutive.se.
+  { slug: "skill", name: "Skill", baseUrl: "https://jobb.skill.se" },
+  { slug: "uniflex", name: "Uniflex", baseUrl: "https://karriar.uniflex.se" },
+  { slug: "jurek", name: "Jurek", baseUrl: "https://jobb.jurek.se" },
+  { slug: "hero", name: "Hero", baseUrl: "https://career.hero.se" },
+  { slug: "prevas", name: "Prevas", baseUrl: "https://prevas.teamtailor.com" },
+  { slug: "oatly", name: "Oatly", baseUrl: "https://careers.oatly.com" },
+  {
+    slug: "vardaga",
+    name: "Vardaga",
+    baseUrl: "https://vardaga.teamtailor.com",
+  },
 ] as const;
 
 export const teamtailorHitSchema = z.object({
@@ -101,13 +115,18 @@ export async function searchTeamtailorSite(
   return { hits };
 }
 
+/** 20 jobb per sida. Uniflex och Vardaga har runt tio sidor. */
+const MAX_LIST_PAGES = 15;
+
 async function findMatchingJobUrls(
   baseUrl: string,
   options: { keywords: string[]; locations: string[] },
 ) {
   const urls = new Set<string>();
-  for (let page = 1; page <= 5; page += 1) {
-    const path = page === 1 ? "/jobs" : `/jobs/show_more?page=${page}`;
+  const seen = new Set<string>();
+  for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+    // /jobs/show_more?page=N skickar en omdirigering hit, så vi går direkt.
+    const path = page === 1 ? "/jobs" : `/jobs?page=${page}`;
     const response = await fetch(new URL(path, baseUrl), requestOptions());
     if (!response.ok) {
       if (page > 1 && response.status === 404) break;
@@ -115,18 +134,43 @@ async function findMatchingJobUrls(
     }
 
     const html = await response.text();
-    const before = urls.size;
-    for (const match of html.matchAll(
-      /<a[^>]*href="([^"]*\/jobs\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>/gi,
-    )) {
+    let newJobsOnPage = 0;
+    const links = [
+      ...html.matchAll(
+        /<a[^>]*href="([^"]*\/jobs\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      ),
+    ];
+    for (const [index, match] of links.entries()) {
       const href = match[1];
-      const cardText = cleanHtml(match[2] ?? "").toLocaleLowerCase("sv-SE");
-      if (!href || !matchesProfile(cardText, options)) continue;
-      urls.add(new URL(href, baseUrl).toString());
+      if (!href) continue;
+      const url = new URL(href, baseUrl).toString();
+      if (seen.has(url)) continue;
+      seen.add(url);
+      newJobsOnPage += 1;
+      if (matchesProfile(cardText(html, match, links[index + 1]), options)) {
+        urls.add(url);
+      }
     }
-    if (page > 1 && urls.size === before) break;
+    // Teamtailor svarar med en tom sida efter den sista. En sida utan
+    // matchande jobb betyder inte att listan är slut, men en sida utan nya
+    // jobb gör det (då upprepar sajten sig).
+    if (newJobsOnPage === 0) break;
   }
   return [...urls];
+}
+
+/**
+ * Länkens text och det som följer fram till nästa jobblänk. Vissa sajter
+ * (Ants, Jurek) har orten i länken, andra (Vardaga, Skill) i en rad under.
+ * Det som följer länken begränsas så att sista kortet inte tar med
+ * sidfoten. Länken själv tas alltid med hel, den kan vara lång.
+ */
+function cardText(html: string, link: RegExpExecArray, next?: RegExpExecArray) {
+  const start = link.index;
+  const linkEnd = start + link[0].length;
+  const end = Math.min(next?.index ?? html.length, linkEnd + 1_000);
+  const card = html.slice(start, end).split(/<\/li>/i)[0] ?? "";
+  return cleanHtml(card).toLocaleLowerCase("sv-SE");
 }
 
 /**

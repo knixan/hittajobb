@@ -16,7 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CAREERGRAIN_BRANDS } from "@/integrations/careergrain/client";
-import { MUNICIPAL_SITES } from "@/integrations/kommun/sites";
+import {
+  COVERED_MUNICIPALITIES,
+  COVERED_REGIONS,
+} from "@/integrations/kommun/coverage";
 import { TEAMTAILOR_SITES } from "@/integrations/teamtailor/client";
 
 const steps = [
@@ -54,8 +57,8 @@ const sourceGroups = [
     icon: SearchCheckIcon,
   },
   {
-    title: "Konsult- och rekryteringsbolag",
-    description: `Just de här Teamtailor-sidorna: ${TEAMTAILOR_SITES.map(({ name }) => name).join(", ")}.`,
+    title: "Företag via Teamtailor",
+    description: `${TEAMTAILOR_SITES.map(({ name }) => name).join(", ")}.`,
     icon: CheckCircle2Icon,
   },
   {
@@ -65,8 +68,19 @@ const sourceGroups = [
     icon: BriefcaseBusinessIcon,
   },
   {
-    title: "Kommunala jobbsidor",
-    description: MUNICIPAL_SITES.map(({ name }) => name).join(", ") + ".",
+    title: "Kommuner och regioner",
+    description: (
+      <>
+        <span className="block">
+          <strong className="font-semibold text-foreground">Kommuner:</strong>{" "}
+          {COVERED_MUNICIPALITIES.join(", ")}.
+        </span>
+        <span className="mt-2 block">
+          <strong className="font-semibold text-foreground">Regioner:</strong>{" "}
+          {COVERED_REGIONS.join(", ")}.
+        </span>
+      </>
+    ),
     icon: SearchCheckIcon,
   },
 ];
@@ -78,14 +92,11 @@ export function HowItWorks() {
       className="flex flex-col gap-8"
     >
       <div className="flex max-w-3xl flex-col gap-2">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-purple">
-          Så funkar det
-        </p>
         <h2
           id="how-it-works-title"
           className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
         >
-          Från sökprofil till nästa ansökan.
+          Så funkar det
         </h2>
         <p className="text-muted-foreground">
           Du väljer vad du söker. Jobbsamlaren letar på flera ställen och samlar
@@ -125,17 +136,14 @@ export function HowItWorks() {
         className="mx-auto h-auto w-full max-w-xl"
       />
 
-      <div className="flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-purple">
-            Här söker vi jobb
-          </p>
           <h3 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-            Flera källor, samma överblick.
+            Här söker vi jobb
           </h3>
           <p className="max-w-3xl text-muted-foreground">
             Vi söker bara på de namngivna sidorna – inte på alla företag som
-            använder Teamtailor eller på alla kommuners webbplatser.
+            använder Teamtailor eller hos alla kommuner och regioner.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">

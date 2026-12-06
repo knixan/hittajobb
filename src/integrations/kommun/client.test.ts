@@ -23,6 +23,7 @@ describe("municipal job client", () => {
       "askersund",
       "kumla",
       "laxa",
+      "uppsala",
       "landskrona",
     ]);
   });
@@ -97,6 +98,23 @@ describe("municipal job client", () => {
     expect(filterMunicipalHitsByKeywords([hit], ["frontend", "React"])).toEqual(
       [],
     );
+  });
+
+  it("hittar pluralformen av en roll i titeln", () => {
+    const hit = {
+      id: "uppsala:1",
+      url: "https://www.uppsala.se/jobb/lediga-jobb/1",
+      title: "Undersköterskor till Vaksala norra hemtjänst",
+      company: "Uppsala kommun",
+      location: "Uppsala",
+      description: null,
+      publishedAt: null,
+      raw: {},
+    };
+
+    expect(filterMunicipalHitsByKeywords([hit], ["Undersköterska"])).toEqual([
+      hit,
+    ]);
   });
 
   describe("val av kommuner efter ort", () => {

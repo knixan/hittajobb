@@ -74,6 +74,14 @@ per publicist.
 - **Laxå via Varbi. Avvakta.** Den publika listan gav 200 och robotsfilen
   namnger ett antal blockerade robotar. Utred först ett dokumenterat
   RSS-alternativ och villkoren för vidareanvändning. [Lista](https://laxakommun.varbi.com/se/what:iframe/template:default/) · [Varbi robots](https://laxakommun.varbi.com/robots.txt)
+- **Varbi RSS. Aktiverad 2026-12-06** för 15 kommuner och 9 regioner
+  (beslut i appens arbetsflöde). Publikt RSS per arbetsgivare
+  (`<kund>.varbi.com/what:rssfeed/`) med titel, text, datum och jobb-id.
+  Ort, län, anställningsform och sista ansökningsdag läses från annonssidans
+  faktaruta, bara för annonser som matchar profilens nyckelord. Kontaktpersoner
+  i samma ruta läses inte. Robotsfilen spärrar bara namngivna robotar, inte
+  `*`, och har ingen Content-Signal. Region Skåne svarade 403 och ingår inte.
+  [Konfiguration](../src/integrations/varbi/employers.ts)
 
 ## Förslag till visnings- och lagringspolicy
 

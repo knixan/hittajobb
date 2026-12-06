@@ -22,7 +22,7 @@ Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden och commit-meddela
 
 ## Vad är Jobbsamlaren?
 
-En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, nyckelord, platser och arbetsformer. Appen hämtar jobbannonser från **Platsbanken** (API), **ITjobb.se** (scraper) och **konsultbolagens Teamtailor-sidor** (Job Solution, Nexer, Ants – scraper), matchar dem mot profilerna och lagrar resultaten som **JobMatch**. Användaren kan **klassificera** jobb med AI (Gemini, BYOK-nyckel) för att få relevanspoäng, skäl, arbetsform, senioritet och teknikstack. Man kan också **ladda upp ett CV** och få AI-förslag på sökprofiler.
+En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, nyckelord, platser och arbetsformer. Appen hämtar jobbannonser från **Platsbanken** (API), **ITjobb.se** (scraper), **företagens Teamtailor-sidor** (listan i `src/integrations/teamtailor/client.ts` – scraper), **Sogeti/Capgemini** (Careergrains API) och **kommunernas jobbsidor** (scraper), matchar dem mot profilerna och lagrar resultaten som **JobMatch**. Användaren kan **klassificera** jobb med AI (Gemini, BYOK-nyckel) för att få relevanspoäng, skäl, arbetsform, senioritet och teknikstack. Man kan också **ladda upp ett CV** och få AI-förslag på sökprofiler.
 
 | Del        | Teknik                                                               |
 | ---------- | -------------------------------------------------------------------- |

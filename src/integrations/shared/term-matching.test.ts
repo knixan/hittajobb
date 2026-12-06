@@ -14,6 +14,9 @@ describe("termMatches", () => {
     ["Mjukvaruingenjör", "Software Engineer"],
     ["React", "React-utvecklare"],
     ["Javautvecklare", "Java Developer"],
+    ["Undersköterska", "Undersköterskor till Vaksala norra hemtjänst"],
+    ["Sjuksköterska", "Sjuksköterskor till Västergården och Tunåsen"],
+    ["Barnmorska", "Barnmorskan sökes"],
   ])("%s hittar %s", (term, text) => {
     expect(termMatches(term, text)).toBe(true);
   });
