@@ -41,3 +41,16 @@ export const cvSuggestionSchema = z.object({
 
 export type CvSuggestion = z.infer<typeof cvSuggestionSchema>;
 export type CvProfileSuggestion = CvSuggestion["profiles"][number];
+
+/** År utöver CV:ts erfarenhet som en annons får kräva i CV-förslagets förval. */
+export const EXPERIENCE_MARGIN_YEARS = 2;
+
+/**
+ * Förval för "Högsta erfarenhetskrav" i ett CV-förslag. Användarens egna år
+ * som gräns skulle utesluta nästan allt för en junior ("1 års erfarenhet"),
+ * så förvalet ger lite marginal. Okänd erfarenhet ger obegränsat.
+ */
+export function suggestedMaxExperienceYears(estimatedYears: number | null) {
+  if (estimatedYears === null) return null;
+  return Math.min(estimatedYears + EXPERIENCE_MARGIN_YEARS, 50);
+}

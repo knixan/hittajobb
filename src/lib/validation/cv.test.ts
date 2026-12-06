@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { cvSuggestionSchema, hasValidCvSignature } from "@/lib/validation/cv";
+import {
+  cvSuggestionSchema,
+  hasValidCvSignature,
+  suggestedMaxExperienceYears,
+} from "@/lib/validation/cv";
 
 describe("CV suggestion schema", () => {
   it("accepts valid suggestions", () => {
@@ -73,5 +77,20 @@ describe("CV file signatures", () => {
     expect(hasValidCvSignature(new Uint8Array([65, 0, 66]), "text/plain")).toBe(
       false,
     );
+  });
+});
+
+describe("förval för högsta erfarenhetskrav", () => {
+  it("ger en junior utan erfarenhet två års marginal", () => {
+    expect(suggestedMaxExperienceYears(0)).toBe(2);
+  });
+
+  it("lägger till marginal men aldrig över 50 år", () => {
+    expect(suggestedMaxExperienceYears(5)).toBe(7);
+    expect(suggestedMaxExperienceYears(49)).toBe(50);
+  });
+
+  it("lämnar fältet tomt när erfarenheten är okänd", () => {
+    expect(suggestedMaxExperienceYears(null)).toBeNull();
   });
 });

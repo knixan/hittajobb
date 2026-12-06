@@ -41,7 +41,10 @@ import {
   JOB_SOURCE_OPTIONS,
   WORKPLACE_TYPE_OPTIONS,
 } from "@/lib/job-sources";
-import type { CvProfileSuggestion } from "@/lib/validation/cv";
+import {
+  suggestedMaxExperienceYears,
+  type CvProfileSuggestion,
+} from "@/lib/validation/cv";
 
 type CvSuggestionCardProps = {
   suggestion: CvProfileSuggestion;
@@ -169,9 +172,15 @@ export function CvSuggestionCard({ suggestion }: CvSuggestionCardProps) {
                 type="number"
                 min={0}
                 max={50}
-                defaultValue={suggestion.estimatedYears ?? ""}
+                defaultValue={
+                  suggestedMaxExperienceYears(suggestion.estimatedYears) ?? ""
+                }
                 disabled={pending}
               />
+              <FieldDescription>
+                År. Förvalt till din erfarenhet plus två år, så att annonser som
+                kräver lite mer inte sorteras bort. Lämna tomt för obegränsat.
+              </FieldDescription>
             </Field>
             <FieldSet>
               <FieldLegend>Arbetsformer</FieldLegend>
