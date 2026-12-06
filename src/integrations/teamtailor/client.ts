@@ -17,6 +17,20 @@ export const TEAMTAILOR_SITES = [
     baseUrl: "https://techtalent.nexergroup.com",
   },
   { slug: "ants", name: "Ants", baseUrl: "https://jobb.ants.se" },
+  {
+    slug: "nexer-recruit",
+    name: "Nexer Recruit",
+    baseUrl: "https://lediga-jobb.nexerrecruit.com",
+  },
+  { slug: "amendo", name: "Amendo", baseUrl: "https://jobb.amendo.se" },
+  {
+    slug: "thalamus-it",
+    name: "Thalamus IT",
+    baseUrl: "https://jobb.thalamusit.se",
+  },
+  { slug: "zendr", name: "Zendr", baseUrl: "https://career.zendr.se" },
+  { slug: "planima", name: "Planima", baseUrl: "https://jobb.planima.se" },
+  { slug: "avaron", name: "Avaron", baseUrl: "https://jobs.avaron.se" },
 ] as const;
 
 export const teamtailorHitSchema = z.object({
@@ -166,7 +180,8 @@ async function fetchJob(site: TeamtailorSite, url: string) {
     id: `${new URL(site.baseUrl).hostname}:${new URL(url).pathname.slice("/jobs/".length)}`,
     url,
     title: posting.title,
-    company: posting.hiringOrganization?.name ?? site.name,
+    // Trimmas: Amendo skickar t.ex. "Amendo " med mellanslag på slutet.
+    company: posting.hiringOrganization?.name.trim() || site.name,
     location: location || null,
     description: posting.description ? cleanHtml(posting.description) : null,
     employmentType: Array.isArray(posting.employmentType)
