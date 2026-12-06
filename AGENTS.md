@@ -41,7 +41,7 @@ En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, ny
 
 ```
 src/app/                       bara Next-filer: sidor (route groups för publikt / inloggat / auth)
-src/app/(app)/                 inloggade sidor: dashboard, profiles, cv, settings
+src/app/(app)/                 inloggade sidor: dashboard, profiles (+ /profiles/[id], fliken Skapa från CV), profile (Om mig), settings; cv/ har bara CV-analysens server action
 src/app/(auth)/                sign-in, sign-up
 src/app/api/auth/[...all]/     better-auths route handler
 src/app/api/cron/sync-jobs/    cron-endpoint för jobbsynk (Bearer CRON_SECRET)

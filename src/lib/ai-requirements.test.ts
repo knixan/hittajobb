@@ -13,7 +13,7 @@ describe("krav för AI-funktionerna", () => {
     expect(result.coverLetter?.href).toBe("/settings");
   });
 
-  it("kräver Min profil för brevet men inte för rankningen", () => {
+  it("kräver Om mig för brevet men inte för rankningen", () => {
     const result = aiRequirements({
       hasGeminiKey: true,
       hasUserProfile: false,

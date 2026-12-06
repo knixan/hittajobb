@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Min profil",
+  title: "Om mig",
 };
 
 export default function ProfilePage() {
@@ -16,8 +16,8 @@ export default function ProfilePage() {
     <div className="flex flex-col gap-8">
       <PageHeading
         eyebrow="Verktyg"
-        title="Min profil"
-        description="Beskriv dig själv för att kunna generera personliga brev anpassade till jobbannonser du är intresserad av."
+        title="Om mig"
+        description="Används när du skapar personliga brev. Beskriv din erfarenhet, utbildning, styrkor och vad du söker, så anpassas breven efter dig och annonsen."
         aside={<UserIcon aria-hidden="true" className="size-8" />}
       />
       <div className="max-w-2xl">

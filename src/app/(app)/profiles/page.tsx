@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SearchIcon } from "lucide-react";
+import { FileTextIcon, SearchIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
+import { CvUploadForm } from "@/components/cv/cv-upload-form";
 import { SearchProfileCard } from "@/components/profiles/search-profile-card";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +57,8 @@ async function ProfilesContent({
   searchParams: ProfilesSearchParams;
 }) {
   const [user, query] = await Promise.all([requireCurrentUser(), searchParams]);
-  const activeTab = query.tab === "new" ? "new" : "list";
+  const activeTab =
+    query.tab === "new" ? "new" : query.tab === "cv" ? "cv" : "list";
 
   const profiles = await prisma.searchProfile.findMany({
     where: { userId: user.id },
@@ -121,9 +123,31 @@ async function ProfilesContent({
         >
           Ny sökprofil
         </Link>
+        <Link
+          href="/profiles?tab=cv"
+          prefetch
+          className={cn(
+            buttonVariants({
+              size: "sm",
+              variant: activeTab === "cv" ? "default" : "outline",
+            }),
+          )}
+        >
+          <FileTextIcon data-icon="inline-start" aria-hidden="true" />
+          Skapa från CV
+        </Link>
       </nav>
 
-      {activeTab === "new" ? (
+      {activeTab === "cv" ? (
+        <div className="flex max-w-2xl flex-col gap-4">
+          <p className="text-sm leading-6 text-muted-foreground">
+            Ladda upp ditt CV för att få förslag på sökprofiler. CV:t analyseras
+            med Gemini och sparas aldrig. Inga profiler skapas utan ditt
+            godkännande.
+          </p>
+          <CvUploadForm />
+        </div>
+      ) : activeTab === "new" ? (
         <Card className="max-w-2xl">
           <CardHeader>
             <SearchIcon

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BriefcaseBusinessIcon,
-  FileTextIcon,
   ListFilterIcon,
   SettingsIcon,
   UserIcon,
@@ -15,8 +14,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "/dashboard", label: "Jobb", icon: BriefcaseBusinessIcon },
   { href: "/profiles", label: "Sökprofiler", icon: ListFilterIcon },
-  { href: "/cv", label: "CV-analys", icon: FileTextIcon },
-  { href: "/profile", label: "Min profil", icon: UserIcon },
+  { href: "/profile", label: "Om mig", icon: UserIcon },
   { href: "/settings", label: "Inställningar", icon: SettingsIcon },
 ] as const;
 
@@ -26,7 +24,8 @@ export function AppNavigation() {
   return (
     <nav className="app-navigation" aria-label="Huvudmeny">
       {items.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href;
+        // Undersidor som /profiles/<id> markerar sin huvudsida.
+        const active = pathname === href || pathname.startsWith(`${href}/`);
 
         return (
           <Link

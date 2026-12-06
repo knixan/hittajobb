@@ -50,6 +50,7 @@ export async function saveGeminiKeyAction(
   }
 
   revalidatePath("/settings");
+  revalidatePath("/dashboard");
 
   return {
     status: "success",
@@ -61,4 +62,5 @@ export async function deleteGeminiKeyAction() {
   const user = await requireCurrentUserForMutation();
   await deleteGeminiCredential(user.id);
   revalidatePath("/settings");
+  revalidatePath("/dashboard");
 }

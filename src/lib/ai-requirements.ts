@@ -19,9 +19,9 @@ const NEEDS_KEY: AiRequirement = {
 };
 
 const NEEDS_PROFILE: AiRequirement = {
-  reason: "Kräver att Min profil är ifylld",
+  reason: "Kräver att Om mig är ifylld",
   href: "/profile",
-  linkLabel: "Fyll i Min profil",
+  linkLabel: "Fyll i Om mig",
 };
 
 /**

@@ -280,7 +280,7 @@ async function DashboardResults({
           <AlertTitle>
             {requirements.classify
               ? "AI-ranka och Personligt brev kräver en Gemini-nyckel"
-              : "Personligt brev kräver att Min profil är ifylld"}
+              : "Personligt brev kräver att Om mig är ifylld"}
           </AlertTitle>
           <AlertDescription>
             {requirements.classify

@@ -63,9 +63,7 @@ export async function generateCoverLetterForUser(
   });
 
   if (!userProfile) {
-    throw new CoverLetterProfileMissingError(
-      "Fyll i din profil under Min profil först.",
-    );
+    throw new CoverLetterProfileMissingError("Fyll i Om mig först.");
   }
 
   await registerRateLimitedRequest(userId, jobId);

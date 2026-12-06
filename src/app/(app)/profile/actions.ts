@@ -46,6 +46,8 @@ export async function saveUserProfileAction(
   });
 
   revalidatePath("/profile");
+  // Dashboarden visar om Om mig är ifylld (krävs för personliga brev).
+  revalidatePath("/dashboard");
 
   return {
     status: "success",
