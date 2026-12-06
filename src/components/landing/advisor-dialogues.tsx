@@ -159,7 +159,7 @@ export function AdvisorDialogues() {
           {dialogues.map((lines, index) => (
             <CarouselItem
               key={index}
-              className="flex"
+              className="flex lg:basis-1/2"
               aria-label={`Samtal ${index + 1} av ${dialogues.length}`}
             >
               <ol className="flex min-h-[32rem] w-full flex-col gap-3 rounded-[1.75rem] border border-border/70 bg-card/70 p-5 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)] sm:min-h-[28rem] sm:p-7">
@@ -208,7 +208,11 @@ export function AdvisorDialogues() {
         aria-atomic="true"
         className="text-center text-sm font-medium text-muted-foreground"
       >
-        {current} / {dialogues.length}
+        {current}
+        <span className="hidden lg:inline">
+          –{Math.min(current + 1, dialogues.length)}
+        </span>
+        {` / ${dialogues.length}`}
       </p>
     </section>
   );
