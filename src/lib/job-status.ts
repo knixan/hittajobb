@@ -25,6 +25,7 @@ export const STATUS_TABS = [
   { value: "applied", label: "Sökta" },
   { value: "dismissed", label: "Inte aktuella" },
   { value: "excluded", label: "Exkluderade av filter" },
+  { value: "removed", label: "Borttagna" },
 ] as const;
 
 export type StatusTab = (typeof STATUS_TABS)[number]["value"];
@@ -37,9 +38,15 @@ export function parseStatusTab(value: string | undefined): StatusTab {
     : "new";
 }
 
-/** Vilka matchningar som hör till en flik. */
+/**
+ * Vilka matchningar som hör till en flik. Borttagna jobb (hiddenAt) väljs i
+ * dashboardMatchesWhere, så fliken Borttagna har inget statusvillkor: den
+ * visar borttagna jobb oavsett status.
+ */
 export function statusTabWhere(tab: StatusTab): Prisma.JobMatchWhereInput {
   switch (tab) {
+    case "removed":
+      return {};
     case "interested":
       return { progress: "INTERESTED" };
     case "applied":
@@ -53,11 +60,14 @@ export function statusTabWhere(tab: StatusTab): Prisma.JobMatchWhereInput {
   }
 }
 
-/** Fliken som en matchning hamnar i. Samma regler som statusTabWhere. */
+/**
+ * Fliken som en synlig (inte borttagen) matchning hamnar i. Samma regler som
+ * statusTabWhere.
+ */
 export function statusTabOf(match: {
   progress: JobProgressValue;
   filterExcluded: boolean;
-}): StatusTab {
+}): Exclude<StatusTab, "removed"> {
   switch (match.progress) {
     case "INTERESTED":
       return "interested";

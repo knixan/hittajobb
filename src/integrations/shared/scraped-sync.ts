@@ -103,6 +103,21 @@ export async function syncScrapedSourceForProfile({
   const { hits, complete } = Array.isArray(fetched)
     ? { hits: fetched, complete: true }
     : fetched;
+
+  // Profilens matchningar från källan sedan tidigare, för att kunna säga hur
+  // många jobb som är nya och hur många användaren redan har tagit bort.
+  const existingMatches = await prisma.jobMatch.findMany({
+    where: { searchProfileId: profile.id, job: { sourceId: source.id } },
+    select: { hiddenAt: true, job: { select: { externalId: true } } },
+  });
+  const hiddenByExternalId = new Map(
+    existingMatches.map((match) => [
+      match.job.externalId,
+      match.hiddenAt !== null,
+    ]),
+  );
+  const counts = { new: 0, hidden: 0, excluded: 0 };
+
   // Några träffar åt gången: hundratals annonser i följd tar för lång tid.
   const currentJobIds = await mapWithConcurrency(
     hits,
@@ -110,6 +125,10 @@ export async function syncScrapedSourceForProfile({
     async (hit) => {
       const data = mapHit(hit, source.id);
       const evaluation = evaluateHit(profile, hit);
+      const hidden = hiddenByExternalId.get(hit.id);
+      if (hidden) counts.hidden += 1;
+      else if (evaluation.excluded) counts.excluded += 1;
+      else if (hidden === undefined) counts.new += 1;
       const job = await prisma.job.upsert({
         where: {
           sourceId_externalId: { sourceId: source.id, externalId: hit.id },
@@ -178,8 +197,17 @@ export async function syncScrapedSourceForProfile({
 
   await removeExpiredUnreadMatches(profile.id, source.id);
 
-  return { fetched: hits.length, saved: hits.length };
+  return { fetched: hits.length, saved: hits.length, ...counts };
 }
+
+/**
+ * Resultatet av en synk mot en källa. `new` är jobb som kom in i listan för
+ * första gången, `hidden` jobb som användaren redan har tagit bort och
+ * `excluded` jobb som profilens filter utesluter.
+ */
+export type SourceSyncResult = Awaited<
+  ReturnType<typeof syncScrapedSourceForProfile>
+>;
 
 /**
  * Tar bort olästa matchningar vars annons har gått ut eller inte setts hos

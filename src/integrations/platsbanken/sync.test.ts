@@ -23,6 +23,7 @@ vi.mock("@/lib/prisma", () => ({
       updateMany: mocks.matchUpdateMany,
       upsert: mocks.matchUpsert,
       deleteMany: mocks.matchDeleteMany,
+      findMany: vi.fn().mockResolvedValue([]),
     },
   },
 }));
@@ -85,7 +86,13 @@ describe("Platsbanken sync", () => {
     expect(mocks.search).toHaveBeenCalledTimes(2);
     expect(mocks.jobUpsert).toHaveBeenCalledTimes(1);
     expect(mocks.matchUpsert).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ fetched: 1, saved: 1 });
+    expect(result).toEqual({
+      fetched: 1,
+      saved: 1,
+      new: 1,
+      hidden: 0,
+      excluded: 0,
+    });
   });
 
   it("söker inte på Remote som plats", async () => {

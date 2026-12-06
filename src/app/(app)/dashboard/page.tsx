@@ -6,8 +6,10 @@ import { BriefcaseBusinessIcon, SparklesIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
+import { EmptyJobList } from "@/components/jobs/empty-job-list";
 import { JobCard } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
+import { RestoreAllButton } from "@/components/jobs/restore-all-button";
 import { StatusTabs } from "@/components/jobs/status-tabs";
 import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -110,30 +112,41 @@ async function DashboardResults({
   if (!selectedProfile) return null;
 
   const tab = parseStatusTab(query.status);
+  const removedTab = tab === "removed";
   await io();
   const startOfToday = startOfDay();
 
   // Filtren utom status. Antalet per flik räknas med samma filter.
-  const baseWhere = dashboardMatchesWhere({
+  const whereOptions = {
     userId: user.id,
     searchProfileId: selectedProfile.id,
     filters: query,
     startOfToday,
+  };
+  const baseWhere = dashboardMatchesWhere(whereOptions);
+  const removedWhere = dashboardMatchesWhere({
+    ...whereOptions,
+    removed: true,
   });
 
   const [
     matches,
     groupedCounts,
+    removedCount,
     clearableCount,
     geminiCredential,
     userProfile,
   ] = await Promise.all([
     prisma.jobMatch.findMany({
-      where: { AND: [baseWhere, statusTabWhere(tab)] },
+      where: removedTab
+        ? removedWhere
+        : { AND: [baseWhere, statusTabWhere(tab)] },
       // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
       // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
-      orderBy:
-        query.sort === "date"
+      // Borttagna: senast borttagna först.
+      orderBy: removedTab
+        ? [{ hiddenAt: "desc" }, { job: { firstSeenAt: "desc" } }]
+        : query.sort === "date"
           ? [
               { job: { publishedAt: { sort: "desc", nulls: "last" } } },
               { job: { firstSeenAt: "desc" } },
@@ -152,6 +165,7 @@ async function DashboardResults({
       where: baseWhere,
       _count: { _all: true },
     }),
+    prisma.jobMatch.count({ where: removedWhere }),
     prisma.jobMatch.count({
       where: { AND: [baseWhere, clearableMatchesWhere] },
     }),
@@ -176,18 +190,28 @@ async function DashboardResults({
   for (const row of groupedCounts) {
     counts[statusTabOf(row)] += row._count._all;
   }
+  counts.removed = removedCount;
 
   const filters = { ...query, profile: selectedProfile.id, status: tab };
   // Byte av flik börjar om från första sidan.
   const hrefForTab = (status: StatusTab) =>
     dashboardHref({ ...filters, status, visa: undefined });
+  const listFilters = {
+    q: query.q,
+    location: query.location,
+    source: query.source,
+    workplace: query.workplace,
+  };
 
   const sources = await prisma.jobSource.findMany({
     where: {
       jobs: {
         some: {
           matches: {
-            some: { searchProfileId: selectedProfile.id, hiddenAt: null },
+            some: {
+              searchProfileId: selectedProfile.id,
+              hiddenAt: removedTab ? { not: null } : null,
+            },
           },
         },
       },
@@ -260,27 +284,26 @@ async function DashboardResults({
         </p>
         {tab === "new" ? (
           <ClearMatchesButton
+            // Ny profil: ångra-raden gäller den förra profilens rensning.
+            key={selectedProfile.id}
             searchProfileId={selectedProfile.id}
             clearableCount={clearableCount}
-            filters={{
-              q: query.q,
-              location: query.location,
-              source: query.source,
-              workplace: query.workplace,
-            }}
+            filters={listFilters}
+          />
+        ) : removedTab && matches.length > 0 ? (
+          <RestoreAllButton
+            searchProfileId={selectedProfile.id}
+            filters={listFilters}
           />
         ) : null}
       </div>
 
       {matches.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center">
-          <p className="font-medium">{emptyTitle(tab)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {tab === "new"
-              ? "Hämta nya jobb med knappen ovan eller ändra filtren."
-              : "Ändra status på ett jobb under Nya så hamnar det här."}
-          </p>
-        </div>
+        <EmptyJobList
+          tab={tab}
+          removedCount={removedCount}
+          removedHref={hrefForTab("removed")}
+        />
       ) : (
         <section
           className="grid gap-3"
@@ -292,6 +315,7 @@ async function DashboardResults({
               match={match}
               startOfToday={startOfToday}
               aiRequirements={requirements}
+              removed={removedTab}
             />
           ))}
           {matches.length < counts[tab] && query.visa < MAX_SHOWN ? (
@@ -310,14 +334,4 @@ async function DashboardResults({
       )}
     </div>
   );
-}
-
-function emptyTitle(tab: StatusTab) {
-  return {
-    new: "Inga nya jobb matchar filtret",
-    interested: "Inga intressanta jobb ännu",
-    applied: "Inga sökta jobb ännu",
-    dismissed: "Inga jobb markerade som inte aktuella",
-    excluded: "Inga jobb exkluderade av profilens filter",
-  }[tab];
 }

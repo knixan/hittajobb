@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   matchUpsert: vi.fn(),
   matchUpdateMany: vi.fn(),
   matchDeleteMany: vi.fn(),
+  matchFindMany: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -19,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
       upsert: mocks.matchUpsert,
       updateMany: mocks.matchUpdateMany,
       deleteMany: mocks.matchDeleteMany,
+      findMany: mocks.matchFindMany,
     },
   },
 }));
@@ -38,6 +40,7 @@ describe("delad synk för jobbträffar", () => {
       sources: [{ jobSource: { slug: "kommun" } }],
     });
     mocks.sourceUpsert.mockResolvedValue({ id: "source-1" });
+    mocks.matchFindMany.mockResolvedValue([]);
   });
 
   it("removes only stale unread matches when reconciliation is enabled", async () => {
@@ -208,5 +211,65 @@ describe("delad synk för jobbträffar", () => {
     });
     expect(upsert.update).not.toHaveProperty("progress");
     expect(mocks.matchUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("räknar nya, borttagna och uteslutna jobb", async () => {
+    mocks.profileFindFirst.mockResolvedValue({
+      id: "profile-1",
+      roles: ["Frontendutvecklare"],
+      keywords: [],
+      locations: ["Örebro"],
+      workplaceTypes: [],
+      excludedTerms: ["chef"],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "kommun" } }],
+    });
+    mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
+    mocks.matchFindMany.mockResolvedValue([
+      // Borttagen av användaren: räknas som borttagen, även om den är en chef-tjänst.
+      { hiddenAt: new Date(), job: { externalId: "kommun:borttagen" } },
+      // Redan i listan: varken ny eller borttagen.
+      { hiddenAt: null, job: { externalId: "kommun:sedd" } },
+    ]);
+    const hit = (id: string, title: string) => ({
+      id,
+      url: `https://example.com/jobb/${id}`,
+      title,
+      company: "Exempelkommun",
+      location: "Örebro",
+      description: null,
+      publishedAt: null,
+    });
+
+    const result = await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi
+        .fn()
+        .mockResolvedValue([
+          hit("kommun:ny", "Frontendutvecklare"),
+          hit("kommun:sedd", "Frontendutvecklare"),
+          hit("kommun:borttagen", "IT-chef"),
+          hit("kommun:chef", "Enhetschef"),
+        ]),
+    });
+
+    expect(mocks.matchFindMany).toHaveBeenCalledWith({
+      where: { searchProfileId: "profile-1", job: { sourceId: "source-1" } },
+      select: { hiddenAt: true, job: { select: { externalId: true } } },
+    });
+    expect(result).toEqual({
+      fetched: 4,
+      saved: 4,
+      new: 1,
+      hidden: 1,
+      excluded: 1,
+    });
   });
 });

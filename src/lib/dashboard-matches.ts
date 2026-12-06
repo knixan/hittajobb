@@ -6,6 +6,8 @@ type DashboardMatchesOptions = {
   searchProfileId: string;
   filters: Pick<DashboardFilters, "q" | "location" | "source" | "workplace">;
   startOfToday: Date;
+  /** Borttagna jobb (fliken Borttagna) i stället för de synliga. */
+  removed?: boolean;
 };
 
 /**
@@ -18,13 +20,14 @@ export function dashboardMatchesWhere({
   searchProfileId,
   filters,
   startOfToday,
+  removed = false,
 }: DashboardMatchesOptions): Prisma.JobMatchWhereInput {
   const { q, location, source, workplace } = filters;
 
   return {
     searchProfileId,
     searchProfile: { userId },
-    hiddenAt: null,
+    hiddenAt: removed ? { not: null } : null,
     job: {
       ...(q
         ? {

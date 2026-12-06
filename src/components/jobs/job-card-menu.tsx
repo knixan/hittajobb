@@ -292,8 +292,9 @@ function DeleteMatchDialog({
         <DialogHeader>
           <DialogTitle>Ta bort jobbet från listan?</DialogTitle>
           <DialogDescription>
-            ”{jobTitle}” visas inte igen, inte ens när nya jobb hämtas. Vill du
-            bara lägga undan det kan du sätta statusen Inte aktuellt i stället.
+            ”{jobTitle}” visas inte i listan, inte ens när nya jobb hämtas. Du
+            kan ta tillbaka det under Borttagna. Vill du bara lägga undan det
+            kan du sätta statusen Inte aktuellt i stället.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

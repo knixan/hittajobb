@@ -9,6 +9,7 @@ import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import {
   syncScrapedSourceForProfile,
   type ScrapedJobHit,
+  type SourceSyncResult,
 } from "@/integrations/shared/scraped-sync";
 
 const ITJOBB_SOURCE = {
@@ -21,11 +22,6 @@ const ITJOBB_SOURCE = {
 /** Annonser vars detaljsida läses per synk. Resten får listningens uppgifter. */
 const MAX_DETAIL_FETCHES = 40;
 
-export type ItjobbSyncResult = {
-  fetched: number;
-  saved: number;
-};
-
 /**
  * ITjobb.se visar bara de senaste annonserna per kategori och ort (laddar
  * fler med klientkod), så listan är aldrig komplett. Därför tas inga olästa
@@ -35,7 +31,7 @@ export type ItjobbSyncResult = {
 export function syncItjobbForProfile(
   userId: string,
   profileId: string,
-): Promise<ItjobbSyncResult> {
+): Promise<SourceSyncResult> {
   return syncScrapedSourceForProfile({
     userId,
     profileId,

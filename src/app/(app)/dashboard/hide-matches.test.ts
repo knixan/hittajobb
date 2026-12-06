@@ -20,7 +20,10 @@ import {
   clearNewMatchesAction,
   deleteMatchAction,
   markJobOpenedAction,
+  restoreAllMatchesAction,
+  restoreMatchAction,
   setJobProgressAction,
+  undoClearMatchesAction,
 } from "@/app/(app)/dashboard/actions";
 
 const jobId = "cm1234567890abcdefghijklmn";
@@ -35,6 +38,7 @@ function formData(values: Record<string, string>) {
 describe("ta bort och rensa jobb", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.updateMany.mockResolvedValue({ count: 0 });
   });
 
   it("döljer ett borttaget jobb i stället för att radera det", async () => {
@@ -111,6 +115,82 @@ describe("ta bort och rensa jobb", () => {
       },
     });
     expect(JSON.stringify(where)).toContain('"workplaceType":"REMOTE"');
+  });
+
+  it("ger antal och tidsstämpel så att rensningen kan ångras", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 164 });
+
+    const result = await clearNewMatchesAction(formData({ searchProfileId }));
+
+    const { data } = mocks.updateMany.mock.calls[0]![0] as {
+      data: { hiddenAt: Date };
+    };
+    expect(result).toEqual({
+      status: "success",
+      count: 164,
+      hiddenAt: data.hiddenAt.toISOString(),
+    });
+  });
+
+  it("rensar inget med ogiltigt profil-id", async () => {
+    const result = await clearNewMatchesAction(
+      formData({ searchProfileId: "x" }),
+    );
+
+    expect(result.status).toBe("error");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("ångrar bara jobben från just den rensningen, på egen profil", async () => {
+    const hiddenAt = "2026-12-06T10:51:12.345Z";
+
+    const result = await undoClearMatchesAction(
+      formData({ searchProfileId, hiddenAt }),
+    );
+
+    expect(result).toEqual({ status: "success" });
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: {
+        searchProfileId,
+        searchProfile: { userId: "user-1" },
+        hiddenAt: new Date(hiddenAt),
+      },
+      data: { hiddenAt: null },
+    });
+  });
+
+  it("ångrar inget med en ogiltig tidsstämpel och säger det", async () => {
+    const result = await undoClearMatchesAction(
+      formData({ searchProfileId, hiddenAt: "igår" }),
+    );
+
+    expect(result.status).toBe("error");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("tar tillbaka ett borttaget jobb på egen profil", async () => {
+    await restoreMatchAction(formData({ jobId, searchProfileId }));
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { jobId, searchProfileId, searchProfile: { userId: "user-1" } },
+      data: { hiddenAt: null },
+    });
+  });
+
+  it("tar tillbaka alla borttagna jobb som syns med filtret", async () => {
+    await restoreAllMatchesAction(
+      formData({ searchProfileId, source: "platsbanken" }),
+    );
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        searchProfileId,
+        searchProfile: { userId: "user-1" },
+        hiddenAt: { not: null },
+        job: { source: { slug: "platsbanken" } },
+      }),
+      data: { hiddenAt: null },
+    });
   });
 
   it("gör inget med ogiltiga id:n", async () => {

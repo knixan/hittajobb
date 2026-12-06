@@ -191,7 +191,14 @@ describe("search profile actions", () => {
   it("returns a warning without leaking errors when one source fails", async () => {
     mocks.syncProfileSources.mockResolvedValue({
       sources: [
-        { slug: "platsbanken", ok: true, saved: 2 },
+        {
+          slug: "platsbanken",
+          ok: true,
+          saved: 2,
+          new: 2,
+          hidden: 0,
+          excluded: 0,
+        },
         { slug: "itjobb", ok: false, error: "Internt fel från extern källa" },
       ],
     });
@@ -205,7 +212,8 @@ describe("search profile actions", () => {
 
     expect(result).toEqual({
       status: "warning",
-      message: "2 jobb hämtades från 1 av 2 källor. Kunde inte nå: ITjobb.se.",
+      message:
+        "2 nya jobb. 2 hittades från 1 av 2 källor. Kunde inte nå: ITjobb.se.",
     });
     expect(result.message).not.toContain("Internt fel");
   });

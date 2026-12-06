@@ -3,6 +3,7 @@ import { BriefcaseBusinessIcon } from "lucide-react";
 import { JobCardMenu } from "@/components/jobs/job-card-menu";
 import { JobStatusSelect } from "@/components/jobs/job-status-select";
 import { OpenJobLink } from "@/components/jobs/open-job-link";
+import { RestoreMatchButton } from "@/components/jobs/restore-match-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -43,9 +44,16 @@ type JobCardProps = {
   match: JobCardMatch;
   startOfToday: Date;
   aiRequirements: ReturnType<typeof aiRequirements>;
+  /** Fliken Borttagna: bara "Ta tillbaka" och "Öppna annons". */
+  removed?: boolean;
 };
 
-export function JobCard({ match, startOfToday, aiRequirements }: JobCardProps) {
+export function JobCard({
+  match,
+  startOfToday,
+  aiRequirements,
+  removed = false,
+}: JobCardProps) {
   const { job } = match;
   const seniority = match.seniority ? seniorityLabel(match.seniority) : null;
 
@@ -59,7 +67,7 @@ export function JobCard({ match, startOfToday, aiRequirements }: JobCardProps) {
           <div className="min-w-0">
             <CardTitle className="flex flex-wrap items-center gap-2">
               {job.title}
-              {match.progress === "UNREAD" ? (
+              {match.progress === "UNREAD" && !removed ? (
                 <Badge variant="secondary">Ny</Badge>
               ) : null}
             </CardTitle>
@@ -121,18 +129,28 @@ export function JobCard({ match, startOfToday, aiRequirements }: JobCardProps) {
         </p>
       </CardContent>
       <CardFooter className="flex-wrap justify-between gap-3">
-        <JobStatusSelect
-          jobId={match.jobId}
-          searchProfileId={match.searchProfileId}
-          progress={match.progress}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <JobCardMenu
+        {removed ? (
+          <RestoreMatchButton
             jobId={match.jobId}
             searchProfileId={match.searchProfileId}
             jobTitle={job.title}
-            requirements={aiRequirements}
           />
+        ) : (
+          <JobStatusSelect
+            jobId={match.jobId}
+            searchProfileId={match.searchProfileId}
+            progress={match.progress}
+          />
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {removed ? null : (
+            <JobCardMenu
+              jobId={match.jobId}
+              searchProfileId={match.searchProfileId}
+              jobTitle={job.title}
+              requirements={aiRequirements}
+            />
+          )}
           <OpenJobLink
             jobId={match.jobId}
             searchProfileId={match.searchProfileId}

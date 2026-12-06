@@ -11,7 +11,10 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     searchProfile: { findFirst: mocks.profileFindFirst },
     jobSource: { upsert: mocks.sourceUpsert },
-    jobMatch: { deleteMany: mocks.matchDeleteMany },
+    jobMatch: {
+      deleteMany: mocks.matchDeleteMany,
+      findMany: vi.fn().mockResolvedValue([]),
+    },
   },
 }));
 
@@ -54,6 +57,12 @@ describe("Teamtailor-synken", () => {
 
     await expect(
       syncTeamtailorForProfile("user-1", "profile-1"),
-    ).resolves.toEqual({ fetched: 0, saved: 0 });
+    ).resolves.toEqual({
+      fetched: 0,
+      saved: 0,
+      new: 0,
+      hidden: 0,
+      excluded: 0,
+    });
   });
 });

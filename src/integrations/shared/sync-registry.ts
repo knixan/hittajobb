@@ -4,6 +4,7 @@ import { syncCareergrainForProfile } from "@/integrations/careergrain/sync";
 import { syncItjobbForProfile } from "@/integrations/itjobb/sync";
 import { syncMunicipalitiesForProfile } from "@/integrations/kommun/sync";
 import { syncPlatsbankenForProfile } from "@/integrations/platsbanken/sync";
+import type { SourceSyncResult } from "@/integrations/shared/scraped-sync";
 import { syncTeamtailorForProfile } from "@/integrations/teamtailor/sync";
 import type { JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ import { prisma } from "@/lib/prisma";
 type SyncFunction = (
   userId: string,
   profileId: string,
-) => Promise<{ fetched: number; saved: number }>;
+) => Promise<SourceSyncResult>;
 
 const syncers: Record<JobSourceSlug, SyncFunction> = {
   platsbanken: syncPlatsbankenForProfile,
@@ -27,7 +28,7 @@ export function getSyncer(slug: string): SyncFunction | undefined {
 
 export type ProfileSyncResult = {
   sources: Array<
-    | { slug: string; ok: true; saved: number }
+    | ({ slug: string; ok: true } & Omit<SourceSyncResult, "fetched">)
     | { slug: string; ok: false; error: string }
   >;
 };
@@ -60,7 +61,14 @@ export async function syncProfileSources(
   const sources = settled.map((result, index) => {
     const slug = tasks[index]!.slug;
     return result.status === "fulfilled"
-      ? { slug, ok: true as const, saved: result.value.saved }
+      ? {
+          slug,
+          ok: true as const,
+          saved: result.value.saved,
+          new: result.value.new,
+          hidden: result.value.hidden,
+          excluded: result.value.excluded,
+        }
       : {
           slug,
           ok: false as const,

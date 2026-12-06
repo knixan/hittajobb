@@ -15,6 +15,15 @@ describe("statusflikar", () => {
     expect(parseStatusTab("hittepå")).toBe("new");
   });
 
+  it("har en flik för borttagna jobb oavsett status", () => {
+    expect(parseStatusTab("removed")).toBe("removed");
+    expect(STATUS_TABS.at(-1)).toEqual({
+      value: "removed",
+      label: "Borttagna",
+    });
+    expect(statusTabWhere("removed")).toEqual({});
+  });
+
   it("tolkar gamla länkar", () => {
     expect(parseStatusTab("included")).toBe("new");
     expect(parseStatusTab("starred")).toBe("interested");
@@ -31,7 +40,11 @@ describe("statusflikar", () => {
     for (const progress of progresses) {
       for (const filterExcluded of [false, true]) {
         const tab = statusTabOf({ progress, filterExcluded });
-        const matching = STATUS_TABS.filter(({ value }) => {
+        // Borttagna väljs på hiddenAt, inte på status.
+        const visibleTabs = STATUS_TABS.filter(
+          ({ value }) => value !== "removed",
+        );
+        const matching = visibleTabs.filter(({ value }) => {
           const where = statusTabWhere(value) as {
             progress: string | { in: string[] };
             filterExcluded?: boolean;

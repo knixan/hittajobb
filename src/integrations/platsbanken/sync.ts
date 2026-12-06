@@ -8,6 +8,7 @@ import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import {
   syncScrapedSourceForProfile,
   type ScrapedJobHit,
+  type SourceSyncResult,
 } from "@/integrations/shared/scraped-sync";
 
 const PLATSBANKEN_SOURCE = {
@@ -17,15 +18,10 @@ const PLATSBANKEN_SOURCE = {
   kind: "API" as const,
 };
 
-export type PlatsbankenSyncResult = {
-  fetched: number;
-  saved: number;
-};
-
 export function syncPlatsbankenForProfile(
   userId: string,
   profileId: string,
-): Promise<PlatsbankenSyncResult> {
+): Promise<SourceSyncResult> {
   return syncScrapedSourceForProfile({
     userId,
     profileId,

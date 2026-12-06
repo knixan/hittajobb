@@ -6,13 +6,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import {
-  syncProfileSources,
-  type ProfileSyncResult,
-} from "@/integrations/shared/sync-registry";
+import { syncProfileSources } from "@/integrations/shared/sync-registry";
 import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
+import { syncMessage } from "@/lib/sync-message";
 import {
   searchProfileIdSchema,
   searchProfileSchema,
@@ -191,42 +189,4 @@ export async function syncSearchProfileAction(
   revalidatePath("/dashboard");
 
   return syncMessage(result);
-}
-
-/** Användarvänt meddelande. Källornas interna fel visas aldrig. */
-function syncMessage({ sources }: ProfileSyncResult): SyncProfileActionState {
-  if (sources.length === 0) {
-    return {
-      status: "error",
-      message: "Sökprofilen har inga tillgängliga jobbkällor.",
-    };
-  }
-
-  const failedLabels = sources
-    .filter((source) => !source.ok)
-    .map((source) => getJobSource(source.slug as JobSourceSlug).label);
-  const saved = sources.reduce(
-    (total, source) => (source.ok ? total + source.saved : total),
-    0,
-  );
-  const successfulCount = sources.length - failedLabels.length;
-
-  if (successfulCount === 0) {
-    return {
-      status: "error",
-      message: `Inga jobb kunde hämtas. Kunde inte nå: ${failedLabels.join(", ")}. Försök igen senare.`,
-    };
-  }
-
-  if (failedLabels.length > 0) {
-    return {
-      status: "warning",
-      message: `${saved} jobb hämtades från ${successfulCount} av ${sources.length} källor. Kunde inte nå: ${failedLabels.join(", ")}.`,
-    };
-  }
-
-  return {
-    status: "success",
-    message: `${saved} jobb hämtades från ${successfulCount} källor.`,
-  };
 }
