@@ -17,8 +17,10 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import {
-  clearUnstarredMatchesAction,
+  clearNewMatchesAction,
   deleteMatchAction,
+  markJobOpenedAction,
+  setJobProgressAction,
 } from "@/app/(app)/dashboard/actions";
 
 const jobId = "cm1234567890abcdefghijklmn";
@@ -49,15 +51,15 @@ describe("ta bort och rensa jobb", () => {
     });
   });
 
-  it("rensar inte stjärnmärkta, intressanta eller sökta jobb", async () => {
-    await clearUnstarredMatchesAction(formData({ searchProfileId }));
+  it("rensar bara nya och lästa jobb", async () => {
+    await clearNewMatchesAction(formData({ searchProfileId }));
 
     expect(mocks.deleteMany).not.toHaveBeenCalled();
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: {
         hiddenAt: null,
-        starred: false,
-        progress: { notIn: ["INTERESTED", "APPLIED"] },
+        filterExcluded: false,
+        progress: { in: ["UNREAD", "READ"] },
         searchProfileId,
         searchProfile: { userId: "user-1" },
       },
@@ -69,5 +71,38 @@ describe("ta bort och rensa jobb", () => {
     await deleteMatchAction(formData({ jobId: "x", searchProfileId }));
 
     expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("sätter användarens status på egen matchning", async () => {
+    await setJobProgressAction(
+      formData({ jobId, searchProfileId, progress: "DISMISSED" }),
+    );
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { jobId, searchProfileId, searchProfile: { userId: "user-1" } },
+      data: { progress: "DISMISSED" },
+    });
+  });
+
+  it("vägrar en okänd status", async () => {
+    await setJobProgressAction(
+      formData({ jobId, searchProfileId, progress: "STARRED" }),
+    );
+
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("markerar bara nya jobb som lästa när annonsen öppnas", async () => {
+    await markJobOpenedAction(formData({ jobId, searchProfileId }));
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: {
+        jobId,
+        searchProfileId,
+        searchProfile: { userId: "user-1" },
+        progress: "UNREAD",
+      },
+      data: { progress: "READ" },
+    });
   });
 });

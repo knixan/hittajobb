@@ -5,7 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { clearableMatchesWhere } from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
 
@@ -36,17 +36,16 @@ export async function setJobProgressAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-const toggleStarSchema = z.object({
+const markOpenedSchema = z.object({
   jobId: z.string().cuid(),
   searchProfileId: z.string().cuid(),
-  starred: z.enum(["true", "false"]).transform((v) => v === "true"),
 });
 
-export async function toggleStarAction(formData: FormData) {
-  const parsed = toggleStarSchema.safeParse({
+/** "Öppna annons": ett nytt jobb blir läst. Andra statusar rörs inte. */
+export async function markJobOpenedAction(formData: FormData) {
+  const parsed = markOpenedSchema.safeParse({
     jobId: formData.get("jobId"),
     searchProfileId: formData.get("searchProfileId"),
-    starred: formData.get("starred"),
   });
   if (!parsed.success) return;
 
@@ -56,8 +55,9 @@ export async function toggleStarAction(formData: FormData) {
       jobId: parsed.data.jobId,
       searchProfileId: parsed.data.searchProfileId,
       searchProfile: { userId: user.id },
+      progress: "UNREAD",
     },
-    data: { starred: parsed.data.starred },
+    data: { progress: "READ" },
   });
 
   revalidatePath("/dashboard");
@@ -89,18 +89,11 @@ export async function deleteMatchAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-/** Jobb som Rensa listan döljer: inte stjärnmärkta, intressanta eller sökta. */
-const clearableMatchesWhere = {
-  hiddenAt: null,
-  starred: false,
-  progress: { notIn: ["INTERESTED", "APPLIED"] },
-} satisfies Prisma.JobMatchWhereInput;
-
 const clearMatchesSchema = z.object({
   searchProfileId: z.string().cuid(),
 });
 
-export async function clearUnstarredMatchesAction(formData: FormData) {
+export async function clearNewMatchesAction(formData: FormData) {
   const parsed = clearMatchesSchema.safeParse({
     searchProfileId: formData.get("searchProfileId"),
   });

@@ -112,20 +112,8 @@ export async function syncScrapedSourceForProfile({
         select: { id: true },
       });
 
-      if (!evaluation.excluded) {
-        // Återställ jobb som profilens filter exkluderat tidigare, men aldrig
-        // jobb som användaren själv har dolt.
-        await prisma.jobMatch.updateMany({
-          where: {
-            searchProfileId: profile.id,
-            jobId: job.id,
-            progress: "DISMISSED",
-            hiddenAt: null,
-          },
-          data: { progress: "UNREAD" },
-        });
-      }
-
+      // Synken rör aldrig användarens status (progress) eller dolda jobb.
+      // Den sätter bara om profilens filter utesluter jobbet.
       await prisma.jobMatch.upsert({
         where: {
           searchProfileId_jobId: {
@@ -138,17 +126,30 @@ export async function syncScrapedSourceForProfile({
           jobId: job.id,
           reasons: evaluation.reasons,
           keywordScore: evaluation.keywordScore,
-          progress: evaluation.excluded ? "DISMISSED" : "UNREAD",
-          relevanceScore: evaluation.excluded ? 0 : null,
+          filterExcluded: evaluation.excluded,
         },
         update: {
-          reasons: evaluation.reasons,
           keywordScore: evaluation.keywordScore,
+          filterExcluded: evaluation.excluded,
+          // En utesluten matchning visar varför. AI:ns ranking gäller inte
+          // längre, så den rankas om när jobbet tas med igen.
           ...(evaluation.excluded
-            ? { progress: "DISMISSED" as const, relevanceScore: 0 }
+            ? { reasons: evaluation.reasons, relevanceScore: null }
             : {}),
         },
       });
+
+      if (!evaluation.excluded) {
+        // Nyckelordsskälen skriver aldrig över AI:ns skäl.
+        await prisma.jobMatch.updateMany({
+          where: {
+            searchProfileId: profile.id,
+            jobId: job.id,
+            relevanceScore: null,
+          },
+          data: { reasons: evaluation.reasons },
+        });
+      }
       return job.id;
     },
   );
@@ -175,7 +176,7 @@ export async function syncScrapedSourceForProfile({
 
 /**
  * Tar bort olästa matchningar vars annons har gått ut eller inte setts hos
- * källan på STALE_AFTER_DAYS dagar. Stjärnmärkta, lästa, intressanta, sökta
+ * källan på STALE_AFTER_DAYS dagar. Lästa, intressanta, sökta, inte aktuella
  * och dolda jobb rörs inte.
  */
 export async function removeExpiredUnreadMatches(
@@ -190,7 +191,6 @@ export async function removeExpiredUnreadMatches(
     where: {
       searchProfileId,
       progress: "UNREAD",
-      starred: false,
       hiddenAt: null,
       job: {
         sourceId,

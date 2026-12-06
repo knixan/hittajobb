@@ -91,12 +91,11 @@ export async function saveSearchProfileAction(
         })),
       }),
       // Olästa jobb från källor som inte längre är valda tas bort. Jobb som
-      // användaren har agerat på (läst, stjärnmärkt, sökt) sparas.
+      // användaren har agerat på (läst, intressant, sökt, inte aktuellt) sparas.
       prisma.jobMatch.deleteMany({
         where: {
           searchProfileId: id,
           progress: "UNREAD",
-          starred: false,
           hiddenAt: null,
           job: { source: { slug: { notIn: sourceSlugs } } },
         },

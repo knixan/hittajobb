@@ -1,33 +1,31 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowUpRightIcon,
-  BriefcaseBusinessIcon,
-  CheckIcon,
-  EyeIcon,
-  HeartIcon,
-} from "lucide-react";
+import { io } from "next/cache";
+import { BriefcaseBusinessIcon } from "lucide-react";
 
-import { setJobProgressAction } from "@/app/(app)/dashboard/actions";
+import type { Prisma } from "@/generated/prisma/client";
 import { PageHeading } from "@/components/app/page-heading";
-import { ClassifyButton } from "@/components/jobs/classify-button";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
-import { CoverLetterButton } from "@/components/jobs/cover-letter-button";
-import { DeleteMatchButton } from "@/components/jobs/delete-match-button";
-import { StarButton } from "@/components/jobs/star-button";
+import { JobCard } from "@/components/jobs/job-card";
+import { StatusTabs } from "@/components/jobs/status-tabs";
 import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  clearableMatchesWhere,
+  parseStatusTab,
+  STATUS_TABS,
+  statusTabOf,
+  statusTabWhere,
+  type StatusTab,
+} from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -108,71 +106,106 @@ async function DashboardResults({
   )
     ? (query.workplace as "REMOTE" | "HYBRID" | "ONSITE")
     : undefined;
+  const tab = parseStatusTab(query.status);
+  await io();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const matches = await prisma.jobMatch.findMany({
-    where: {
-      searchProfileId: selectedProfile.id,
-      searchProfile: { userId: user.id },
-      hiddenAt: null,
-      progress:
-        query.status === "excluded" ? "DISMISSED" : { not: "DISMISSED" },
-      ...(query.status === "starred" ? { starred: true } : {}),
-      job: {
-        ...(query.location
-          ? {
-              location: {
-                contains: query.location,
-                mode: "insensitive" as const,
-              },
-            }
-          : {}),
-        ...(query.source ? { source: { slug: query.source } } : {}),
-      },
-      AND: [
-        // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
-        {
-          OR: [
-            { job: { expiresAt: null } },
-            { job: { expiresAt: { gte: startOfToday } } },
-            { starred: true },
-            { progress: { in: ["INTERESTED", "APPLIED"] } },
-          ],
-        },
-        // Källans arbetsform gäller. AI:ns bedömning används bara när källan
-        // inte anger någon.
-        ...(workplace
-          ? [
-              {
-                OR: [
-                  { job: { workplaceType: workplace } },
-                  {
-                    workplaceType: workplace,
-                    job: { workplaceType: "UNKNOWN" as const },
-                  },
-                ],
-              },
-            ]
-          : []),
-      ],
+
+  // Filtren utom status. Antalet per flik räknas med samma filter.
+  const baseWhere: Prisma.JobMatchWhereInput = {
+    searchProfileId: selectedProfile.id,
+    searchProfile: { userId: user.id },
+    hiddenAt: null,
+    job: {
+      ...(query.location
+        ? {
+            location: {
+              contains: query.location,
+              mode: "insensitive" as const,
+            },
+          }
+        : {}),
+      ...(query.source ? { source: { slug: query.source } } : {}),
     },
-    // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
-    // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
-    orderBy:
-      query.sort === "date"
+    AND: [
+      // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
+      {
+        OR: [
+          { job: { expiresAt: null } },
+          { job: { expiresAt: { gte: startOfToday } } },
+          { progress: { in: ["INTERESTED", "APPLIED"] } },
+        ],
+      },
+      // Källans arbetsform gäller. AI:ns bedömning används bara när källan
+      // inte anger någon.
+      ...(workplace
         ? [
-            { job: { publishedAt: { sort: "desc", nulls: "last" } } },
-            { job: { firstSeenAt: "desc" } },
+            {
+              OR: [
+                { job: { workplaceType: workplace } },
+                {
+                  workplaceType: workplace,
+                  job: { workplaceType: "UNKNOWN" as const },
+                },
+              ],
+            },
           ]
-        : [
-            { relevanceScore: { sort: "desc", nulls: "last" } },
-            { keywordScore: "desc" },
-            { job: { publishedAt: { sort: "desc", nulls: "last" } } },
-            { job: { firstSeenAt: "desc" } },
-          ],
-    take: 100,
-    include: { job: { include: { source: true } } },
-  });
+        : []),
+    ],
+  };
+
+  const [matches, groupedCounts, clearableCount] = await Promise.all([
+    prisma.jobMatch.findMany({
+      where: { AND: [baseWhere, statusTabWhere(tab)] },
+      // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
+      // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
+      orderBy:
+        query.sort === "date"
+          ? [
+              { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+              { job: { firstSeenAt: "desc" } },
+            ]
+          : [
+              { relevanceScore: { sort: "desc", nulls: "last" } },
+              { keywordScore: "desc" },
+              { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+              { job: { firstSeenAt: "desc" } },
+            ],
+      take: 100,
+      include: { job: { include: { source: true } } },
+    }),
+    prisma.jobMatch.groupBy({
+      by: ["progress", "filterExcluded"],
+      where: baseWhere,
+      _count: { _all: true },
+    }),
+    prisma.jobMatch.count({
+      where: { AND: [baseWhere, clearableMatchesWhere] },
+    }),
+  ]);
+
+  const counts = Object.fromEntries(
+    STATUS_TABS.map(({ value }) => [value, 0]),
+  ) as Record<StatusTab, number>;
+  for (const row of groupedCounts) {
+    counts[statusTabOf(row)] += row._count._all;
+  }
+
+  const filterParams = {
+    profile: selectedProfile.id,
+    location: query.location,
+    workplace: query.workplace,
+    source: query.source,
+    sort: query.sort,
+  };
+  const hrefForTab = (status: StatusTab) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries({ ...filterParams, status })) {
+      if (value) params.set(key, value);
+    }
+    return `/dashboard?${params}`;
+  };
+
   const sources = await prisma.jobSource.findMany({
     where: {
       jobs: {
@@ -259,39 +292,34 @@ async function DashboardResults({
           <option value="relevance">Högst relevans</option>
           <option value="date">Nyast först</option>
         </select>
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
-          name="status"
-          defaultValue={query.status ?? "included"}
-        >
-          <option value="included">Inkluderade jobb</option>
-          <option value="starred">Stjärnmärkta</option>
-          <option value="excluded">Exkluderade jobb</option>
-        </select>
+        <input type="hidden" name="status" value={tab} />
         <Button type="submit" size="sm">
           Filtrera
         </Button>
       </form>
 
+      <StatusTabs active={tab} counts={counts} hrefFor={hrefForTab} />
+
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-foreground">
-          {matches.length} jobb
-          {matches.filter((m) => m.starred).length > 0
-            ? ` · ${matches.filter((m) => m.starred).length} stjärnmärkta`
-            : ""}
+          {counts[tab]} jobb
+          {matches.length < counts[tab] ? ` · visar ${matches.length}` : ""}
         </p>
-        <ClearMatchesButton
-          searchProfileId={selectedProfile.id}
-          clearableCount={matches.filter(isClearable).length}
-          keptCount={matches.filter((m) => !isClearable(m)).length}
-        />
+        {tab === "new" ? (
+          <ClearMatchesButton
+            searchProfileId={selectedProfile.id}
+            clearableCount={clearableCount}
+          />
+        ) : null}
       </div>
 
       {matches.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center">
-          <p className="font-medium">Inga jobb matchar filtret</p>
+          <p className="font-medium">{emptyTitle(tab)}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Hämta nya jobb med knappen ovan eller ändra filtren.
+            {tab === "new"
+              ? "Hämta nya jobb med knappen ovan eller ändra filtren."
+              : "Ändra status på ett jobb under Nya så hamnar det här."}
           </p>
         </div>
       ) : (
@@ -300,129 +328,11 @@ async function DashboardResults({
           aria-label={`Jobb för ${selectedProfile.name}`}
         >
           {matches.map((match) => (
-            <Card key={match.jobId}>
-              <CardHeader>
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-sm">
-                    <BriefcaseBusinessIcon
-                      aria-hidden="true"
-                      className="size-5"
-                    />
-                  </span>
-                  <div className="min-w-0">
-                    <CardTitle>{match.job.title}</CardTitle>
-                    <CardDescription className="mt-1">
-                      {match.job.company} ·{" "}
-                      {match.job.location ?? "Okänd plats"} ·{" "}
-                      {match.job.source.name}
-                    </CardDescription>
-                  </div>
-                </div>
-                <CardAction className="flex items-center gap-2">
-                  {match.relevanceScore !== null ? (
-                    <Badge>{match.relevanceScore}% match</Badge>
-                  ) : null}
-                  <Badge variant="outline">
-                    {progressLabel(match.progress)}
-                  </Badge>
-                  <StarButton
-                    jobId={match.jobId}
-                    searchProfileId={selectedProfile.id}
-                    starred={match.starred}
-                  />
-                </CardAction>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="secondary">
-                    {workplaceLabel(
-                      match.job.workplaceType !== "UNKNOWN"
-                        ? match.job.workplaceType
-                        : (match.workplaceType ?? "UNKNOWN"),
-                    )}
-                  </Badge>
-                  {match.seniority && seniorityLabel(match.seniority) ? (
-                    <Badge variant="secondary">
-                      {seniorityLabel(match.seniority)}
-                    </Badge>
-                  ) : null}
-                  {match.techStack.slice(0, 8).map((technology) => (
-                    <Badge key={technology} variant="outline">
-                      {technology}
-                    </Badge>
-                  ))}
-                </div>
-                {match.reasons.length > 0 ? (
-                  <ul className="list-inside list-disc text-sm text-muted-foreground">
-                    {match.reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                <p className="text-xs text-muted-foreground">
-                  {match.job.publishedAt
-                    ? `Publicerad ${formatDate(match.job.publishedAt)}`
-                    : `Hittad ${formatDate(match.job.firstSeenAt)}`}
-                  {match.job.expiresAt
-                    ? match.job.expiresAt < startOfToday
-                      ? " · Sista ansökningsdag har passerat"
-                      : ` · Sök senast ${formatDate(match.job.expiresAt)}`
-                    : null}
-                </p>
-              </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <ProgressButton
-                    jobId={match.jobId}
-                    profileId={selectedProfile.id}
-                    progress="READ"
-                    label="Läst"
-                    icon="read"
-                  />
-                  <ProgressButton
-                    jobId={match.jobId}
-                    profileId={selectedProfile.id}
-                    progress="INTERESTED"
-                    label="Intressant"
-                    icon="interested"
-                  />
-                  <ProgressButton
-                    jobId={match.jobId}
-                    profileId={selectedProfile.id}
-                    progress="APPLIED"
-                    label="Sökt"
-                    icon="applied"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <DeleteMatchButton
-                    jobId={match.jobId}
-                    searchProfileId={selectedProfile.id}
-                  />
-                  <ClassifyButton
-                    jobId={match.jobId}
-                    searchProfileId={selectedProfile.id}
-                  />
-                  <CoverLetterButton
-                    jobId={match.jobId}
-                    searchProfileId={selectedProfile.id}
-                    jobTitle={match.job.title}
-                  />
-                  <a
-                    className={buttonVariants({ size: "sm" })}
-                    href={match.job.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Öppna annons{" "}
-                    <ArrowUpRightIcon
-                      data-icon="inline-end"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </div>
-              </CardFooter>
-            </Card>
+            <JobCard
+              key={match.jobId}
+              match={match}
+              startOfToday={startOfToday}
+            />
           ))}
         </section>
       )}
@@ -430,82 +340,12 @@ async function DashboardResults({
   );
 }
 
-/** Samma regel som Rensa listan på servern. */
-function isClearable(match: { starred: boolean; progress: string }) {
-  return (
-    !match.starred &&
-    match.progress !== "INTERESTED" &&
-    match.progress !== "APPLIED"
-  );
-}
-
-type ProgressButtonProps = {
-  jobId: string;
-  profileId: string;
-  progress: "READ" | "INTERESTED" | "APPLIED";
-  label: string;
-  icon: "read" | "interested" | "applied";
-};
-
-function ProgressButton({
-  jobId,
-  profileId,
-  progress,
-  label,
-  icon,
-}: ProgressButtonProps) {
-  const Icon =
-    icon === "read" ? EyeIcon : icon === "interested" ? HeartIcon : CheckIcon;
-  return (
-    <form action={setJobProgressAction}>
-      <input type="hidden" name="jobId" value={jobId} />
-      <input type="hidden" name="searchProfileId" value={profileId} />
-      <input type="hidden" name="progress" value={progress} />
-      <Button type="submit" size="sm" variant="ghost">
-        <Icon data-icon="inline-start" aria-hidden="true" />
-        {label}
-      </Button>
-    </form>
-  );
-}
-
-function workplaceLabel(value: string) {
-  return (
-    {
-      REMOTE: "Distans",
-      HYBRID: "Hybrid",
-      ONSITE: "På plats",
-      UNKNOWN: "Arbetsform okänd",
-    }[value] ?? value
-  );
-}
-
-/** AI:ns senioritet på svenska. Okända värden visas inte. */
-function seniorityLabel(value: string) {
-  return (
-    {
-      JUNIOR: "Junior",
-      MID: "Medior",
-      SENIOR: "Senior",
-      LEAD: "Lead",
-    } as Record<string, string | undefined>
-  )[value];
-}
-
-function progressLabel(value: string) {
-  return (
-    {
-      UNREAD: "Oläst",
-      READ: "Läst",
-      INTERESTED: "Intressant",
-      APPLIED: "Sökt",
-      DISMISSED: "Avfärdat",
-    }[value] ?? value
-  );
-}
-
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat("sv-SE", { dateStyle: "medium" }).format(
-    value,
-  );
+function emptyTitle(tab: StatusTab) {
+  return {
+    new: "Inga nya jobb matchar filtret",
+    interested: "Inga intressanta jobb ännu",
+    applied: "Inga sökta jobb ännu",
+    dismissed: "Inga jobb markerade som inte aktuella",
+    excluded: "Inga jobb exkluderade av profilens filter",
+  }[tab];
 }

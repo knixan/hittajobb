@@ -110,8 +110,12 @@ model JobMatch {
   techStack       String[]
   /// Antal matchande roller (x2) och nyckelord. Sorterar jobb som AI inte rankat.
   keywordScore    Int            @default(0)
+  /// Användarens status: Ny (UNREAD/READ), Intressant, Sökt eller Inte aktuellt
+  /// (DISMISSED). Synken ändrar den aldrig.
   progress        JobProgress    @default(UNREAD)
-  starred         Boolean        @default(false)
+  /// Satt av synken när profilens filter (exkluderade ord, erfarenhet,
+  /// arbetsform) utesluter jobbet. Visas under "Exkluderade av filter".
+  filterExcluded  Boolean        @default(false)
   /// Satt när användaren tagit bort jobbet från listan. Synken visar det aldrig igen.
   hiddenAt        DateTime?
   matchedAt       DateTime       @default(now())

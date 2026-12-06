@@ -103,7 +103,7 @@ describe("delad synk för jobbträffar", () => {
     });
   });
 
-  it("återställer inte jobb som användaren har dolt", async () => {
+  it("ändrar aldrig användarens status eller dolda jobb", async () => {
     mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
 
     await syncScrapedSourceForProfile({
@@ -129,17 +129,65 @@ describe("delad synk för jobbträffar", () => {
       reason: "Kommunal träff.",
     });
 
+    const upsert = mocks.matchUpsert.mock.calls[0]?.[0];
+    expect(upsert.update).not.toHaveProperty("hiddenAt");
+    expect(upsert.update).not.toHaveProperty("progress");
+    expect(upsert.update).toMatchObject({ filterExcluded: false });
+    // Nyckelordsskälen skrivs bara på matchningar som AI inte har rankat.
     expect(mocks.matchUpdateMany).toHaveBeenCalledWith({
       where: {
         searchProfileId: "profile-1",
         jobId: "job-1",
-        progress: "DISMISSED",
-        hiddenAt: null,
+        relevanceScore: null,
       },
-      data: { progress: "UNREAD" },
+      data: { reasons: ["Matchande roller: Frontendutvecklare."] },
     });
-    // Upsert skriver aldrig över hiddenAt.
+  });
+
+  it("markerar jobb som filtret utesluter utan att röra statusen", async () => {
+    mocks.profileFindFirst.mockResolvedValue({
+      id: "profile-1",
+      roles: ["Frontendutvecklare"],
+      keywords: [],
+      locations: ["Örebro"],
+      workplaceTypes: [],
+      excludedTerms: ["chef"],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "kommun" } }],
+    });
+    mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
+
+    await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi.fn().mockResolvedValue([
+        {
+          id: "kommun:2",
+          url: "https://example.com/jobb/2",
+          title: "IT-chef",
+          company: "Exempelkommun",
+          location: "Örebro",
+          description: null,
+          publishedAt: null,
+        },
+      ]),
+      reason: "Kommunal träff.",
+    });
+
     const upsert = mocks.matchUpsert.mock.calls[0]?.[0];
-    expect(upsert.update).not.toHaveProperty("hiddenAt");
+    expect(upsert.create).toMatchObject({ filterExcluded: true });
+    expect(upsert.create).not.toHaveProperty("progress");
+    expect(upsert.update).toMatchObject({
+      filterExcluded: true,
+      relevanceScore: null,
+    });
+    expect(upsert.update).not.toHaveProperty("progress");
+    expect(mocks.matchUpdateMany).not.toHaveBeenCalled();
   });
 });
