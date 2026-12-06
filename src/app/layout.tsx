@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import Script from "next/script";
 
 import { SiteFooter } from "@/components/app/site-footer";
 
@@ -32,11 +33,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="sv"
+      suppressHydrationWarning
       className={`${inter.variable} ${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}
         <SiteFooter />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`try{var theme=localStorage.getItem("theme");if(theme==="dark"||(!theme&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch{}`}
+        </Script>
       </body>
     </html>
   );

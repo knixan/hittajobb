@@ -9,7 +9,7 @@ export async function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto border-t border-border/70 bg-white/70">
+    <footer className="mt-auto border-t border-border/70 bg-card/70">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-8 text-sm sm:px-8 md:flex-row md:items-start md:justify-between">
         <div className="flex max-w-xl flex-col gap-2">
           <p className="inline-flex items-center gap-2 font-medium text-foreground">

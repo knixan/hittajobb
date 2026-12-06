@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppNavigation } from "@/components/app/app-navigation";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { BrandLogo } from "@/components/app/brand-logo";
+import { ThemeToggle } from "@/components/app/theme-toggle";
 import { requireCurrentUser } from "@/lib/session";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -29,6 +30,7 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
           </Link>
           <AppNavigation />
           <div className="app-header-user">
+            <ThemeToggle />
             <span className="app-user-avatar" title={user.name}>
               {user.name.slice(0, 2).toLocaleUpperCase("sv-SE")}
             </span>

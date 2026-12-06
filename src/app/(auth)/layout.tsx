@@ -1,13 +1,17 @@
 import Link from "next/link";
 
 import { BrandLogo } from "@/components/app/brand-logo";
+import { ThemeToggle } from "@/components/app/theme-toggle";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-[radial-gradient(ellipse_at_70%_15%,#eadbff_0%,transparent_40%),radial-gradient(ellipse_at_10%_85%,#fff0e8_0%,transparent_42%),#faf8f7] px-6 py-12">
-      <Link href="/" aria-label="Jobbsamlaren – till startsidan">
-        <BrandLogo />
-      </Link>
+    <main className="landing-surface flex flex-1 flex-col items-center justify-center gap-8 px-6 py-12">
+      <div className="flex items-center gap-4">
+        <Link href="/" aria-label="Jobbsamlaren – till startsidan">
+          <BrandLogo />
+        </Link>
+        <ThemeToggle />
+      </div>
       {children}
     </main>
   );

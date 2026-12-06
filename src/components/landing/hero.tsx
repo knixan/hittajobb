@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SparklesIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
+import { ThemeToggle } from "@/components/app/theme-toggle";
 import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
 import { HeroSteps } from "@/components/landing/hero-steps";
 import {
@@ -15,15 +16,18 @@ import {
 
 export function Hero() {
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_75%_5%,#eadbff_0%,transparent_43%),radial-gradient(ellipse_at_0%_55%,#fff0e8_0%,transparent_42%),#faf8f7]">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+    <div className="landing-surface min-h-screen">
+      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8">
         <Link href="/" aria-label="Jobbsamlaren – till startsidan">
           <BrandLogo />
         </Link>
         {/* Sessionen läses vid förfrågan; det statiska skalet visar utloggat läge. */}
-        <Suspense fallback={<SignedOutHeaderLink />}>
-          <LandingHeaderLink />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Suspense fallback={<SignedOutHeaderLink />}>
+            <LandingHeaderLink />
+          </Suspense>
+        </div>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
@@ -77,7 +81,7 @@ export function Hero() {
               över möjligheterna, utan ännu mer brus.
             </p>
           </div>
-          <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-[#fff9f5] shadow-[0_25px_65px_-42px_rgba(70,36,125,0.4)]">
+          <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_25px_65px_-42px_rgba(70,36,125,0.4)]">
             <Image
               src="/image/jobbsokning-illustration.webp"
               alt="Illustration av arbetssökande som kämpar med CV, höga krav och en lång trappa, samt ett otillräckligt rådgivningsmöte."
@@ -86,14 +90,14 @@ export function Hero() {
               sizes="(max-width: 1280px) 100vw, 1280px"
               className="h-auto w-full"
             />
-            <div className="story-speech-bubble absolute left-[43%] top-[6%] hidden max-w-[15rem] -rotate-3 rounded-[1.35rem] border border-brand-purple/15 bg-white/95 p-4 text-sm font-semibold leading-5 text-foreground shadow-lg lg:block">
+            <div className="story-speech-bubble absolute left-[43%] top-[6%] hidden max-w-[15rem] -rotate-3 rounded-[1.35rem] border border-brand-purple/15 bg-card/95 p-4 text-sm font-semibold leading-5 text-foreground shadow-lg lg:block">
               <span className="mb-1 block text-xs font-medium text-brand-purple">
                 Rusta och matcha
               </span>
               ”Det är ju så fantastiskt! Du kan jobba på McDonald’s!”
             </div>
           </div>
-          <p className="rounded-2xl bg-white/85 p-4 text-sm font-medium shadow-sm lg:hidden">
+          <p className="rounded-2xl bg-card/85 p-4 text-sm font-medium shadow-sm lg:hidden">
             Rusta och matcha: ”Det är ju så fantastiskt! Du kan jobba på
             McDonald’s!”
           </p>

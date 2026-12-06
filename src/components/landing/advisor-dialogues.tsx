@@ -123,7 +123,7 @@ export function AdvisorDialogues() {
         {dialogues.map((lines, index) => (
           <ol
             key={index}
-            className="mb-5 flex break-inside-avoid flex-col gap-3 rounded-[1.75rem] border border-border/70 bg-white/70 p-5 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)]"
+            className="mb-5 flex break-inside-avoid flex-col gap-3 rounded-[1.75rem] border border-border/70 bg-card/70 p-5 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)]"
           >
             {lines.map((line, lineIndex) => (
               <li
@@ -143,8 +143,8 @@ export function AdvisorDialogues() {
                     line.thought
                       ? "border-2 border-dashed border-brand-purple/40 bg-accent italic text-accent-foreground"
                       : line.speaker === "me"
-                        ? "rounded-br-sm bg-brand-purple text-white"
-                        : "rounded-bl-sm border border-brand-purple/15 bg-white text-foreground",
+                        ? "rounded-br-sm bg-primary text-primary-foreground"
+                        : "rounded-bl-sm border border-brand-purple/15 bg-card text-card-foreground",
                   )}
                 >
                   {line.text}
