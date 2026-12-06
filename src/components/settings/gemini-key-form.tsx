@@ -1,7 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { CheckCircle2Icon, KeyRoundIcon, ShieldCheckIcon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  ExternalLinkIcon,
+  KeyRoundIcon,
+  ShieldCheckIcon,
+} from "lucide-react";
 
 import {
   deleteGeminiKeyAction,
@@ -28,6 +33,9 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+
+/** Där man skapar en Gemini-nyckel. */
+const GOOGLE_AI_STUDIO_KEYS_URL = "https://aistudio.google.com/api-keys";
 
 type GeminiKeyFormProps = {
   configured: boolean;
@@ -84,7 +92,19 @@ export function GeminiKeyForm({
                 disabled={pending}
               />
               <FieldDescription>
-                Nyckeln verifieras server-side, krypteras och visas aldrig igen.
+                Har du ingen nyckel?{" "}
+                <a
+                  href={GOOGLE_AI_STUDIO_KEYS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4"
+                >
+                  Skapa en i Google AI Studio
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                  <span className="sr-only">(öppnas i en ny flik)</span>
+                </a>
+                . Nyckeln verifieras server-side, krypteras och visas aldrig
+                igen.
               </FieldDescription>
             </Field>
 
