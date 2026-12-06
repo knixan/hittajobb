@@ -1,24 +1,29 @@
 import Image from "next/image";
 import {
   BriefcaseBusinessIcon,
-  CheckCircle2Icon,
   ExternalLinkIcon,
   FileTextIcon,
   GaugeIcon,
+  LinkIcon,
   ListChecksIcon,
   LockIcon,
   PenLineIcon,
-  SearchCheckIcon,
-  SendIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
 } from "lucide-react";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -31,87 +36,39 @@ import { TEAMTAILOR_SITES } from "@/integrations/teamtailor/client";
 
 const steps = [
   {
-    title: "Skapa sökprofiler",
+    title: "Berätta vad du söker",
     description:
-      "Välj roller, nyckelord, platser och arbetsformer. Har du ett CV kan du ladda upp det och få förslag.",
+      "Skapa en sökprofil med roller, orter och arbetsformer som passar dig.",
     icon: SlidersHorizontalIcon,
   },
   {
-    title: "Vi hämtar jobben åt dig",
+    title: "Hämta matchande jobb",
     description:
-      "Jobbsamlaren letar efter annonser som passar dina sökprofiler på jobbsidorna längre ner.",
+      "Jobbsamlaren söker på flera jobbsidor och samlar träffarna i en lista per sökprofil.",
     icon: BriefcaseBusinessIcon,
   },
   {
-    title: "Se dina matchningar",
-    description:
-      "Träffarna från alla jobbsidor samlas på ett ställe, i en lista per sökprofil.",
+    title: "Håll koll på dina jobb",
+    description: "Markera annonser som Intressant, Sökt eller Inte aktuellt.",
     icon: ListChecksIcon,
   },
-  {
-    title: "Sök och håll koll",
-    description:
-      "Markera jobb som Intressant, Sökt eller Inte aktuellt och se hur det går.",
-    icon: SendIcon,
-  },
 ];
 
-// Funktionerna som kräver en egen Gemini-nyckel.
 const aiFeatures = [
-  {
-    title: "Relevanspoäng",
-    description:
-      "AI:n bedömer varje annons mot din sökprofil och förklarar varför.",
-    icon: GaugeIcon,
-  },
-  {
-    title: "Sökprofiler från ditt CV",
-    description: "Ladda upp CV:t och få förslag på roller och nyckelord.",
-    icon: FileTextIcon,
-  },
-  {
-    title: "Personliga brev",
-    description: "Få ett brev anpassat till annonsen, i det tonläge du väljer.",
-    icon: PenLineIcon,
-  },
+  { label: "Matchningspoäng med förklaring", icon: GaugeIcon },
+  { label: "Förslag på sökprofiler från ditt CV", icon: FileTextIcon },
+  { label: "Utkast till personliga brev", icon: PenLineIcon },
 ];
-
-const GEMINI_KEY_URL = "https://aistudio.google.com/api-keys";
 
 const sourceGroups = [
-  {
-    title: "Breda och nischade jobbsidor",
-    description:
-      "Platsbanken via Arbetsförmedlingens öppna API samt ITjobb.se.",
-    icon: SearchCheckIcon,
-  },
+  { title: "Jobbsidor", names: ["Platsbanken", "ITjobb.se"] },
   {
     title: "Företag via Teamtailor",
-    description: `${TEAMTAILOR_SITES.map(({ name }) => name).join(", ")}.`,
-    icon: CheckCircle2Icon,
+    names: TEAMTAILOR_SITES.map(({ name }) => name),
   },
-  {
-    title: CAREERGRAIN_BRANDS.join(" och "),
-    description:
-      "Lediga tjänster från bolagens gemensamma jobbsök via Careergrain.",
-    icon: BriefcaseBusinessIcon,
-  },
-  {
-    title: "Kommuner och regioner",
-    description: (
-      <>
-        <span className="block">
-          <strong className="font-semibold text-foreground">Kommuner:</strong>{" "}
-          {COVERED_MUNICIPALITIES.join(", ")}.
-        </span>
-        <span className="mt-2 block">
-          <strong className="font-semibold text-foreground">Regioner:</strong>{" "}
-          {COVERED_REGIONS.join(", ")}.
-        </span>
-      </>
-    ),
-    icon: SearchCheckIcon,
-  },
+  { title: "Företag via Careergrain", names: CAREERGRAIN_BRANDS },
+  { title: "Kommuner", names: COVERED_MUNICIPALITIES },
+  { title: "Regioner", names: COVERED_REGIONS },
 ];
 
 export function HowItWorks() {
@@ -119,124 +76,135 @@ export function HowItWorks() {
     <section
       id="sa-funkar-det"
       aria-labelledby="how-it-works-title"
-      className="scroll-mt-6 flex flex-col gap-8"
+      className="scroll-mt-6 flex flex-col gap-6"
     >
-      <div className="flex max-w-3xl flex-col gap-2">
-        <h2
-          id="how-it-works-title"
-          className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
-        >
-          Så funkar det
-        </h2>
-        <p className="text-muted-foreground">
-          Du väljer vad du söker. Jobbsamlaren letar på flera ställen och samlar
-          matchningarna på ett ställe.
-        </p>
-      </div>
+      <h2
+        id="how-it-works-title"
+        className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
+      >
+        Så funkar det
+      </h2>
 
-      <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <ol role="list" className="grid gap-3 md:grid-cols-3 md:gap-4">
         {steps.map(({ title, description, icon: Icon }) => (
-          <li key={title} className="flex">
-            <Card className="w-full">
-              <CardHeader>
-                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
+          <li key={title}>
+            <Card className="h-full">
+              <CardHeader className="grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                <span className="row-span-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle>
+                  <h3>{title}</h3>
+                </CardTitle>
+                <CardDescription className="col-start-2 leading-6">
+                  {description}
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <p className="leading-6 text-muted-foreground">{description}</p>
-              </CardContent>
             </Card>
           </li>
         ))}
       </ol>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-brand-purple">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Card>
+          <CardHeader className="grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+            <span className="row-span-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
               <SparklesIcon aria-hidden="true" className="size-5" />
             </span>
-            <CardTitle className="text-lg">
-              Få mer med AI, gratis med din egen Gemini-nyckel
+            <CardTitle>
+              <h3>Valfri hjälp med AI</h3>
             </CardTitle>
-          </div>
-          <CardDescription className="leading-6">
-            Allt ovan fungerar utan nyckel. Med en nyckel från Google AI Studio
-            får du dessutom:
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <ul className="grid gap-4 md:grid-cols-3">
-            {aiFeatures.map(({ title, description, icon: Icon }) => (
-              <li key={title} className="flex gap-3">
-                <Icon
-                  aria-hidden="true"
-                  className="mt-0.5 size-5 shrink-0 text-brand-purple"
-                />
-                <div>
-                  <p className="font-semibold">{title}</p>
-                  <p className="leading-6 text-muted-foreground">
-                    {description}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <CardDescription>
+              Med en egen Gemini-nyckel kan du få:
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul role="list" className="flex flex-col gap-2.5">
+              {aiFeatures.map(({ label, icon: Icon }) => (
+                <li key={label} className="flex items-start gap-2.5">
+                  <Icon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-brand-purple"
+                  />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+          <CardFooter className="flex-wrap gap-x-4 gap-y-2">
             <a
-              href={GEMINI_KEY_URL}
+              href="https://aistudio.google.com/api-keys"
               target="_blank"
               rel="noopener noreferrer"
               className={buttonVariants({ variant: "outline" })}
             >
-              Skapa en gratis nyckel i Google AI Studio
-              <ExternalLinkIcon aria-hidden="true" />
-              <span className="sr-only"> (öppnas i en ny flik)</span>
+              Skapa en Gemini-nyckel
+              <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+              <span className="sr-only"> i Google AI Studio (ny flik)</span>
             </a>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <LockIcon aria-hidden="true" className="size-4 shrink-0" />
-              Nyckeln sparas krypterad och visas aldrig i sin helhet.
+              Nyckeln sparas krypterad.
             </p>
-          </div>
-        </CardContent>
-      </Card>
+          </CardFooter>
+        </Card>
 
-      <Image
-        src="/image/sverigekarta-jobbalg.webp"
-        alt="En älg letar jobb med förstoringsglas på en liggande Sverigekarta."
-        width={1152}
-        height={461}
-        sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
-        className="mx-auto h-auto w-full max-w-xl"
-      />
-
-      <div className="mt-4 flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <h3 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-            Här söker vi jobb
-          </h3>
-          <p className="max-w-3xl text-muted-foreground">
-            Vi söker bara på de namngivna sidorna – inte på alla företag som
-            använder Teamtailor eller hos alla kommuner och regioner.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {sourceGroups.map(({ title, description, icon: Icon }) => (
-            <Card key={title}>
-              <CardHeader>
-                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
-                  <Icon aria-hidden="true" className="size-5" />
-                </span>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription className="leading-6">
-                  {description}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
+        <Card>
+          <CardHeader className="flex-row items-center justify-between gap-4 sm:flex">
+            <div className="flex flex-col gap-1">
+              <CardTitle>
+                <h3>Här söker vi jobb</h3>
+              </CardTitle>
+              <CardDescription className="leading-6">
+                Vi hämtar annonser från Platsbanken, ITjobb.se, Sogeti,
+                Capgemini och utvalda företag, kommuner och regioner.
+              </CardDescription>
+            </div>
+            <Image
+              src="/image/sverigekarta-jobbalg.webp"
+              alt=""
+              width={1152}
+              height={461}
+              sizes="(min-width: 640px) 144px, 1px"
+              className="hidden h-auto w-36 shrink-0 sm:block"
+            />
+          </CardHeader>
+          <CardContent>
+            <Accordion>
+              <AccordionItem value="jobbkallor" className="rounded-xl border">
+                <AccordionTrigger className="min-h-11 items-center gap-3 px-3">
+                  Visa alla jobbkällor
+                </AccordionTrigger>
+                <AccordionContent className="px-3 pb-3">
+                  <dl className="flex flex-col gap-3">
+                    {sourceGroups.map(({ title, names }) => (
+                      <div key={title}>
+                        <dt className="font-semibold">{title}</dt>
+                        <dd className="leading-6 text-muted-foreground">
+                          {names.join(", ")}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </CardContent>
+          <CardFooter className="items-start gap-3">
+            <LinkIcon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-brand-purple"
+            />
+            <p className="leading-6 text-muted-foreground">
+              <strong className="font-semibold text-foreground">
+                Saknar du en jobbsida?
+              </strong>{" "}
+              Under <strong className="font-medium">Övriga jobbsidor</strong>{" "}
+              kan du spara länkar till egna sökningar på till exempel LinkedIn
+              eller Indeed. Sökningen öppnas på den ursprungliga jobbsidan.
+            </p>
+          </CardFooter>
+        </Card>
       </div>
     </section>
   );

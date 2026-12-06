@@ -1,15 +1,13 @@
 import {
   BriefcaseBusinessIcon,
-  SendIcon,
+  ListChecksIcon,
   SlidersHorizontalIcon,
-  SparklesIcon,
 } from "lucide-react";
 
 const steps = [
   { label: "Skapa sökprofil", icon: SlidersHorizontalIcon },
-  { label: "Samla jobb", icon: BriefcaseBusinessIcon },
-  { label: "Se matchningar", icon: SparklesIcon },
-  { label: "Sök jobbet", icon: SendIcon },
+  { label: "Hämta matchande jobb", icon: BriefcaseBusinessIcon },
+  { label: "Håll koll på dina jobb", icon: ListChecksIcon },
 ];
 
 export function HeroSteps() {
@@ -21,9 +19,9 @@ export function HeroSteps() {
       <div className="relative">
         <span
           aria-hidden="true"
-          className="absolute inset-x-[12.5%] top-5 h-px bg-brand-purple/30"
+          className="absolute inset-x-[16.6667%] top-5 h-px bg-brand-purple/30"
         />
-        <ol className="grid grid-cols-4 gap-1 text-center">
+        <ol role="list" className="grid grid-cols-3 gap-1 text-center">
           {steps.map(({ label, icon: Icon }) => (
             <li
               key={label}
