@@ -51,7 +51,7 @@ export function CvUploadForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
+      <Card className="max-w-2xl">
         <CardHeader>
           <FileTextIcon
             aria-hidden="true"
@@ -107,6 +107,7 @@ export function CvUploadForm() {
 
       {visibleState.status !== "idle" ? (
         <Alert
+          className="max-w-2xl"
           variant={visibleState.status === "error" ? "destructive" : "default"}
         >
           {visibleState.status === "error" ? (
@@ -125,9 +126,11 @@ export function CvUploadForm() {
             Granska och godkänn varje förslag för att skapa en sökprofil.
             Redigera gärna innan du sparar.
           </p>
-          {visibleState.suggestions.map((suggestion, index) => (
-            <CvSuggestionCard key={index} suggestion={suggestion} />
-          ))}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            {visibleState.suggestions.map((suggestion, index) => (
+              <CvSuggestionCard key={index} suggestion={suggestion} />
+            ))}
+          </div>
         </section>
       ) : null}
     </div>

@@ -139,8 +139,8 @@ async function ProfilesContent({
       </nav>
 
       {activeTab === "cv" ? (
-        <div className="flex max-w-2xl flex-col gap-4">
-          <p className="text-sm leading-6 text-muted-foreground">
+        <div className="flex flex-col gap-4">
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
             Ladda upp ditt CV för att få förslag på sökprofiler. CV:t analyseras
             med Gemini och sparas aldrig. Inga profiler skapas utan ditt
             godkännande.
