@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findFirstMatch: vi.fn(),
@@ -198,5 +198,42 @@ describe("Generera personligt brev med Gemini", () => {
     await expect(
       generateCoverLetterForUser("user-1", "job-1", "profile-1"),
     ).rejects.toThrow();
+  });
+});
+
+describe("Personligt brev när Gemini är överbelastat", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mocks.findFirstMatch.mockResolvedValue(validJob);
+    mocks.findUniqueProfile.mockResolvedValue(validProfile);
+    mocks.rateCount.mockResolvedValue(0);
+    mocks.rateCreate.mockResolvedValue({});
+    mocks.getClient.mockResolvedValue({
+      models: { generateContent: mocks.generateContent },
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("försöker igen efter 503 och räknar bara ett AI-anrop", async () => {
+    const overloaded = Object.assign(new Error("{}"), {
+      name: "ApiError",
+      status: 503,
+    });
+    mocks.generateContent
+      .mockRejectedValueOnce(overloaded)
+      .mockResolvedValueOnce({
+        text: JSON.stringify({ coverLetter: validLetter }),
+      });
+
+    const pending = generateCoverLetterForUser("user-1", "job-1", "profile-1");
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    await expect(pending).resolves.toEqual({ coverLetter: validLetter });
+    expect(mocks.generateContent).toHaveBeenCalledTimes(2);
+    expect(mocks.rateCreate).toHaveBeenCalledTimes(1);
   });
 });

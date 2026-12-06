@@ -13,7 +13,10 @@ import {
   type CvProfileSuggestion,
 } from "@/lib/validation/cv";
 import { AiRateLimitError, analyzeCvForUser } from "@/services/ai/analyze-cv";
-import { geminiErrorResponse } from "@/services/ai/gemini-errors";
+import {
+  geminiErrorResponse,
+  logGeminiError,
+} from "@/services/ai/gemini-errors";
 
 export type CvAnalysisState = {
   status: "idle" | "success" | "error";
@@ -83,6 +86,7 @@ export async function analyzeCvAction(
     if (error instanceof AiRateLimitError) {
       return errorState(error.message);
     }
+    logGeminiError("CV-analys", error);
     const geminiError = geminiErrorResponse(error);
     if (geminiError) {
       return errorState(geminiError.message);

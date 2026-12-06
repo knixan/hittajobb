@@ -8,7 +8,10 @@ import {
   CoverLetterProfileMissingError,
   generateCoverLetterForUser,
 } from "@/services/ai/generate-cover-letter";
-import { geminiErrorResponse } from "@/services/ai/gemini-errors";
+import {
+  geminiErrorResponse,
+  logGeminiError,
+} from "@/services/ai/gemini-errors";
 
 export async function POST(request: Request) {
   const user = await getCurrentUserForMutation();
@@ -49,6 +52,7 @@ export async function POST(request: Request) {
     if (error instanceof CoverLetterProfileMissingError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
+    logGeminiError("personligt brev", error);
     const geminiError = geminiErrorResponse(error);
     if (geminiError) {
       return NextResponse.json(

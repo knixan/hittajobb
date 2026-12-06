@@ -4,6 +4,7 @@ import { getGeminiClientForUser } from "@/data/gemini-credentials";
 import { getGeminiModel } from "@/lib/env";
 import { cvSuggestionSchema, type CvSuggestion } from "@/lib/validation/cv";
 
+import { withGeminiRetry } from "./gemini-errors";
 import { registerRateLimitedRequest } from "./rate-limit";
 
 export { AiRateLimitError } from "./rate-limit";
@@ -76,15 +77,17 @@ export async function analyzeCvForUser(
   await registerRateLimitedRequest(userId);
   const client = await getGeminiClientForUser(userId);
 
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
-    contents: buildCvPrompt(cvText),
-    config: {
-      responseMimeType: "application/json",
-      responseJsonSchema,
-      temperature: 0.2,
-    },
-  });
+  const response = await withGeminiRetry(() =>
+    client.models.generateContent({
+      model: getGeminiModel(),
+      contents: buildCvPrompt(cvText),
+      config: {
+        responseMimeType: "application/json",
+        responseJsonSchema,
+        temperature: 0.2,
+      },
+    }),
+  );
 
   if (!response.text) {
     throw new Error("Gemini returnerade inget analysresultat.");

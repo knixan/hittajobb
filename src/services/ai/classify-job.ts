@@ -8,6 +8,7 @@ import {
   type JobClassification,
 } from "@/lib/validation/ai";
 
+import { withGeminiRetry } from "./gemini-errors";
 import { registerRateLimitedRequest } from "./rate-limit";
 
 export { AiRateLimitError } from "./rate-limit";
@@ -89,15 +90,17 @@ export async function classifyJobForUser(
 
   await registerRateLimitedRequest(userId, jobId);
   const client = await getGeminiClientForUser(userId);
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
-    contents: buildPrompt(match),
-    config: {
-      responseMimeType: "application/json",
-      responseJsonSchema,
-      temperature: 0.1,
-    },
-  });
+  const response = await withGeminiRetry(() =>
+    client.models.generateContent({
+      model: getGeminiModel(),
+      contents: buildPrompt(match),
+      config: {
+        responseMimeType: "application/json",
+        responseJsonSchema,
+        temperature: 0.1,
+      },
+    }),
+  );
 
   if (!response.text) {
     throw new Error("Gemini returnerade inget klassificeringsresultat.");

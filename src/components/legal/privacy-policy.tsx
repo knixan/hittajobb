@@ -131,6 +131,17 @@ export function PrivacyPolicy() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Gåvor">
+        <p>
+          Du kan ge en frivillig gåva via PayPal. Betalningen sker helt hos
+          PayPal, och då gäller PayPals integritetspolicy. Vi ser aldrig dina
+          kort- eller kontouppgifter. Från PayPal får vi ditt namn och din
+          e-postadress hos PayPal, beloppet och ett meddelande om du skriver
+          ett. Uppgifterna finns bara kvar hos PayPal och kopplas inte till ditt
+          konto hos Jobbsamlaren.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Cookies">
         <p>
           Vi använder bara en nödvändig cookie som håller dig inloggad. Vi

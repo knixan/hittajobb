@@ -8,6 +8,7 @@ import {
   type CoverLetterResponse,
 } from "@/lib/validation/cover-letter";
 
+import { withGeminiRetry } from "./gemini-errors";
 import { registerRateLimitedRequest } from "./rate-limit";
 
 export { AiRateLimitError } from "./rate-limit";
@@ -70,16 +71,18 @@ export async function generateCoverLetterForUser(
 
   await registerRateLimitedRequest(userId, jobId);
   const client = await getGeminiClientForUser(userId);
-  const response = await client.models.generateContent({
-    model: getGeminiModel(),
-    contents: buildPrompt(match.job, userProfile),
-    config: {
-      responseMimeType: "application/json",
-      responseJsonSchema,
-      temperature: 0.7,
-      maxOutputTokens: 4096,
-    },
-  });
+  const response = await withGeminiRetry(() =>
+    client.models.generateContent({
+      model: getGeminiModel(),
+      contents: buildPrompt(match.job, userProfile),
+      config: {
+        responseMimeType: "application/json",
+        responseJsonSchema,
+        temperature: 0.7,
+        maxOutputTokens: 4096,
+      },
+    }),
+  );
 
   if (!response.text) {
     throw new Error("Gemini returnerade inget personligt brev.");

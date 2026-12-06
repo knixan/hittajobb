@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { HeartHandshakeIcon } from "lucide-react";
+import { HeartHandshakeIcon, HeartIcon } from "lucide-react";
 
-import { CONTACT_EMAIL } from "@/lib/site";
+import { buttonVariants } from "@/components/ui/button";
+import { CONTACT_EMAIL, DONATION_URL } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 export async function SiteFooter() {
   // Året läses när sidan renderas och cachas med den (cacheComponents).
@@ -32,6 +34,20 @@ export async function SiteFooter() {
             </a>{" "}
             · Östergötland, Sverige
           </p>
+          {/* En vanlig länk: inget skript eller cookies från PayPal på våra sidor. */}
+          <a
+            href={DONATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "mt-1 self-start",
+            )}
+          >
+            <HeartIcon aria-hidden="true" className="text-brand-purple" />
+            Stöd Jobbsamlaren via PayPal
+            <span className="sr-only"> (öppnas i en ny flik)</span>
+          </a>
         </div>
 
         <nav aria-label="Om tjänsten" className="flex flex-col gap-3">

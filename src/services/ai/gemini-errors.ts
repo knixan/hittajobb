@@ -65,7 +65,63 @@ export function geminiErrorResponse(
     };
   }
 
+  if (status === 503) {
+    return {
+      status: 503,
+      message: "Gemini är överbelastat just nu. Försök igen om en stund.",
+    };
+  }
+
+  if (status === 500) {
+    return {
+      status: 502,
+      message: "Gemini hade ett tillfälligt fel. Försök igen om en stund.",
+    };
+  }
+
   return null;
+}
+
+/** Hur länge appen väntar innan den försöker igen efter ett tillfälligt fel. */
+export const GEMINI_RETRY_DELAY_MS = 2_000;
+
+/** Googles svar när modellen är överbelastad (503) eller har ett internt fel (500). */
+const RETRYABLE_STATUSES = new Set([500, 503]);
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Kör ett Gemini-anrop och försöker en gång till efter en kort paus om Google
+ * svarar 503 eller 500. Andra fel, även timeout och slut på kvot, kastas
+ * direkt: ett nytt försök hjälper inte där och skulle bara förlänga väntan.
+ */
+export async function withGeminiRetry<T>(
+  call: () => Promise<T>,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    const status = error instanceof Error ? apiErrorStatus(error) : null;
+    if (status === null || !RETRYABLE_STATUSES.has(status)) throw error;
+    await wait(GEMINI_RETRY_DELAY_MS);
+    return call();
+  }
+}
+
+/**
+ * Skriver ett AI-fel till serverloggen: funktion, feltyp och HTTP-status.
+ * Felmeddelandet loggas aldrig, eftersom det kan innehålla delar av AI-svaret
+ * (text från CV eller personligt brev).
+ */
+export function logGeminiError(feature: string, error: unknown) {
+  const name = error instanceof Error ? error.name : typeof error;
+  const status = error instanceof Error ? apiErrorStatus(error) : null;
+  console.error(
+    `AI (${feature}) misslyckades: ${name}${status === null ? "" : ` ${status}`}.`,
+  );
 }
 
 /** HTTP-status från SDK:ns ApiError, som har name "ApiError" och status. */

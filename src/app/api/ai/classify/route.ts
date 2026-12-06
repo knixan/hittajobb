@@ -7,7 +7,10 @@ import {
   classifyJobForUser,
   JobMatchNotFoundError,
 } from "@/services/ai/classify-job";
-import { geminiErrorResponse } from "@/services/ai/gemini-errors";
+import {
+  geminiErrorResponse,
+  logGeminiError,
+} from "@/services/ai/gemini-errors";
 
 export async function POST(request: Request) {
   const user = await getCurrentUserForMutation();
@@ -45,6 +48,7 @@ export async function POST(request: Request) {
     if (error instanceof JobMatchNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }
+    logGeminiError("klassificering", error);
     const geminiError = geminiErrorResponse(error);
     if (geminiError) {
       return NextResponse.json(
