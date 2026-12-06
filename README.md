@@ -94,13 +94,18 @@ Vid rotation:
 Varje sökprofil väljer vilka källor den ska söka i. Appen hämtar annonser från
 följande sidor och företag:
 
-| Källa                   | Vad som hämtas                                                     | Hur                      |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------ |
-| **Platsbanken**         | Arbetsförmedlingens annonser från hela Sverige                     | Öppet API (JobTech)      |
-| **ITjobb.se**           | IT-jobb, sökta efter profilens kategori och plats                  | Scraper                  |
-| **Teamtailor**          | Karriärsidorna hos Job Solution Sweden, Nexer Tech Talent och Ants | Scraper (HTML + JSON-LD) |
-| **Sogeti / Capgemini**  | Lediga jobb hos Sogeti och Capgemini                               | Careergrains jobb-API    |
-| **Kommunala jobbsidor** | Lediga jobb hos tolv kommuner (se nedan)                           | Scraper                  |
+| Källa                   | Vad som hämtas                                                   | Hur                      |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------ |
+| **Platsbanken**         | Arbetsförmedlingens annonser från hela Sverige                   | Öppet API (JobTech)      |
+| **ITjobb.se**           | IT-jobb, sökta efter profilens kategori och plats                | Scraper                  |
+| **Teamtailor**          | Karriärsidorna hos nio konsult- och rekryteringsbolag (se nedan) | Scraper (HTML + JSON-LD) |
+| **Sogeti / Capgemini**  | Lediga jobb hos Sogeti och Capgemini                             | Careergrains jobb-API    |
+| **Kommunala jobbsidor** | Lediga jobb hos tolv kommuner (se nedan)                         | Scraper                  |
+
+Teamtailor-bolagen som ingår: Job Solution, Nexer Tech Talent, Nexer Recruit,
+Ants, Amendo, Thalamus IT, Zendr, Planima och Avaron. Appen söker bara hos de
+här bolagen, inte på alla Teamtailor-sidor. En profil som väljer Teamtailor får
+alla nio – enskilda bolag går inte att välja.
 
 Kommunerna som ingår:
 
