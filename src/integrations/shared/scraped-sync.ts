@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import { evaluateHit, searchLocations } from "@/integrations/shared/evaluation";
 import { prisma } from "@/lib/prisma";
 
@@ -46,6 +47,8 @@ type SyncScrapedSourceOptions = {
 
 /** Olästa jobb som inte setts på så här länge räknas som borttagna hos källan. */
 export const STALE_AFTER_DAYS = 7;
+
+const DATABASE_CONCURRENCY = 5;
 
 export async function syncScrapedSourceForProfile({
   userId,
@@ -93,59 +96,62 @@ export async function syncScrapedSourceForProfile({
     keywords: profile.keywords,
     locations: searchLocations(profile.locations),
   });
-  const currentJobIds: string[] = [];
-
-  for (const hit of hits) {
-    const data = mapHit(hit, source.id);
-    const evaluation = evaluateHit(profile, hit, reason);
-    const job = await prisma.job.upsert({
-      where: {
-        sourceId_externalId: { sourceId: source.id, externalId: hit.id },
-      },
-      create: data,
-      update: { ...data, firstSeenAt: undefined, lastSeenAt: new Date() },
-      select: { id: true },
-    });
-    currentJobIds.push(job.id);
-
-    if (!evaluation.excluded) {
-      // Återställ jobb som profilens filter exkluderat tidigare, men aldrig
-      // jobb som användaren själv har dolt.
-      await prisma.jobMatch.updateMany({
+  // Några träffar åt gången: hundratals annonser i följd tar för lång tid.
+  const currentJobIds = await mapWithConcurrency(
+    hits,
+    DATABASE_CONCURRENCY,
+    async (hit) => {
+      const data = mapHit(hit, source.id);
+      const evaluation = evaluateHit(profile, hit, reason);
+      const job = await prisma.job.upsert({
         where: {
-          searchProfileId: profile.id,
-          jobId: job.id,
-          progress: "DISMISSED",
-          hiddenAt: null,
+          sourceId_externalId: { sourceId: source.id, externalId: hit.id },
         },
-        data: { progress: "UNREAD" },
+        create: data,
+        update: { ...data, firstSeenAt: undefined, lastSeenAt: new Date() },
+        select: { id: true },
       });
-    }
 
-    await prisma.jobMatch.upsert({
-      where: {
-        searchProfileId_jobId: {
+      if (!evaluation.excluded) {
+        // Återställ jobb som profilens filter exkluderat tidigare, men aldrig
+        // jobb som användaren själv har dolt.
+        await prisma.jobMatch.updateMany({
+          where: {
+            searchProfileId: profile.id,
+            jobId: job.id,
+            progress: "DISMISSED",
+            hiddenAt: null,
+          },
+          data: { progress: "UNREAD" },
+        });
+      }
+
+      await prisma.jobMatch.upsert({
+        where: {
+          searchProfileId_jobId: {
+            searchProfileId: profile.id,
+            jobId: job.id,
+          },
+        },
+        create: {
           searchProfileId: profile.id,
           jobId: job.id,
+          reasons: evaluation.reasons,
+          keywordScore: evaluation.keywordScore,
+          progress: evaluation.excluded ? "DISMISSED" : "UNREAD",
+          relevanceScore: evaluation.excluded ? 0 : null,
         },
-      },
-      create: {
-        searchProfileId: profile.id,
-        jobId: job.id,
-        reasons: evaluation.reasons,
-        keywordScore: evaluation.keywordScore,
-        progress: evaluation.excluded ? "DISMISSED" : "UNREAD",
-        relevanceScore: evaluation.excluded ? 0 : null,
-      },
-      update: {
-        reasons: evaluation.reasons,
-        keywordScore: evaluation.keywordScore,
-        ...(evaluation.excluded
-          ? { progress: "DISMISSED" as const, relevanceScore: 0 }
-          : {}),
-      },
-    });
-  }
+        update: {
+          reasons: evaluation.reasons,
+          keywordScore: evaluation.keywordScore,
+          ...(evaluation.excluded
+            ? { progress: "DISMISSED" as const, relevanceScore: 0 }
+            : {}),
+        },
+      });
+      return job.id;
+    },
+  );
 
   if (removeStaleUnreadMatches) {
     await prisma.jobMatch.deleteMany({

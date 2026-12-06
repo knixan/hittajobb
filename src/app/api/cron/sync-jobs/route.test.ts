@@ -116,4 +116,100 @@ describe("scheduled job sync", () => {
       data: { lastSyncedAt: expect.any(Date) },
     });
   });
+
+  it("hämtar de profiler som väntat längst först, i en begränsad omgång", async () => {
+    await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+
+    expect(mocks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { active: true },
+        orderBy: [
+          { lastSyncedAt: { sort: "asc", nulls: "first" } },
+          { createdAt: "asc" },
+        ],
+        take: 50,
+      }),
+    );
+  });
+
+  it("rapporterar en profil som inte kunde synkas utan att stoppa de andra", async () => {
+    mocks.findMany.mockResolvedValue([
+      { id: "profile-1", userId: "user-1", name: "Trasig" },
+      { id: "profile-2", userId: "user-2", name: "Frontend" },
+    ]);
+    mocks.findFirst
+      .mockRejectedValueOnce(new Error("databasfel"))
+      .mockResolvedValueOnce({
+        sources: [{ jobSource: { slug: "platsbanken" } }],
+      });
+    mocks.syncPlatsbanken.mockResolvedValue({ fetched: 1, saved: 1 });
+
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+    const body = await response.json();
+
+    expect(body.results).toEqual([
+      {
+        profileId: "profile-1",
+        profileName: "Trasig",
+        source: null,
+        saved: 0,
+        error: "Profilen kunde inte synkas.",
+      },
+      {
+        profileId: "profile-2",
+        profileName: "Frontend",
+        source: "platsbanken",
+        saved: 1,
+        error: null,
+      },
+    ]);
+    // Det interna felet läcker inte ut.
+    expect(JSON.stringify(body)).not.toContain("databasfel");
+  });
+
+  it("påbörjar inga nya profiler när tidsbudgeten är slut", async () => {
+    mocks.findMany.mockResolvedValue([
+      { id: "profile-1", userId: "user-1", name: "Långsam" },
+      { id: "profile-2", userId: "user-2", name: "Väntar" },
+    ]);
+    mocks.findFirst.mockResolvedValue({
+      sources: [{ jobSource: { slug: "platsbanken" } }],
+    });
+    const now = vi.spyOn(Date, "now").mockReturnValue(0);
+    mocks.syncPlatsbanken.mockImplementation(async () => {
+      now.mockReturnValue(250_000);
+      return { fetched: 1, saved: 1 };
+    });
+
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      synced: 1,
+      skipped: 1,
+    });
+    expect(mocks.syncPlatsbanken).toHaveBeenCalledTimes(1);
+  });
+
+  it("vägrar en för kort hemlighet", async () => {
+    process.env.CRON_SECRET = "kort";
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer kort" },
+      }),
+    );
+
+    expect(response.status).toBe(500);
+  });
 });

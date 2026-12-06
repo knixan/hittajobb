@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getGeminiClientForUser } from "@/data/gemini-credentials";
+import { getGeminiModel } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import {
   coverLetterResponseSchema,
@@ -70,7 +71,7 @@ export async function generateCoverLetterForUser(
   await registerRateLimitedRequest(userId, jobId);
   const client = await getGeminiClientForUser(userId);
   const response = await client.models.generateContent({
-    model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+    model: getGeminiModel(),
     contents: buildPrompt(match.job, userProfile),
     config: {
       responseMimeType: "application/json",

@@ -1,18 +1,8 @@
 import "server-only";
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { z } from "zod";
 
-const encryptionEnvSchema = z.object({
-  GEMINI_ENCRYPTION_KEY: z.string().min(1),
-  GEMINI_ENCRYPTION_KEY_VERSION: z.coerce.number().int().positive().default(1),
-  GEMINI_PREVIOUS_ENCRYPTION_KEY: z.string().min(1).optional(),
-  GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION: z.coerce
-    .number()
-    .int()
-    .positive()
-    .optional(),
-});
+import { getEncryptionEnv } from "@/lib/env";
 
 export type EncryptedSecret = {
   ciphertext: string;
@@ -32,9 +22,9 @@ function parseKey(value: string, name: string) {
 }
 
 function getEncryptionConfig() {
-  const env = encryptionEnvSchema.safeParse(process.env);
+  const env = getEncryptionEnv();
 
-  if (!env.success) {
+  if (!env) {
     throw new Error(
       "Gemini-kryptering saknar serverkonfiguration. Lägg till GEMINI_ENCRYPTION_KEY.",
     );
@@ -42,18 +32,18 @@ function getEncryptionConfig() {
 
   return {
     current: {
-      key: parseKey(env.data.GEMINI_ENCRYPTION_KEY, "GEMINI_ENCRYPTION_KEY"),
-      version: env.data.GEMINI_ENCRYPTION_KEY_VERSION,
+      key: parseKey(env.GEMINI_ENCRYPTION_KEY, "GEMINI_ENCRYPTION_KEY"),
+      version: env.GEMINI_ENCRYPTION_KEY_VERSION,
     },
     previous:
-      env.data.GEMINI_PREVIOUS_ENCRYPTION_KEY &&
-      env.data.GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION
+      env.GEMINI_PREVIOUS_ENCRYPTION_KEY &&
+      env.GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION
         ? {
             key: parseKey(
-              env.data.GEMINI_PREVIOUS_ENCRYPTION_KEY,
+              env.GEMINI_PREVIOUS_ENCRYPTION_KEY,
               "GEMINI_PREVIOUS_ENCRYPTION_KEY",
             ),
-            version: env.data.GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION,
+            version: env.GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION,
           }
         : null,
   };

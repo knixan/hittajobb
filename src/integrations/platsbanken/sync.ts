@@ -4,6 +4,7 @@ import {
   searchPlatsbanken,
   type PlatsbankenHit,
 } from "@/integrations/platsbanken/client";
+import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import {
   syncScrapedSourceForProfile,
   type ScrapedJobHit,
@@ -35,6 +36,7 @@ export function syncPlatsbankenForProfile(
 }
 
 const MAX_SEARCH_TERMS = 10;
+const PLATSBANKEN_CONCURRENCY = 4;
 
 /**
  * Söker på roller, inte på nyckelord. Varje fråga till JobTech breddar
@@ -68,20 +70,25 @@ async function fetchPlatsbankenHits(profile: {
   keywords: string[];
   locations: string[];
 }): Promise<ScrapedJobHit[]> {
-  const hitsById = new Map<string, PlatsbankenHit>();
   const locations =
     profile.locations.length > 0 ? profile.locations : [undefined];
+  const queries = locations.flatMap((location) =>
+    getSearchQueries(profile).map((term) => ({ location, term })),
+  );
 
-  for (const location of locations) {
-    for (const term of getSearchQueries(profile)) {
-      const result = await searchPlatsbanken({
-        keywords: term ? [term] : [],
-        location,
-      });
-      for (const hit of result.hits) hitsById.set(hit.id, hit);
-    }
+  // Platser × sökord kan bli 30 anrop. Några åt gången håller "Hämta jobb"
+  // inom tidsgränsen utan att belasta JobTech för hårt.
+  const results = await mapWithConcurrency(
+    queries,
+    PLATSBANKEN_CONCURRENCY,
+    ({ location, term }) =>
+      searchPlatsbanken({ keywords: term ? [term] : [], location }),
+  );
+
+  const hitsById = new Map<string, PlatsbankenHit>();
+  for (const result of results) {
+    for (const hit of result.hits) hitsById.set(hit.id, hit);
   }
-
   return [...hitsById.values()].map(mapPlatsbankenHit);
 }
 

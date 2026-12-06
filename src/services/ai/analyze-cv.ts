@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getGeminiClientForUser } from "@/data/gemini-credentials";
+import { getGeminiModel } from "@/lib/env";
 import { cvSuggestionSchema, type CvSuggestion } from "@/lib/validation/cv";
 
 import { registerRateLimitedRequest } from "./rate-limit";
@@ -76,7 +77,7 @@ export async function analyzeCvForUser(
   const client = await getGeminiClientForUser(userId);
 
   const response = await client.models.generateContent({
-    model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+    model: getGeminiModel(),
     contents: buildCvPrompt(cvText),
     config: {
       responseMimeType: "application/json",

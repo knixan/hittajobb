@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getGeminiClientForUser } from "@/data/gemini-credentials";
+import { getGeminiModel } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import {
   jobClassificationSchema,
@@ -89,7 +90,7 @@ export async function classifyJobForUser(
   await registerRateLimitedRequest(userId, jobId);
   const client = await getGeminiClientForUser(userId);
   const response = await client.models.generateContent({
-    model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+    model: getGeminiModel(),
     contents: buildPrompt(match),
     config: {
       responseMimeType: "application/json",
