@@ -104,7 +104,8 @@ export async function saveSearchProfileAction(
 
     revalidatePath("/profiles");
     revalidatePath("/dashboard");
-    return { status: "success", message: "Sökprofilen har uppdaterats." };
+    // Redigering sker på en egen sida – tillbaka till listan när det är sparat.
+    redirect("/profiles");
   }
 
   const profile = await prisma.searchProfile.create({
