@@ -19,6 +19,12 @@ export type ScrapedJobHit = {
   raw?: Record<string, unknown>;
 };
 
+/**
+ * Träffarna från en källa. `complete: false` betyder att en del av källan inte
+ * svarade (t.ex. en av flera kommunsidor), så jobb som saknas är inte borta.
+ */
+export type FetchedHits = { hits: ScrapedJobHit[]; complete: boolean };
+
 type ScrapedSource = {
   slug: string;
   name: string;
@@ -35,11 +41,11 @@ type SyncScrapedSourceOptions = {
     roles: string[];
     keywords: string[];
     locations: string[];
-  }) => Promise<ScrapedJobHit[]>;
+  }) => Promise<ScrapedJobHit[] | FetchedHits>;
   /**
    * Ta bort olästa matchningar som inte kom med i den här synken. Bara för
    * källor som alltid returnerar hela listan (annars försvinner jobb som bara
-   * hamnade utanför en sida).
+   * hamnade utanför en sida). Hoppas över när källan svarade ofullständigt.
    */
   removeStaleUnreadMatches?: boolean;
 };
@@ -89,11 +95,14 @@ export async function syncScrapedSourceForProfile({
     },
   });
 
-  const hits = await fetchHits({
+  const fetched = await fetchHits({
     roles: profile.roles,
     keywords: profile.keywords,
     locations: searchLocations(profile.locations),
   });
+  const { hits, complete } = Array.isArray(fetched)
+    ? { hits: fetched, complete: true }
+    : fetched;
   // Några träffar åt gången: hundratals annonser i följd tar för lång tid.
   const currentJobIds = await mapWithConcurrency(
     hits,
@@ -152,7 +161,7 @@ export async function syncScrapedSourceForProfile({
     },
   );
 
-  if (removeStaleUnreadMatches) {
+  if (removeStaleUnreadMatches && complete) {
     await prisma.jobMatch.deleteMany({
       where: {
         searchProfileId: profile.id,

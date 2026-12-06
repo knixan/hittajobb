@@ -101,6 +101,29 @@ describe("delad synk för jobbträffar", () => {
     });
   });
 
+  it("tar inte bort olästa jobb när källan bara svarade delvis", async () => {
+    await syncScrapedSourceForProfile({
+      userId: "user-1",
+      profileId: "profile-1",
+      source: {
+        slug: "kommun",
+        name: "Kommunala jobbsidor",
+        baseUrl: "https://example.com",
+        kind: "SCRAPER",
+      },
+      fetchHits: vi.fn().mockResolvedValue({ hits: [], complete: false }),
+      removeStaleUnreadMatches: true,
+    });
+
+    // Bara rensningen av utgångna annonser körs, inte den av saknade jobb.
+    expect(mocks.matchDeleteMany).toHaveBeenCalledTimes(1);
+    expect(mocks.matchDeleteMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        job: expect.objectContaining({ OR: expect.any(Array) }),
+      }),
+    });
+  });
+
   it("ändrar aldrig användarens status eller dolda jobb", async () => {
     mocks.jobUpsert.mockResolvedValue({ id: "job-1" });
 

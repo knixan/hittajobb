@@ -27,6 +27,11 @@ export function syncTeamtailorForProfile(userId: string, profileId: string) {
           }),
         ),
       );
+      // Annars visas en nedlagd källa som en lyckad hämtning utan jobb.
+      if (results.every((result) => result.status === "rejected")) {
+        throw new Error("Inget av Teamtailor-bolagen kunde hämtas.");
+      }
+
       const hits = new Map<string, ScrapedJobHit>();
       for (const result of results) {
         if (result.status === "fulfilled") {

@@ -5,9 +5,11 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { dashboardMatchesWhere, startOfDay } from "@/lib/dashboard-matches";
 import { clearableMatchesWhere } from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
+import { dashboardFiltersSchema } from "@/lib/validation/dashboard-filters";
 
 const progressSchema = z.object({
   jobId: z.string().cuid(),
@@ -93,18 +95,32 @@ const clearMatchesSchema = z.object({
   searchProfileId: z.string().cuid(),
 });
 
+/** Rensar de nya jobben som syns med dashboardens filter, inga andra. */
 export async function clearNewMatchesAction(formData: FormData) {
   const parsed = clearMatchesSchema.safeParse({
     searchProfileId: formData.get("searchProfileId"),
   });
   if (!parsed.success) return;
+  const value = (name: string) => formData.get(name) ?? undefined;
+  const filters = dashboardFiltersSchema
+    .pick({ q: true, location: true, source: true, workplace: true })
+    .parse({
+      q: value("q"),
+      location: value("location"),
+      source: value("source"),
+      workplace: value("workplace"),
+    });
 
   const user = await requireCurrentUserForMutation();
   await prisma.jobMatch.updateMany({
     where: {
+      ...dashboardMatchesWhere({
+        userId: user.id,
+        searchProfileId: parsed.data.searchProfileId,
+        filters,
+        startOfToday: startOfDay(),
+      }),
       ...clearableMatchesWhere,
-      searchProfileId: parsed.data.searchProfileId,
-      searchProfile: { userId: user.id },
     },
     data: { hiddenAt: new Date() },
   });

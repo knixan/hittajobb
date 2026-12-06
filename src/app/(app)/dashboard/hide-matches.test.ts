@@ -56,15 +56,61 @@ describe("ta bort och rensa jobb", () => {
 
     expect(mocks.deleteMany).not.toHaveBeenCalled();
     expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: {
+      where: expect.objectContaining({
         hiddenAt: null,
         filterExcluded: false,
         progress: { in: ["UNREAD", "READ"] },
         searchProfileId,
         searchProfile: { userId: "user-1" },
-      },
+        // Utan filter: inga villkor på jobbet utöver att det inte gått ut.
+        job: {},
+      }),
       data: { hiddenAt: expect.any(Date) },
     });
+  });
+
+  it("ignorerar ogiltiga filter, precis som dashboarden", async () => {
+    await clearNewMatchesAction(
+      formData({ searchProfileId, source: "<script>", workplace: "MARS" }),
+    );
+
+    const { where } = mocks.updateMany.mock.calls[0]![0] as {
+      where: { job: unknown; AND: unknown[] };
+    };
+    expect(where.job).toEqual({});
+    expect(where.AND).toHaveLength(1);
+  });
+
+  it("rensar bara jobben som syns med dashboardens filter", async () => {
+    await clearNewMatchesAction(
+      formData({
+        searchProfileId,
+        q: "React",
+        location: "Malmö",
+        source: "platsbanken",
+        workplace: "REMOTE",
+      }),
+    );
+
+    const { where } = mocks.updateMany.mock.calls[0]![0] as {
+      where: Record<string, unknown>;
+    };
+    expect(where).toMatchObject({
+      hiddenAt: null,
+      filterExcluded: false,
+      progress: { in: ["UNREAD", "READ"] },
+      searchProfileId,
+      searchProfile: { userId: "user-1" },
+      job: {
+        OR: [
+          { title: { contains: "React", mode: "insensitive" } },
+          { company: { contains: "React", mode: "insensitive" } },
+        ],
+        location: { contains: "Malmö", mode: "insensitive" },
+        source: { slug: "platsbanken" },
+      },
+    });
+    expect(JSON.stringify(where)).toContain('"workplaceType":"REMOTE"');
   });
 
   it("gör inget med ogiltiga id:n", async () => {

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { BriefcaseBusinessIcon, SparklesIcon } from "lucide-react";
 
-import type { Prisma } from "@/generated/prisma/client";
 import { PageHeading } from "@/components/app/page-heading";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { JobCard } from "@/components/jobs/job-card";
@@ -21,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { aiRequirements } from "@/lib/ai-requirements";
+import { dashboardMatchesWhere, startOfDay } from "@/lib/dashboard-matches";
 import {
   clearableMatchesWhere,
   parseStatusTab,
@@ -109,62 +109,17 @@ async function DashboardResults({
     profiles.find((profile) => profile.id === query.profile) ?? profiles[0];
   if (!selectedProfile) return null;
 
-  const workplace = query.workplace;
   const tab = parseStatusTab(query.status);
   await io();
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+  const startOfToday = startOfDay();
 
   // Filtren utom status. Antalet per flik räknas med samma filter.
-  const baseWhere: Prisma.JobMatchWhereInput = {
+  const baseWhere = dashboardMatchesWhere({
+    userId: user.id,
     searchProfileId: selectedProfile.id,
-    searchProfile: { userId: user.id },
-    hiddenAt: null,
-    job: {
-      ...(query.q
-        ? {
-            OR: [
-              { title: { contains: query.q, mode: "insensitive" as const } },
-              { company: { contains: query.q, mode: "insensitive" as const } },
-            ],
-          }
-        : {}),
-      ...(query.location
-        ? {
-            location: {
-              contains: query.location,
-              mode: "insensitive" as const,
-            },
-          }
-        : {}),
-      ...(query.source ? { source: { slug: query.source } } : {}),
-    },
-    AND: [
-      // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
-      {
-        OR: [
-          { job: { expiresAt: null } },
-          { job: { expiresAt: { gte: startOfToday } } },
-          { progress: { in: ["INTERESTED", "APPLIED"] } },
-        ],
-      },
-      // Källans arbetsform gäller. AI:ns bedömning används bara när källan
-      // inte anger någon.
-      ...(workplace
-        ? [
-            {
-              OR: [
-                { job: { workplaceType: workplace } },
-                {
-                  workplaceType: workplace,
-                  job: { workplaceType: "UNKNOWN" as const },
-                },
-              ],
-            },
-          ]
-        : []),
-    ],
-  };
+    filters: query,
+    startOfToday,
+  });
 
   const [
     matches,
@@ -307,6 +262,12 @@ async function DashboardResults({
           <ClearMatchesButton
             searchProfileId={selectedProfile.id}
             clearableCount={clearableCount}
+            filters={{
+              q: query.q,
+              location: query.location,
+              source: query.source,
+              workplace: query.workplace,
+            }}
           />
         ) : null}
       </div>

@@ -19,12 +19,19 @@ import { Spinner } from "@/components/ui/spinner";
 type ClearMatchesButtonProps = {
   searchProfileId: string;
   clearableCount: number;
+  /** Dashboardens filter. Bara jobben som syns med dem rensas. */
+  filters: Record<
+    "q" | "location" | "source" | "workplace",
+    string | undefined
+  >;
 };
 
 export function ClearMatchesButton({
   searchProfileId,
   clearableCount,
+  filters,
 }: ClearMatchesButtonProps) {
+  const filtered = Object.values(filters).some(Boolean);
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
@@ -52,8 +59,10 @@ export function ClearMatchesButton({
         <DialogHeader>
           <DialogTitle>Rensa jobblistan?</DialogTitle>
           <DialogDescription>
-            {clearableCount} nya jobb tas bort från listan och visas inte igen.
-            Intressanta, sökta och inte aktuella jobb ligger kvar.
+            {clearableCount} nya jobb
+            {filtered ? " som matchar filtret" : ""} tas bort från listan och
+            visas inte igen. Intressanta, sökta och inte aktuella jobb ligger
+            kvar.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -63,6 +72,11 @@ export function ClearMatchesButton({
               name="searchProfileId"
               value={searchProfileId}
             />
+            {Object.entries(filters).map(([name, value]) =>
+              value ? (
+                <input key={name} type="hidden" name={name} value={value} />
+              ) : null,
+            )}
             <Button
               type="button"
               variant="destructive"

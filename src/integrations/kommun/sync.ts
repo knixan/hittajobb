@@ -18,13 +18,12 @@ export function syncMunicipalitiesForProfile(
     userId,
     profileId,
     source: SOURCE,
-    fetchHits: async (profile) =>
-      (
-        await searchMunicipalJobs({
-          keywords: [...profile.roles, ...profile.keywords],
-          locations: profile.locations,
-        })
-      ).hits,
+    // Svarade inte alla kommunsidor (complete: false) tas inga olästa jobb bort.
+    fetchHits: (profile) =>
+      searchMunicipalJobs({
+        keywords: [...profile.roles, ...profile.keywords],
+        locations: profile.locations,
+      }),
     removeStaleUnreadMatches: true,
   });
 }

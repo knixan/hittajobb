@@ -36,11 +36,18 @@ const ignoredTitles =
 export async function searchMunicipalJobs({
   keywords,
   locations,
-}: SearchMunicipalJobsOptions): Promise<{ hits: MunicipalHit[] }> {
+}: SearchMunicipalJobsOptions): Promise<{
+  hits: MunicipalHit[];
+  /** Falskt om någon kommunsida eller listningssida inte gick att hämta. */
+  complete: boolean;
+}> {
   const sites = selectSites(locations);
   const settled = await Promise.allSettled(sites.map(fetchMunicipalSite));
   const hits = settled.flatMap((result) =>
-    result.status === "fulfilled" ? result.value : [],
+    result.status === "fulfilled" ? result.value.hits : [],
+  );
+  const complete = settled.every(
+    (result) => result.status === "fulfilled" && result.value.complete,
   );
 
   if (
@@ -50,7 +57,10 @@ export async function searchMunicipalJobs({
     throw new Error("Ingen kommunal jobbsida kunde hämtas.");
   }
 
-  return { hits: uniqueByUrl(filterMunicipalHitsByKeywords(hits, keywords)) };
+  return {
+    hits: uniqueByUrl(filterMunicipalHitsByKeywords(hits, keywords)),
+    complete,
+  };
 }
 
 export function parseMunicipalListings(
@@ -108,13 +118,16 @@ async function fetchMunicipalSite(site: MunicipalSite) {
     })),
   );
 
-  return uniqueByUrl(
-    pages.flatMap((page) =>
-      page.status === "fulfilled"
-        ? parseMunicipalListings(page.value.html, site, page.value.url)
-        : [],
+  return {
+    hits: uniqueByUrl(
+      pages.flatMap((page) =>
+        page.status === "fulfilled"
+          ? parseMunicipalListings(page.value.html, site, page.value.url)
+          : [],
+      ),
     ),
-  );
+    complete: pages.every((page) => page.status === "fulfilled"),
+  };
 }
 
 async function fetchHtml(url: string, sourceName: string) {

@@ -132,5 +132,33 @@ describe("municipal job client", () => {
       expect(hosts).toContain("extra.orebro.se");
       expect(hosts).not.toContain("malmo.se");
     });
+
+    it("säger att listan är ofullständig när en kommunsida inte svarar", async () => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        new URL(String(input)).hostname === "malmo.se"
+          ? new Response("", { status: 503 })
+          : new Response("<main></main>"),
+      );
+
+      const result = await searchMunicipalJobs({
+        keywords: ["Undersköterska"],
+        locations: ["Skåne"],
+      });
+
+      expect(result.complete).toBe(false);
+    });
+
+    it("säger att listan är komplett när alla kommunsidor svarar", async () => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(
+        async () => new Response("<main></main>"),
+      );
+
+      const result = await searchMunicipalJobs({
+        keywords: ["Undersköterska"],
+        locations: ["Skåne"],
+      });
+
+      expect(result.complete).toBe(true);
+    });
   });
 });
