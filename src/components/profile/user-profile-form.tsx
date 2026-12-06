@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 type UserProfileFormProps = {
   about: string;
   experience: string;
+  projects: string;
   education: string;
   strengths: string;
   lookingFor: string;
@@ -45,6 +46,7 @@ const toneOptions = [
 export function UserProfileForm({
   about,
   experience,
+  projects,
   education,
   strengths,
   lookingFor,
@@ -100,6 +102,21 @@ export function UserProfileForm({
             </Field>
 
             <Field>
+              <FieldLabel htmlFor="projects">Projekt</FieldLabel>
+              <Textarea
+                id="projects"
+                name="projects"
+                defaultValue={projects}
+                placeholder="Egna projekt, kunduppdrag eller skolprojekt: vad du byggde, med vad och vilken roll du hade…"
+                aria-describedby="projects-description"
+                disabled={pending}
+              />
+              <FieldDescription id="projects-description">
+                Frivilligt.
+              </FieldDescription>
+            </Field>
+
+            <Field>
               <FieldLabel htmlFor="education">Utbildning</FieldLabel>
               <Textarea
                 id="education"
@@ -134,10 +151,14 @@ export function UserProfileForm({
                 id="lookingFor"
                 name="lookingFor"
                 defaultValue={lookingFor}
-                placeholder="Vilken typ av roll söker du? Vad är viktigt för dig i nästa jobb?"
-                required
+                placeholder="Vad är viktigt för dig i nästa jobb? T.ex. team, utvecklingsmöjligheter eller typ av produkt…"
+                aria-describedby="lookingFor-description"
                 disabled={pending}
               />
+              <FieldDescription id="lookingFor-description">
+                Frivilligt. Annonsen styr vilken roll brevet handlar om, så här
+                räcker det med vad du värdesätter.
+              </FieldDescription>
             </Field>
 
             <Field>

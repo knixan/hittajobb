@@ -40,6 +40,7 @@ const validJob = {
 const validProfile = {
   about: "Fullstackutvecklare med frontendfokus som bor i Mjölby.",
   experience: "Fem års erfarenhet som frontendutvecklare.",
+  projects: "Kneg-arloggen, ett loggningssystem i Next.js och Prisma.",
   education: "YH-utbildning till frontendutvecklare 2024–2026.",
   strengths: "React, TypeScript och tillgänglighet.",
   lookingFor: "En produktnära roll med modernt teknikval.",
@@ -125,6 +126,29 @@ describe("Generera personligt brev med Gemini", () => {
 
     const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
     expect(prompt).toContain("- Presentation: Ej angiven");
+  });
+
+  it("tar med projekten i prompten", async () => {
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain(
+      "- Egna projekt: Kneg-arloggen, ett loggningssystem i Next.js och Prisma.",
+    );
+  });
+
+  it("skriver Ej angivna och Ej angivet när projekt och Vad söker du är tomma", async () => {
+    mocks.findUniqueProfile.mockResolvedValueOnce({
+      ...validProfile,
+      projects: "",
+      lookingFor: "",
+    });
+
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain("- Egna projekt: Ej angivna");
+    expect(prompt).toContain("- Söker: Ej angivet");
   });
 
   it("skriver Ej angiven när utbildningen är tom", async () => {

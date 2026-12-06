@@ -6,6 +6,7 @@ describe("Validering av användarprofil", () => {
   const valid = {
     about: "Fullstackutvecklare med frontendfokus som bor i Mjölby.",
     experience: "Fem års erfarenhet som frontendutvecklare.",
+    projects: "Kneg-arloggen, ett loggningssystem i Next.js och Prisma.",
     education: "YH-utbildning till frontendutvecklare 2024–2026.",
     strengths: "React, TypeScript och tillgänglighet.",
     lookingFor: "En produktnära roll med modernt teknikval.",
@@ -36,9 +37,23 @@ describe("Validering av användarprofil", () => {
     ).toBe(false);
   });
 
-  it("avvisar för kort sökertext", () => {
+  it("godkänner tomt Vad söker du eftersom fältet är frivilligt", () => {
     expect(
-      userProfileSchema.safeParse({ ...valid, lookingFor: "Jobb" }).success,
+      userProfileSchema.safeParse({ ...valid, lookingFor: "   " }).data
+        ?.lookingFor,
+    ).toBe("");
+  });
+
+  it("godkänner tomma projekt eftersom fältet är frivilligt", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, projects: "" }).data?.projects,
+    ).toBe("");
+  });
+
+  it("avvisar projekttext som är för lång", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, projects: "a".repeat(3001) })
+        .success,
     ).toBe(false);
   });
 

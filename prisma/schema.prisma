@@ -216,9 +216,12 @@ model UserProfile {
   /// Frivillig. Kort presentation av användaren, används i personliga brev.
   about          String   @default("") @db.Text
   experience     String   @db.Text
+  /// Frivillig. Egna projekt och kunduppdrag, används i personliga brev.
+  projects       String   @default("") @db.Text
   /// Frivillig. Används i personliga brev.
   education      String   @default("") @db.Text
   strengths      String   @db.Text
+  /// Frivillig. Vad användaren värdesätter i nästa jobb.
   lookingFor     String   @db.Text
   tonePreference String   @default("professionell")
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)

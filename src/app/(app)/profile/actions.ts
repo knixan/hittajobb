@@ -20,9 +20,10 @@ export async function saveUserProfileAction(
   const parsed = userProfileSchema.safeParse({
     about: formData.get("about") ?? "",
     experience: formData.get("experience"),
+    projects: formData.get("projects") ?? "",
     education: formData.get("education") ?? "",
     strengths: formData.get("strengths"),
-    lookingFor: formData.get("lookingFor"),
+    lookingFor: formData.get("lookingFor") ?? "",
     tonePreference: formData.get("tonePreference"),
   });
 
