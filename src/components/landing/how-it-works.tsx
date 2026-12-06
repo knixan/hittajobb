@@ -2,12 +2,19 @@ import Image from "next/image";
 import {
   BriefcaseBusinessIcon,
   CheckCircle2Icon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  GaugeIcon,
+  ListChecksIcon,
+  LockIcon,
+  PenLineIcon,
   SearchCheckIcon,
   SendIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
 } from "lucide-react";
 
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,28 +33,50 @@ const steps = [
   {
     title: "Skapa sökprofiler",
     description:
-      "Välj roller, nyckelord, platser och arbetsformer – eller låt ditt CV ge dig förslag.",
+      "Välj roller, nyckelord, platser och arbetsformer. Har du ett CV kan du ladda upp det och få förslag.",
     icon: SlidersHorizontalIcon,
   },
   {
-    title: "Samla jobb",
+    title: "Vi hämtar jobben åt dig",
     description:
-      "Jobbsamlaren hämtar annonser från de utvalda jobbsidorna nedan.",
+      "Jobbsamlaren letar efter annonser som passar dina sökprofiler på jobbsidorna längre ner.",
     icon: BriefcaseBusinessIcon,
   },
   {
     title: "Se dina matchningar",
     description:
-      "Jobben matchas mot profilen. Med en egen Gemini-nyckel får du relevanspoäng och tydliga skäl.",
-    icon: SparklesIcon,
+      "Träffarna från alla jobbsidor samlas på ett ställe, i en lista per sökprofil.",
+    icon: ListChecksIcon,
   },
   {
     title: "Sök och håll koll",
     description:
-      "Markera jobb som Intressant eller Sökt och behåll överblicken genom hela jobbsökningen.",
+      "Markera jobb som Intressant, Sökt eller Inte aktuellt och se hur det går.",
     icon: SendIcon,
   },
 ];
+
+// Funktionerna som kräver en egen Gemini-nyckel.
+const aiFeatures = [
+  {
+    title: "Relevanspoäng",
+    description:
+      "AI:n bedömer varje annons mot din sökprofil och förklarar varför.",
+    icon: GaugeIcon,
+  },
+  {
+    title: "Sökprofiler från ditt CV",
+    description: "Ladda upp CV:t och få förslag på roller och nyckelord.",
+    icon: FileTextIcon,
+  },
+  {
+    title: "Personliga brev",
+    description: "Få ett brev anpassat till annonsen, i det tonläge du väljer.",
+    icon: PenLineIcon,
+  },
+];
+
+const GEMINI_KEY_URL = "https://aistudio.google.com/api-keys";
 
 const sourceGroups = [
   {
@@ -105,18 +134,13 @@ export function HowItWorks() {
       </div>
 
       <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {steps.map(({ title, description, icon: Icon }, index) => (
+        {steps.map(({ title, description, icon: Icon }) => (
           <li key={title} className="flex">
             <Card className="w-full">
               <CardHeader>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <span className="text-sm font-semibold text-muted-foreground">
-                    {index + 1} / {steps.length}
-                  </span>
-                </div>
+                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
                 <CardTitle>{title}</CardTitle>
               </CardHeader>
               <CardContent>
@@ -126,6 +150,57 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-brand-purple">
+              <SparklesIcon aria-hidden="true" className="size-5" />
+            </span>
+            <CardTitle className="text-lg">
+              Få mer med AI, gratis med din egen Gemini-nyckel
+            </CardTitle>
+          </div>
+          <CardDescription className="leading-6">
+            Allt ovan fungerar utan nyckel. Med en nyckel från Google AI Studio
+            får du dessutom:
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <ul className="grid gap-4 md:grid-cols-3">
+            {aiFeatures.map(({ title, description, icon: Icon }) => (
+              <li key={title} className="flex gap-3">
+                <Icon
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 text-brand-purple"
+                />
+                <div>
+                  <p className="font-semibold">{title}</p>
+                  <p className="leading-6 text-muted-foreground">
+                    {description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <a
+              href={GEMINI_KEY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Skapa en gratis nyckel i Google AI Studio
+              <ExternalLinkIcon aria-hidden="true" />
+              <span className="sr-only"> (öppnas i en ny flik)</span>
+            </a>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <LockIcon aria-hidden="true" className="size-4 shrink-0" />
+              Nyckeln sparas krypterad och visas aldrig i sin helhet.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       <Image
         src="/image/sverigekarta-jobbalg.webp"
@@ -150,7 +225,7 @@ export function HowItWorks() {
           {sourceGroups.map(({ title, description, icon: Icon }) => (
             <Card key={title}>
               <CardHeader>
-                <span className="flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
+                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent text-brand-purple">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
                 <CardTitle>{title}</CardTitle>
