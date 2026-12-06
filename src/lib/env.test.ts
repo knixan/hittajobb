@@ -38,6 +38,11 @@ describe("miljövariabler", () => {
     expect(getGeminiModel()).toBe(DEFAULT_GEMINI_MODEL);
   });
 
+  it("har gemini-3.5-flash som standardmodell", () => {
+    delete process.env.GEMINI_MODEL;
+    expect(getGeminiModel()).toBe("gemini-3.5-flash");
+  });
+
   it("läser GEMINI_MODEL", () => {
     process.env.GEMINI_MODEL = "gemini-annan";
     expect(getGeminiModel()).toBe("gemini-annan");

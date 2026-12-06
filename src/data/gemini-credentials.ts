@@ -4,6 +4,11 @@ import { GoogleGenAI } from "@google/genai";
 
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret } from "@/lib/security/encryption";
+import {
+  GEMINI_KEY_CHECK_TIMEOUT_MS,
+  GEMINI_TIMEOUT_MS,
+  GeminiKeyMissingError,
+} from "@/services/ai/gemini-errors";
 
 export type GeminiCredentialStatus = {
   configured: boolean;
@@ -12,7 +17,10 @@ export type GeminiCredentialStatus = {
 };
 
 export async function validateGeminiApiKey(apiKey: string) {
-  const client = new GoogleGenAI({ apiKey });
+  const client = new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: GEMINI_KEY_CHECK_TIMEOUT_MS },
+  });
   const models = await client.models.list({
     config: { pageSize: 1 },
   });
@@ -72,7 +80,7 @@ export async function getGeminiClientForUser(userId: string) {
   });
 
   if (!credential) {
-    throw new Error("Användaren saknar en Gemini API-nyckel.");
+    throw new GeminiKeyMissingError();
   }
 
   const apiKey = decryptSecret(
@@ -85,5 +93,9 @@ export async function getGeminiClientForUser(userId: string) {
     userId,
   );
 
-  return new GoogleGenAI({ apiKey });
+  // Utan tidsgräns väntar SDK:n i upp till tio minuter när modellen inte svarar.
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+  });
 }

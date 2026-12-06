@@ -243,10 +243,6 @@
     font-weight: 750;
     line-height: 1.18;
     letter-spacing: -0.045em;
-    text-decoration: underline;
-    text-decoration-color: var(--chart-3);
-    text-decoration-thickness: 0.16em;
-    text-underline-offset: -0.035em;
   }
 
   .page-heading-aside {

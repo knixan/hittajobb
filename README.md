@@ -17,8 +17,8 @@ matcha och rangordna dem mot användarens sökprofiler.
 4. **Skapa sökprofiler.** Under _Sökprofiler_ kan du ha flera profiler, till
    exempel en för backend och en för support. Varje profil har roller,
    nyckelord, platser, arbetsformer och de jobbkällor den ska söka i.
-5. **Hämta jobb.** Tryck på _Hämta jobb_ på en profil. Aktiva profiler hämtar
-   också nya jobb automatiskt var 6:e timme.
+5. **Hämta jobb.** Tryck på _Hämta jobb_ på en profil. Jobben hämtas bara när
+   du trycker på knappen (eller när du skapar profilen).
 6. **Gå igenom listan under _Jobb_.**
    - _AI-ranka_ ger jobbet en relevanspoäng och skäl utifrån din profil.
    - Markera jobben som _Läst_, _Intressant_ eller _Sökt_ allt eftersom.
@@ -80,7 +80,7 @@ Vid rotation:
 ## Funktioner
 
 - **Sökprofiler** – skapa profiler med roller, nyckelord, platser och arbetsformer
-- **Jobbmatchning** – annonser hämtas automatiskt och matchas mot profiler
+- **Jobbmatchning** – annonser hämtas med knappen _Hämta jobb_ och matchas mot profiler
 - **AI-klassificering** – Gemini rankar matchningar med relevanspoäng, skäl,
   arbetsform, senioritet och teknikstack
 - **CV-analys** – ladda upp CV (PDF/TXT) och få AI-förslag på sökprofiler
@@ -115,9 +115,45 @@ läggs till i `src/integrations/teamtailor/client.ts` och nya kommuner i
 
 ## Schemalagda sökningar
 
-Aktiva sökprofiler synkas automatiskt var 6:e timme via `/api/cron/sync-jobs`.
-Skyddat med `CRON_SECRET` (Bearer-token). Vercel Cron konfigurerat i
-`vercel.json`.
+Automatisk hämtning är avstängd: jobben hämtas bara med knappen _Hämta jobb_.
+Routen `/api/cron/sync-jobs` finns kvar och hämtar jobb för upp till 50 aktiva
+sökprofiler per anrop. Den är skyddad med `CRON_SECRET` (Bearer-token).
+
+Slå på hämtning en gång per dygn genom att skapa `vercel.json` och sätta
+`CRON_SECRET` på Vercel. Gratisplanen (Hobby) tillåter högst en körning per
+dygn; ett tätare schema stoppar driftsättningen.
+
+```json
+{ "crons": [{ "path": "/api/cron/sync-jobs", "schedule": "0 5 * * *" }] }
+```
+
+## Driftsättning på Vercel
+
+**Miljövariabler** (Project Settings → Environment Variables):
+
+| Variabel                       | Krävs      | Kommentar                                                        |
+| ------------------------------ | ---------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`                 | ja         | Neons adress med `-pooler`, används av appen                     |
+| `DIRECT_URL`                   | rekommend. | Samma adress utan `-pooler`, används bara för migreringar        |
+| `BETTER_AUTH_SECRET`           | ja         | Minst 32 slumpmässiga tecken                                     |
+| `BETTER_AUTH_URL`              | ja         | Den riktiga adressen, t.ex. `https://jobbsamlaren.se`            |
+| `GEMINI_ENCRYPTION_KEY`        | ja         | Base64-kodad 32-byte-nyckel. Utan den går nycklar inte att spara |
+| `GEMINI_MODEL`                 | nej        | Standard `gemini-3.5-flash`                                      |
+| `RESEND_API_KEY`, `EMAIL_FROM` | nej        | Slår på Glömt lösenord och mejlbekräftad radering                |
+| `CRON_SECRET`                  | nej        | Bara om automatisk hämtning slås på. Läses vid bygget            |
+
+**Migreringar.** Vercel kör `npm run vercel-build`, som kör
+`prisma migrate deploy` före `next build`, men bara när
+`VERCEL_ENV=production`. Ett misslyckat migreringssteg stoppar bygget.
+Förhandsversioner (preview) migrerar aldrig. Ge dem en egen Neon-gren som
+`DATABASE_URL`, annars läser och skriver de i produktionsdatabasen.
+
+**Säkerhetsheaders** sätts för alla sidor i `next.config.ts`
+(`src/lib/security/headers.ts`).
+
+**Prova efter första driftsättningen:** registrering, skapa sökprofil och hämta
+jobb, AI-ranka, personligt brev, CV-analys, ladda ner mina data och radera
+konto. Med Resend: verifiera domänen i `EMAIL_FROM` och prova Glömt lösenord.
 
 ## CV-analys
 

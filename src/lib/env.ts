@@ -37,7 +37,8 @@ export const serverEnv = {
   },
 };
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+// gemini-3.8-flash och 3.7-flash svarade inte alls vid felsökningen 4 dec 2026.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
 
 const geminiModelSchema = optional(
   z.string().trim().min(1).default(DEFAULT_GEMINI_MODEL),

@@ -9,6 +9,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Prisma CLI (migreringar) använder DIRECT_URL när den finns: en direkt
+    // anslutning utan Neons pooler. Appen själv använder alltid DATABASE_URL.
+    url: process.env.DIRECT_URL ? env("DIRECT_URL") : env("DATABASE_URL"),
   },
 });

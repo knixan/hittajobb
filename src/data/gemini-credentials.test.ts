@@ -40,6 +40,7 @@ import {
   saveGeminiCredential,
   validateGeminiApiKey,
 } from "@/data/gemini-credentials";
+import { GeminiKeyMissingError } from "@/services/ai/gemini-errors";
 
 describe("Gemini credentials", () => {
   beforeEach(() => {
@@ -61,6 +62,7 @@ describe("Gemini credentials", () => {
     await expect(validateGeminiApiKey("secret-key")).resolves.toBeUndefined();
     expect(mocks.constructorOptions).toHaveBeenCalledWith({
       apiKey: "secret-key",
+      httpOptions: { timeout: 15_000 },
     });
     expect(mocks.list).toHaveBeenCalledWith({ config: { pageSize: 1 } });
   });
@@ -121,6 +123,16 @@ describe("Gemini credentials", () => {
     );
     expect(mocks.constructorOptions).toHaveBeenLastCalledWith({
       apiKey: "decrypted-key",
+      httpOptions: { timeout: 120_000 },
     });
+  });
+
+  it("kastar GeminiKeyMissingError när användaren saknar nyckel", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    await expect(getGeminiClientForUser("user-1")).rejects.toBeInstanceOf(
+      GeminiKeyMissingError,
+    );
+    expect(mocks.decrypt).not.toHaveBeenCalled();
   });
 });

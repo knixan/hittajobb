@@ -8,6 +8,7 @@ import {
   CoverLetterProfileMissingError,
   generateCoverLetterForUser,
 } from "@/services/ai/generate-cover-letter";
+import { geminiErrorResponse } from "@/services/ai/gemini-errors";
 
 export async function POST(request: Request) {
   const user = await getCurrentUserForMutation();
@@ -48,10 +49,11 @@ export async function POST(request: Request) {
     if (error instanceof CoverLetterProfileMissingError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
-    if (error instanceof Error && error.message.includes("Gemini API-nyckel")) {
+    const geminiError = geminiErrorResponse(error);
+    if (geminiError) {
       return NextResponse.json(
-        { error: "Lägg till en giltig Gemini API-nyckel i Inställningar." },
-        { status: 409 },
+        { error: geminiError.message },
+        { status: geminiError.status },
       );
     }
 

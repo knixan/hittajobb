@@ -21,6 +21,7 @@ vi.mock("@/services/ai/analyze-cv", () => ({
 }));
 
 import { analyzeCvAction } from "@/app/(app)/cv/actions";
+import { GeminiKeyMissingError } from "@/services/ai/gemini-errors";
 
 const idle = { status: "idle" as const, message: "", suggestions: [] };
 
@@ -68,5 +69,39 @@ describe("CV-analys", () => {
       "user-1",
       expect.stringContaining("React"),
     );
+  });
+
+  it("ber om en nyckel när användaren saknar Gemini-nyckel", async () => {
+    mocks.getUser.mockResolvedValue({ id: "user-1" });
+    mocks.analyzeCv.mockRejectedValue(new GeminiKeyMissingError());
+
+    const result = await analyzeCvAction(idle, pdfForm());
+
+    expect(result).toMatchObject({
+      status: "error",
+      message: "Lägg till en Gemini API-nyckel i Inställningar.",
+    });
+  });
+
+  it("säger att Gemini inte svarade när tidsgränsen gått ut", async () => {
+    mocks.getUser.mockResolvedValue({ id: "user-1" });
+    const timeout = new Error("This operation was aborted");
+    timeout.name = "AbortError";
+    mocks.analyzeCv.mockRejectedValue(timeout);
+
+    const result = await analyzeCvAction(idle, pdfForm());
+
+    expect(result.message).toBe(
+      "Gemini svarade inte inom två minuter. Försök igen om en stund.",
+    );
+  });
+
+  it("visar ett allmänt fel och aldrig Googles feltext för okända fel", async () => {
+    mocks.getUser.mockResolvedValue({ id: "user-1" });
+    mocks.analyzeCv.mockRejectedValue(new Error("intern detalj från Gemini"));
+
+    const result = await analyzeCvAction(idle, pdfForm());
+
+    expect(result.message).toBe("CV-analysen misslyckades. Försök igen.");
   });
 });

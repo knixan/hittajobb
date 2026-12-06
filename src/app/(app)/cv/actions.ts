@@ -13,6 +13,7 @@ import {
   type CvProfileSuggestion,
 } from "@/lib/validation/cv";
 import { AiRateLimitError, analyzeCvForUser } from "@/services/ai/analyze-cv";
+import { geminiErrorResponse } from "@/services/ai/gemini-errors";
 
 export type CvAnalysisState = {
   status: "idle" | "success" | "error";
@@ -82,10 +83,9 @@ export async function analyzeCvAction(
     if (error instanceof AiRateLimitError) {
       return errorState(error.message);
     }
-    if (error instanceof Error && error.message.includes("Gemini API-nyckel")) {
-      return errorState(
-        "Lägg till en giltig Gemini API-nyckel under Inställningar först.",
-      );
+    const geminiError = geminiErrorResponse(error);
+    if (geminiError) {
+      return errorState(geminiError.message);
     }
     return errorState("CV-analysen misslyckades. Försök igen.");
   }
