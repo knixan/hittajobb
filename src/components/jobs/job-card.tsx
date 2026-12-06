@@ -1,8 +1,6 @@
 import { BriefcaseBusinessIcon } from "lucide-react";
 
-import { ClassifyButton } from "@/components/jobs/classify-button";
-import { CoverLetterButton } from "@/components/jobs/cover-letter-button";
-import { DeleteMatchButton } from "@/components/jobs/delete-match-button";
+import { JobCardMenu } from "@/components/jobs/job-card-menu";
 import { JobStatusSelect } from "@/components/jobs/job-status-select";
 import { OpenJobLink } from "@/components/jobs/open-job-link";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +29,7 @@ export type JobCardMatch = {
     company: string;
     location: string | null;
     url: string;
+    description: string | null;
     workplaceType: string;
     publishedAt: Date | null;
     firstSeenAt: Date;
@@ -97,6 +96,17 @@ export function JobCard({ match, startOfToday }: JobCardProps) {
             ))}
           </ul>
         ) : null}
+        {job.description ? (
+          <details className="group text-sm">
+            <summary className="w-fit cursor-pointer font-medium text-primary underline-offset-4 select-none hover:underline">
+              <span className="group-open:hidden">Visa beskrivning</span>
+              <span className="hidden group-open:inline">Dölj beskrivning</span>
+            </summary>
+            <p className="mt-2 max-h-80 overflow-y-auto rounded-xl bg-muted/50 p-3 leading-6 whitespace-pre-line text-muted-foreground">
+              {job.description}
+            </p>
+          </details>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           {job.publishedAt
             ? `Publicerad ${formatDate(job.publishedAt)}`
@@ -115,15 +125,7 @@ export function JobCard({ match, startOfToday }: JobCardProps) {
           progress={match.progress}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <DeleteMatchButton
-            jobId={match.jobId}
-            searchProfileId={match.searchProfileId}
-          />
-          <ClassifyButton
-            jobId={match.jobId}
-            searchProfileId={match.searchProfileId}
-          />
-          <CoverLetterButton
+          <JobCardMenu
             jobId={match.jobId}
             searchProfileId={match.searchProfileId}
             jobTitle={job.title}

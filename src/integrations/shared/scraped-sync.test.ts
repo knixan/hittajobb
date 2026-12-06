@@ -51,7 +51,6 @@ describe("delad synk för jobbträffar", () => {
         kind: "SCRAPER",
       },
       fetchHits: vi.fn().mockResolvedValue([]),
-      reason: "Kommunal träff.",
       removeStaleUnreadMatches: true,
     });
 
@@ -88,7 +87,6 @@ describe("delad synk för jobbträffar", () => {
           publishedAt: null,
         },
       ]),
-      reason: "Kommunal träff.",
       removeStaleUnreadMatches: true,
     });
 
@@ -126,7 +124,6 @@ describe("delad synk för jobbträffar", () => {
           publishedAt: null,
         },
       ]),
-      reason: "Kommunal träff.",
     });
 
     const upsert = mocks.matchUpsert.mock.calls[0]?.[0];
@@ -177,7 +174,6 @@ describe("delad synk för jobbträffar", () => {
           publishedAt: null,
         },
       ]),
-      reason: "Kommunal träff.",
     });
 
     const upsert = mocks.matchUpsert.mock.calls[0]?.[0];

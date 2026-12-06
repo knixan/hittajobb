@@ -31,7 +31,6 @@ export function syncPlatsbankenForProfile(
     profileId,
     source: PLATSBANKEN_SOURCE,
     fetchHits: fetchPlatsbankenHits,
-    reason: "Hämtad från Platsbanken via profilens roller och plats.",
   });
 }
 

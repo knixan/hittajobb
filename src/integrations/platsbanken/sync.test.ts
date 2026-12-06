@@ -134,24 +134,35 @@ describe("Platsbanken sync", () => {
       excludedTerms: [],
       maxExperienceYears: null,
     };
-    const few = evaluateHit(
-      profile,
-      { title: "Frontendutvecklare", description: "Vi använder React." },
-      "Hämtad.",
-    );
-    const many = evaluateHit(
-      profile,
-      {
-        title: "Frontendutvecklare",
-        description: "React, TypeScript och Git varje dag.",
-      },
-      "Hämtad.",
-    );
+    const few = evaluateHit(profile, {
+      title: "Frontendutvecklare",
+      description: "Vi använder React.",
+    });
+    const many = evaluateHit(profile, {
+      title: "Frontendutvecklare",
+      description: "React, TypeScript och Git varje dag.",
+    });
 
     expect(many.keywordScore).toBeGreaterThan(few.keywordScore);
     expect(many.reasons).toContain(
       "Matchande nyckelord: React, TypeScript, Git.",
     );
+  });
+
+  it("sparar inga skäl när inget matchade", () => {
+    const evaluation = evaluateHit(
+      {
+        roles: ["Frontendutvecklare"],
+        keywords: ["React"],
+        workplaceTypes: [],
+        excludedTerms: [],
+        maxExperienceYears: null,
+      },
+      { title: "Lagerarbetare", description: "Truckkort krävs." },
+    );
+
+    expect(evaluation.reasons).toEqual([]);
+    expect(evaluation.keywordScore).toBe(0);
   });
 
   it("räknar en svensk roll mot en engelsk titel", () => {
@@ -164,7 +175,6 @@ describe("Platsbanken sync", () => {
         maxExperienceYears: null,
       },
       { title: "Senior Frontend Developer", description: "Bygg webbappar." },
-      "Hämtad.",
     );
 
     expect(evaluation.keywordScore).toBe(2);
@@ -186,7 +196,6 @@ describe("Platsbanken sync", () => {
         ...hit,
         workplace_model: { label: "Distansarbete" },
       }),
-      "Hämtad.",
     );
 
     expect(evaluation.excluded).toBe(true);
@@ -216,7 +225,6 @@ describe("Platsbanken sync", () => {
         ...hit,
         description: { text: "Rollen har personalansvar." },
       }),
-      "Hämtad.",
     );
     const tooSenior = evaluateHit(
       profile,
@@ -224,7 +232,6 @@ describe("Platsbanken sync", () => {
         ...hit,
         description: { text: "Kräver 7 års erfarenhet av React." },
       }),
-      "Hämtad.",
     );
 
     expect(excludedTerm.excluded).toBe(true);

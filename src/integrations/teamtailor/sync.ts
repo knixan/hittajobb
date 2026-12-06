@@ -48,7 +48,5 @@ export function syncTeamtailorForProfile(userId: string, profileId: string) {
       }
       return [...hits.values()];
     },
-    reason:
-      "Matchade profilens roller, nyckelord och plats hos ett konsultbolag.",
   });
 }

@@ -36,7 +36,6 @@ type SyncScrapedSourceOptions = {
     keywords: string[];
     locations: string[];
   }) => Promise<ScrapedJobHit[]>;
-  reason: string;
   /**
    * Ta bort olästa matchningar som inte kom med i den här synken. Bara för
    * källor som alltid returnerar hela listan (annars försvinner jobb som bara
@@ -55,7 +54,6 @@ export async function syncScrapedSourceForProfile({
   profileId,
   source: sourceConfig,
   fetchHits,
-  reason,
   removeStaleUnreadMatches = false,
 }: SyncScrapedSourceOptions) {
   const profile = await prisma.searchProfile.findFirst({
@@ -102,7 +100,7 @@ export async function syncScrapedSourceForProfile({
     DATABASE_CONCURRENCY,
     async (hit) => {
       const data = mapHit(hit, source.id);
-      const evaluation = evaluateHit(profile, hit, reason);
+      const evaluation = evaluateHit(profile, hit);
       const job = await prisma.job.upsert({
         where: {
           sourceId_externalId: { sourceId: source.id, externalId: hit.id },

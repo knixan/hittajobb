@@ -45,7 +45,5 @@ export function syncCareergrainForProfile(userId: string, profileId: string) {
 
       return [...hits.values()];
     },
-    reason:
-      "Matchade profilens roller, nyckelord och plats hos Sogeti eller Capgemini.",
   });
 }

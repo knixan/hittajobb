@@ -39,11 +39,11 @@ export function findMatchedTerms(
   return { roles, keywords, score: roles.length * 2 + keywords.length };
 }
 
-/** Skäl som visas på jobbkortet: vilka roller och nyckelord som matchade. */
-export function matchReasons(
-  matched: { roles: string[]; keywords: string[] },
-  fallback: string,
-) {
+/**
+ * Skäl som visas på jobbkortet: vilka roller och nyckelord som matchade.
+ * Matchade inget sparas inga skäl; "Hämtad från källan" säger inget.
+ */
+export function matchReasons(matched: { roles: string[]; keywords: string[] }) {
   const reasons: string[] = [];
   if (matched.roles.length > 0) {
     reasons.push(`Matchande roller: ${matched.roles.join(", ")}.`);
@@ -51,7 +51,7 @@ export function matchReasons(
   if (matched.keywords.length > 0) {
     reasons.push(`Matchande nyckelord: ${matched.keywords.join(", ")}.`);
   }
-  return reasons.length > 0 ? reasons : [fallback];
+  return reasons;
 }
 
 const WORKPLACE_LABELS: Record<string, string> = {
@@ -78,11 +78,7 @@ type EvaluationHit = {
  * Utvärderar om en träff ska exkluderas baserat på profilens villkor och
  * räknar ut en poäng för hur många roller och nyckelord som matchar.
  */
-export function evaluateHit(
-  profile: EvaluationProfile,
-  hit: EvaluationHit,
-  reason: string,
-) {
+export function evaluateHit(profile: EvaluationProfile, hit: EvaluationHit) {
   const text = `${hit.title}\n${hit.description ?? ""}`;
   const lowerText = text.toLocaleLowerCase("sv-SE");
   const matched = findMatchedTerms(profile, text, hit.title);
@@ -127,7 +123,7 @@ export function evaluateHit(
 
   return {
     excluded: false,
-    reasons: matchReasons(matched, reason),
+    reasons: matchReasons(matched),
     keywordScore: matched.score,
   };
 }

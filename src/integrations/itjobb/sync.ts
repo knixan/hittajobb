@@ -65,6 +65,5 @@ export function syncItjobbForProfile(
         (hit): ScrapedJobHit => ({ ...hit, raw: hit }),
       );
     },
-    reason: "Hämtad från ITjobb.se via profilens kategori och plats.",
   });
 }
