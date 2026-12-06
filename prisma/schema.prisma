@@ -141,6 +141,7 @@ model User {
   geminiCredential GeminiCredential?
   aiRequests       AiRequest[]
   userProfile      UserProfile?
+  jobSiteLinks     JobSiteLink[]
 
   @@unique([email])
   @@map("user")
@@ -223,6 +224,19 @@ model UserProfile {
   updatedAt      DateTime @updatedAt
 
   @@map("user_profile")
+}
+
+/// Användarens egna länkar på fliken Övriga jobbsidor (t.ex. en sparad Indeed-sökning).
+model JobSiteLink {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  url       String   @db.Text
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("job_site_link")
 }
 
 model Verification {
