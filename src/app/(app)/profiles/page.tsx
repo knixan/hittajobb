@@ -4,16 +4,14 @@ import Link from "next/link";
 import { SearchIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
-import { ProfileActions } from "@/components/profiles/profile-actions";
+import { SearchProfileCard } from "@/components/profiles/search-profile-card";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -70,13 +68,26 @@ async function ProfilesContent({
       keywords: true,
       locations: true,
       workplaceTypes: true,
-      excludedTerms: true,
-      maxExperienceYears: true,
       sources: { select: { jobSource: { select: { slug: true } } } },
       active: true,
       lastSyncedAt: true,
     },
   });
+  // Antal jobb per profil och status, för korten och bekräftelsen vid borttagning.
+  const matchCounts = await prisma.jobMatch.groupBy({
+    by: ["searchProfileId", "progress"],
+    where: { searchProfile: { userId: user.id }, hiddenAt: null },
+    _count: { _all: true },
+  });
+  const countsFor = (profileId: string) => {
+    const rows = matchCounts.filter((row) => row.searchProfileId === profileId);
+    return {
+      jobCount: rows.reduce((total, row) => total + row._count._all, 0),
+      savedCount: rows
+        .filter((row) => ["INTERESTED", "APPLIED"].includes(row.progress))
+        .reduce((total, row) => total + row._count._all, 0),
+    };
+  };
 
   return (
     <>
@@ -145,39 +156,21 @@ async function ProfilesContent({
           aria-label="Dina sökprofiler"
         >
           {profiles.map((profile) => (
-            <Card key={profile.id}>
-              <CardHeader>
-                <CardTitle>{profile.name}</CardTitle>
-                <CardDescription>
-                  {profile.roles.join(" · ")} — {profile.locations.join(" · ")}
-                </CardDescription>
-                <CardAction>
-                  <Badge variant={profile.active ? "secondary" : "outline"}>
-                    {profile.active ? "Aktiv" : "Pausad"}
-                  </Badge>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <SearchProfileForm
-                  profile={{
-                    ...profile,
-                    sourceSlugs: profile.sources.map(
-                      ({ jobSource }) => jobSource.slug,
-                    ),
-                  }}
-                />
-              </CardContent>
-              <CardFooter>
-                <ProfileActions
-                  profileId={profile.id}
-                  lastSyncedAt={
-                    profile.lastSyncedAt
-                      ? formatDateTime(profile.lastSyncedAt)
-                      : null
-                  }
-                />
-              </CardFooter>
-            </Card>
+            <SearchProfileCard
+              key={profile.id}
+              profile={{
+                ...profile,
+                sourceSlugs: profile.sources.map(
+                  ({ jobSource }) => jobSource.slug,
+                ),
+              }}
+              lastSyncedAt={
+                profile.lastSyncedAt
+                  ? formatDateTime(profile.lastSyncedAt)
+                  : null
+              }
+              {...countsFor(profile.id)}
+            />
           ))}
         </section>
       )}

@@ -4,6 +4,7 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import {
   syncProfileSources,
@@ -141,6 +142,29 @@ export async function deleteSearchProfileAction(formData: FormData) {
   const user = await requireCurrentUserForMutation();
   await prisma.searchProfile.deleteMany({
     where: { id: parsedId.data, userId: user.id },
+  });
+
+  revalidatePath("/profiles");
+  revalidatePath("/dashboard");
+}
+
+const setActiveSchema = z.object({
+  id: searchProfileIdSchema,
+  active: z.enum(["true", "false"]).transform((value) => value === "true"),
+});
+
+/** Pausar eller aktiverar en sökprofil. Pausade profiler hämtas inte av cron. */
+export async function setSearchProfileActiveAction(formData: FormData) {
+  const parsed = setActiveSchema.safeParse({
+    id: formData.get("id"),
+    active: formData.get("active"),
+  });
+  if (!parsed.success) return;
+
+  const user = await requireCurrentUserForMutation();
+  await prisma.searchProfile.updateMany({
+    where: { id: parsed.data.id, userId: user.id },
+    data: { active: parsed.data.active },
   });
 
   revalidatePath("/profiles");

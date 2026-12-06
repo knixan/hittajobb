@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   update: vi.fn(),
   deleteMany: vi.fn(),
+  updateMany: vi.fn(),
   requireUser: vi.fn(),
   revalidatePath: vi.fn(),
   jobSourceUpsert: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: mocks.findFirst,
       update: mocks.update,
       deleteMany: mocks.deleteMany,
+      updateMany: mocks.updateMany,
     },
     jobSource: { upsert: mocks.jobSourceUpsert },
     searchProfileSource: {
@@ -58,6 +60,7 @@ vi.mock("@/lib/prisma", () => ({
 import {
   deleteSearchProfileAction,
   saveSearchProfileAction,
+  setSearchProfileActiveAction,
   syncSearchProfileAction,
 } from "@/app/(app)/profiles/actions";
 
@@ -110,6 +113,30 @@ describe("search profile actions", () => {
     expect(mocks.deleteMany).toHaveBeenCalledWith({
       where: { id: "cm12345678901234567890123", userId: "user-1" },
     });
+  });
+
+  it("pausar bara användarens egen profil", async () => {
+    const formData = new FormData();
+    formData.set("id", "cm12345678901234567890123");
+    formData.set("active", "false");
+
+    await setSearchProfileActiveAction(formData);
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: "cm12345678901234567890123", userId: "user-1" },
+      data: { active: false },
+    });
+  });
+
+  it("ignorerar ett ogiltigt värde för aktiv", async () => {
+    const formData = new FormData();
+    formData.set("id", "cm12345678901234567890123");
+    formData.set("active", "kanske");
+
+    await setSearchProfileActiveAction(formData);
+
+    expect(mocks.requireUser).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it("avvisar Remote som plats", async () => {
