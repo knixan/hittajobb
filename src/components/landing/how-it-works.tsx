@@ -117,8 +117,9 @@ const sourceGroups = [
 export function HowItWorks() {
   return (
     <section
+      id="sa-funkar-det"
       aria-labelledby="how-it-works-title"
-      className="flex flex-col gap-8"
+      className="scroll-mt-6 flex flex-col gap-8"
     >
       <div className="flex max-w-3xl flex-col gap-2">
         <h2

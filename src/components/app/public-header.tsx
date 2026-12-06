@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CircleHelpIcon, HeartIcon } from "lucide-react";
+import { CircleHelpIcon, HeartIcon, InfoIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
 import { MobileMenu } from "@/components/app/mobile-menu";
@@ -12,8 +12,9 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** Länkar till sektionerna längst ner på startsidan. */
+/** Länkar till sektioner på startsidan, i samma ordning som på sidan. */
 const sectionLinks = [
+  { href: "/#sa-funkar-det", label: "Så funkar det", icon: InfoIcon },
   { href: "/#vanliga-fragor", label: "Vanliga frågor", icon: CircleHelpIcon },
   { href: "/#donera", label: "Stöd oss", icon: HeartIcon },
 ] as const;
