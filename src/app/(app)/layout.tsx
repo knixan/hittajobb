@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppNavigation } from "@/components/app/app-navigation";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { BrandLogo } from "@/components/app/brand-logo";
+import { MobileMenu } from "@/components/app/mobile-menu";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { requireCurrentUser } from "@/lib/session";
 
@@ -28,13 +29,25 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
           >
             <BrandLogo />
           </Link>
-          <AppNavigation />
+          <AppNavigation className="hidden lg:flex" />
           <div className="app-header-user">
             <ThemeToggle />
             <span className="app-user-avatar" title={user.name}>
               {user.name.slice(0, 2).toLocaleUpperCase("sv-SE")}
             </span>
-            <SignOutButton />
+            <div className="hidden lg:block">
+              <SignOutButton />
+            </div>
+            <MobileMenu className="lg:hidden">
+              <p className="text-sm text-muted-foreground">
+                Inloggad som{" "}
+                <span className="font-medium text-foreground">{user.name}</span>
+              </p>
+              <AppNavigation orientation="vertical" />
+              <div className="border-t border-border pt-4">
+                <SignOutButton />
+              </div>
+            </MobileMenu>
           </div>
         </div>
       </header>

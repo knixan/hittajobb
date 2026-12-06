@@ -20,11 +20,27 @@ const items = [
   { href: "/settings", label: "Inställningar", icon: SettingsIcon },
 ] as const;
 
-export function AppNavigation() {
+type AppNavigationProps = {
+  /** Lodrät i mobilmenyn, vågrät i sidhuvudet. */
+  orientation?: "horizontal" | "vertical";
+  className?: string;
+};
+
+export function AppNavigation({
+  orientation = "horizontal",
+  className,
+}: AppNavigationProps) {
   const pathname = usePathname();
 
   return (
-    <nav className="app-navigation" aria-label="Huvudmeny">
+    <nav
+      className={cn(
+        "app-navigation",
+        orientation === "vertical" && "app-navigation-vertical",
+        className,
+      )}
+      aria-label="Huvudmeny"
+    >
       {items.map(({ href, label, icon: Icon }) => {
         // Undersidor som /profiles/<id> markerar sin huvudsida.
         const active = pathname === href || pathname.startsWith(`${href}/`);

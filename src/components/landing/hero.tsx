@@ -1,34 +1,21 @@
 import { Suspense } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { SparklesIcon } from "lucide-react";
 
-import { BrandLogo } from "@/components/app/brand-logo";
-import { ThemeToggle } from "@/components/app/theme-toggle";
+import { PublicHeader } from "@/components/app/public-header";
 import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
+import { DonateCard } from "@/components/landing/donate-card";
+import { Faq } from "@/components/landing/faq";
 import { HeroSteps } from "@/components/landing/hero-steps";
 import {
   LandingCallToAction,
-  LandingHeaderLink,
   SignedOutCallToAction,
-  SignedOutHeaderLink,
 } from "@/components/landing/landing-auth-links";
 
 export function Hero() {
   return (
     <div className="landing-surface min-h-screen">
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8">
-        <Link href="/" aria-label="Jobbsamlaren – till startsidan">
-          <BrandLogo />
-        </Link>
-        {/* Sessionen läses vid förfrågan; det statiska skalet visar utloggat läge. */}
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Suspense fallback={<SignedOutHeaderLink />}>
-            <LandingHeaderLink />
-          </Suspense>
-        </div>
-      </header>
+      <PublicHeader />
 
       <div className="mx-auto flex max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
         <section className="grid items-center gap-8 md:grid-cols-[1.25fr_0.75fr]">
@@ -104,6 +91,8 @@ export function Hero() {
         </section>
 
         <AdvisorDialogues />
+        <DonateCard />
+        <Faq />
       </div>
     </div>
   );
