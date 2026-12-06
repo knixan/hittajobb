@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   rateCreate: vi.fn(),
   jobUpdate: vi.fn(),
   matchUpdate: vi.fn(),
-  transaction: vi.fn(),
   getClient: vi.fn(),
   generateContent: vi.fn(),
 }));
@@ -20,7 +19,6 @@ vi.mock("@/lib/prisma", () => ({
     jobMatch: { findFirst: mocks.findFirst, update: mocks.matchUpdate },
     job: { update: mocks.jobUpdate },
     aiRequest: { count: mocks.rateCount, create: mocks.rateCreate },
-    $transaction: mocks.transaction,
   },
 }));
 
@@ -65,9 +63,8 @@ describe("Gemini job classification", () => {
         techStack: ["React", "TypeScript"],
       }),
     });
-    mocks.jobUpdate.mockReturnValue(Promise.resolve({}));
-    mocks.matchUpdate.mockReturnValue(Promise.resolve({}));
-    mocks.transaction.mockResolvedValue([]);
+    mocks.jobUpdate.mockResolvedValue({});
+    mocks.matchUpdate.mockResolvedValue({});
   });
 
   it("uses the user's Gemini client and persists validated output", async () => {
@@ -82,10 +79,46 @@ describe("Gemini job classification", () => {
       }),
     );
     expect(result.relevanceScore).toBe(92);
-    expect(mocks.jobUpdate).toHaveBeenCalledWith(
+  });
+
+  it("sparar AI:ns bedömning på profilens matchning och aldrig på det delade jobbet", async () => {
+    await classifyJobForUser("user-1", "job-1", "profile-1");
+
+    expect(mocks.jobUpdate).not.toHaveBeenCalled();
+    expect(mocks.matchUpdate).toHaveBeenCalledWith({
+      where: {
+        searchProfileId_jobId: { searchProfileId: "profile-1", jobId: "job-1" },
+      },
+      data: {
+        relevanceScore: 92,
+        reasons: ["Matchar React och TypeScript."],
+        workplaceType: "HYBRID",
+        seniority: "SENIOR",
+        techStack: ["React", "TypeScript"],
+      },
+    });
+  });
+
+  it("sparar UNKNOWN som tomt värde", async () => {
+    mocks.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({
+        relevanceScore: 40,
+        reasons: ["Oklart vilken nivå som söks."],
+        workplaceType: "UNKNOWN",
+        seniority: "UNKNOWN",
+        techStack: [],
+      }),
+    });
+
+    await classifyJobForUser("user-1", "job-1", "profile-1");
+
+    expect(mocks.matchUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "job-1" },
-        data: expect.objectContaining({ workplaceType: "HYBRID" }),
+        data: expect.objectContaining({
+          workplaceType: null,
+          seniority: null,
+          techStack: [],
+        }),
       }),
     );
   });
@@ -116,6 +149,7 @@ describe("Gemini job classification", () => {
     await expect(
       classifyJobForUser("user-1", "job-1", "profile-1"),
     ).rejects.toThrow();
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.matchUpdate).not.toHaveBeenCalled();
+    expect(mocks.jobUpdate).not.toHaveBeenCalled();
   });
 });

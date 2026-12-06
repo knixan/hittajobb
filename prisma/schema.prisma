@@ -82,9 +82,8 @@ model Job {
   description    String?
   url            String
   employmentType String?
+  /// Källans arbetsform. AI:ns bedömning sparas per matchning, aldrig här.
   workplaceType  WorkplaceType @default(UNKNOWN)
-  seniority      String?
-  techStack      String[]
   publishedAt    DateTime?
   expiresAt      DateTime?
   firstSeenAt    DateTime      @default(now())
@@ -103,6 +102,12 @@ model JobMatch {
   jobId           String
   relevanceScore  Int?
   reasons         String[]
+  /// AI-klassificeringens bedömning för den här profilen. Null = ej klassificerat eller okänt.
+  workplaceType   WorkplaceType?
+  /// AI-klassificeringens bedömning för den här profilen (JUNIOR, MID, SENIOR, LEAD).
+  seniority       String?
+  /// AI-klassificeringens bedömning för den här profilen.
+  techStack       String[]
   /// Antal matchande roller (x2) och nyckelord. Sorterar jobb som AI inte rankat.
   keywordScore    Int           @default(0)
   progress        JobProgress   @default(UNREAD)

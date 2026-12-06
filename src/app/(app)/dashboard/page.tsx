@@ -127,15 +127,33 @@ async function DashboardResults({
               },
             }
           : {}),
-        ...(workplace ? { workplaceType: workplace } : {}),
         ...(query.source ? { source: { slug: query.source } } : {}),
       },
-      // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
-      OR: [
-        { job: { expiresAt: null } },
-        { job: { expiresAt: { gte: startOfToday } } },
-        { starred: true },
-        { progress: { in: ["INTERESTED", "APPLIED"] } },
+      AND: [
+        // Utgångna annonser döljs, utom jobb som användaren har sparat eller sökt.
+        {
+          OR: [
+            { job: { expiresAt: null } },
+            { job: { expiresAt: { gte: startOfToday } } },
+            { starred: true },
+            { progress: { in: ["INTERESTED", "APPLIED"] } },
+          ],
+        },
+        // Källans arbetsform gäller. AI:ns bedömning används bara när källan
+        // inte anger någon.
+        ...(workplace
+          ? [
+              {
+                OR: [
+                  { job: { workplaceType: workplace } },
+                  {
+                    workplaceType: workplace,
+                    job: { workplaceType: "UNKNOWN" as const },
+                  },
+                ],
+              },
+            ]
+          : []),
       ],
     },
     // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
@@ -317,12 +335,18 @@ async function DashboardResults({
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="secondary">
-                    {workplaceLabel(match.job.workplaceType)}
+                    {workplaceLabel(
+                      match.job.workplaceType !== "UNKNOWN"
+                        ? match.job.workplaceType
+                        : (match.workplaceType ?? "UNKNOWN"),
+                    )}
                   </Badge>
-                  {match.job.seniority ? (
-                    <Badge variant="secondary">{match.job.seniority}</Badge>
+                  {match.seniority && seniorityLabel(match.seniority) ? (
+                    <Badge variant="secondary">
+                      {seniorityLabel(match.seniority)}
+                    </Badge>
                   ) : null}
-                  {match.job.techStack.slice(0, 8).map((technology) => (
+                  {match.techStack.slice(0, 8).map((technology) => (
                     <Badge key={technology} variant="outline">
                       {technology}
                     </Badge>
@@ -454,6 +478,18 @@ function workplaceLabel(value: string) {
       UNKNOWN: "Arbetsform okänd",
     }[value] ?? value
   );
+}
+
+/** AI:ns senioritet på svenska. Okända värden visas inte. */
+function seniorityLabel(value: string) {
+  return (
+    {
+      JUNIOR: "Junior",
+      MID: "Medior",
+      SENIOR: "Senior",
+      LEAD: "Lead",
+    } as Record<string, string | undefined>
+  )[value];
 }
 
 function progressLabel(value: string) {

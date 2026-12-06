@@ -208,7 +208,6 @@ function mapHit(
     url: hit.url,
     employmentType: hit.employmentType ?? null,
     workplaceType: hit.workplaceType ?? "UNKNOWN",
-    techStack: [],
     publishedAt: parseDate(hit.publishedAt),
     expiresAt: parseDate(hit.expiresAt),
     raw: (hit.raw ?? hit) as Prisma.InputJsonValue,

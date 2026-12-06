@@ -106,26 +106,24 @@ export async function classifyJobForUser(
     JSON.parse(response.text) as unknown,
   );
 
-  await prisma.$transaction([
-    prisma.job.update({
-      where: { id: jobId },
-      data: {
-        workplaceType: classification.workplaceType,
-        seniority:
-          classification.seniority === "UNKNOWN"
-            ? null
-            : classification.seniority,
-        techStack: classification.techStack,
-      },
-    }),
-    prisma.jobMatch.update({
-      where: { searchProfileId_jobId: { searchProfileId, jobId } },
-      data: {
-        relevanceScore: classification.relevanceScore,
-        reasons: classification.reasons,
-      },
-    }),
-  ]);
+  // Jobbet delas mellan användare. AI:ns bedömning sparas bara på den här
+  // profilens matchning, så den syns aldrig hos någon annan.
+  await prisma.jobMatch.update({
+    where: { searchProfileId_jobId: { searchProfileId, jobId } },
+    data: {
+      relevanceScore: classification.relevanceScore,
+      reasons: classification.reasons,
+      workplaceType:
+        classification.workplaceType === "UNKNOWN"
+          ? null
+          : classification.workplaceType,
+      seniority:
+        classification.seniority === "UNKNOWN"
+          ? null
+          : classification.seniority,
+      techStack: classification.techStack,
+    },
+  });
 
   return classification;
 }
