@@ -38,6 +38,7 @@ const toneOptions = [
   { value: "personlig", label: "Personlig" },
   { value: "entusiastisk", label: "Entusiastisk" },
   { value: "formell", label: "Formell" },
+  { value: "enkelt", label: "Enkelt" },
 ];
 
 export function UserProfileForm({

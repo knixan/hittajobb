@@ -83,6 +83,28 @@ describe("Generera personligt brev med Gemini", () => {
     );
   });
 
+  it("ber om enkla ord och högst 500 ord när tonläget är enkelt", async () => {
+    mocks.findUniqueProfile.mockResolvedValueOnce({
+      ...validProfile,
+      tonePreference: "enkelt",
+    });
+
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain("Anpassa tonläget till: enkelt.");
+    expect(prompt).toContain("Är högst 500 ord långt");
+    expect(prompt).not.toContain("200–400");
+  });
+
+  it("behåller 200–400 ord för övriga tonlägen", async () => {
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain("Anpassa tonläget till: professionell.");
+    expect(prompt).toContain("Är 200–400 ord långt");
+  });
+
   it("skriver Ej angiven när utbildningen är tom", async () => {
     mocks.findUniqueProfile.mockResolvedValueOnce({
       ...validProfile,

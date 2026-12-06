@@ -62,6 +62,7 @@ describe("Validering av användarprofil", () => {
       "personlig",
       "entusiastisk",
       "formell",
+      "enkelt",
     ]) {
       expect(
         userProfileSchema.safeParse({ ...valid, tonePreference: tone }).success,

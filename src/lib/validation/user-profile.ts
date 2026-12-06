@@ -22,6 +22,7 @@ export const userProfileSchema = z.object({
     "personlig",
     "entusiastisk",
     "formell",
+    "enkelt",
   ]),
 });
 
