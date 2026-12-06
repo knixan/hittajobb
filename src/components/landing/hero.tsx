@@ -1,9 +1,15 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRightIcon, SearchCheckIcon, SparklesIcon } from "lucide-react";
+import { SearchCheckIcon, SparklesIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
-import { buttonVariants } from "@/components/ui/button";
+import {
+  LandingCallToAction,
+  LandingHeaderLink,
+  SignedOutCallToAction,
+  SignedOutHeaderLink,
+} from "@/components/landing/landing-auth-links";
 
 export function Hero() {
   return (
@@ -12,12 +18,10 @@ export function Hero() {
         <Link href="/" aria-label="Hittajobb – till startsidan">
           <BrandLogo />
         </Link>
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href="/sign-in"
-        >
-          Logga in
-        </Link>
+        {/* Sessionen läses vid förfrågan; det statiska skalet visar utloggat läge. */}
+        <Suspense fallback={<SignedOutHeaderLink />}>
+          <LandingHeaderLink />
+        </Suspense>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
@@ -35,18 +39,9 @@ export function Hero() {
               Samla annonser från flera källor, matcha dem mot dina sökprofiler
               och prioritera möjligheterna som faktiskt passar.
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Link className={buttonVariants({ size: "lg" })} href="/sign-up">
-                Kom igång{" "}
-                <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
-              </Link>
-              <Link
-                className={buttonVariants({ size: "lg", variant: "outline" })}
-                href="/sign-in"
-              >
-                Jag har redan ett konto
-              </Link>
-            </div>
+            <Suspense fallback={<SignedOutCallToAction />}>
+              <LandingCallToAction />
+            </Suspense>
           </div>
           <div className="relative hidden rounded-[2rem] border border-white/80 bg-white/70 p-8 shadow-[0_25px_70px_-45px_rgba(70,36,125,0.5)] lg:block">
             <div className="mb-6 flex size-12 items-center justify-center rounded-2xl bg-brand-purple text-white">
@@ -99,14 +94,15 @@ export function Hero() {
             />
             <div className="story-speech-bubble absolute left-[43%] top-[6%] hidden max-w-[15rem] -rotate-3 rounded-[1.35rem] border border-brand-purple/15 bg-white/95 p-4 text-sm font-semibold leading-5 text-foreground shadow-lg lg:block">
               <span className="mb-1 block text-xs font-medium text-brand-purple">
-                Rusta och matcha
+                Välmenande råd
               </span>
-              ”Det är ju så fantastiskt! Du kan jobba på McDonald’s!”
+              ”Har du testat att söka lite bredare? Något jobb finns det väl
+              alltid!”
             </div>
           </div>
           <p className="rounded-2xl bg-white/85 p-4 text-sm font-medium shadow-sm lg:hidden">
-            Rusta och matcha-rådgivaren: ”Det är ju så fantastiskt! Du kan jobba
-            på McDonald’s!”
+            Välmenande råd: ”Har du testat att söka lite bredare? Något jobb
+            finns det väl alltid!”
           </p>
         </section>
       </div>
