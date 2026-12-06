@@ -49,7 +49,7 @@ src/app/api/cron/sync-jobs/    cron-endpoint för jobbsynk (Bearer CRON_SECRET)
 src/app/api/ai/classify/       AI-klassificerings-API
 src/app/api/account/export/    GDPR-export av användarens data (JSON)
 src/components/ui/             shadcn-komponenter
-src/components/<område>/       appens egna komponenter per område (cv/, profiles/, jobs/, settings/, auth/, app/)
+src/components/<område>/       appens egna komponenter per område (cv/, profiles/, jobs/, settings/, auth/, app/, legal/, landing/)
 src/integrations/platsbanken/  Platsbanken-klient och synk
 src/integrations/itjobb/       ITjobb.se-klient (scraper) och synk
 src/integrations/teamtailor/   Teamtailor-klient (scraper) och synk
@@ -63,7 +63,7 @@ src/lib/session.ts             sessionhjälpare (getCurrentUser, requireCurrentU
 src/lib/email/                 e-post via Resend (send-email, mallar); av utan RESEND_API_KEY
 src/lib/site.ts                tjänstens namn, adress och kontakt-e-post
 src/lib/security/encryption.ts AES-256-GCM kryptering för Gemini-nycklar
-src/lib/validation/            zod-scheman: auth, cv, search-profile, ai
+src/lib/validation/            zod-scheman: auth, account, cv, search-profile, ai
 src/lib/utils.ts               cn() och andra hjälpare
 prisma/schema.prisma           schema, migreringar i prisma/migrations
 src/generated/prisma/          genererad Prisma-klient (gitignore)

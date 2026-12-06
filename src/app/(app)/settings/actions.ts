@@ -14,6 +14,7 @@ import {
 } from "@/data/gemini-credentials";
 import { auth } from "@/lib/auth";
 import { authErrorMessage, type AuthErrorMode } from "@/lib/auth-errors";
+import { isEmailConfigured } from "@/lib/env";
 import { requireCurrentUserForMutation } from "@/lib/session";
 import {
   changePasswordSchema,
@@ -79,16 +80,22 @@ export async function changePasswordAction(
     };
   }
 
+  // Eget try: lösenordet är redan bytt, så ett fel här får inte rapporteras
+  // som att bytet misslyckades.
   try {
     await auth.api.revokeOtherSessions({ headers: requestHeaders });
   } catch {
     console.error("Andra sessioner kunde inte loggas ut efter lösenordsbyte.");
+    revalidatePath("/settings");
     return {
       status: "success",
       message:
         "Lösenordet är bytt, men andra enheter kunde inte loggas ut. Logga ut dem genom att byta lösenord igen.",
     };
   }
+
+  // Säkert nu: den aktuella sessionen och cookien är oförändrade.
+  revalidatePath("/settings");
 
   return {
     status: "success",
@@ -114,12 +121,10 @@ export async function deleteAccountAction(
 
   await requireCurrentUserForMutation();
 
-  let result: { message: string };
-
   try {
     // Lösenordet skickas alltid med, så better-auth kontrollerar det även
     // när sessionen är färsk. Med Resend skickas i stället ett bekräftelsemejl.
-    result = await auth.api.deleteUser({
+    await auth.api.deleteUser({
       body: {
         password: parsed.data.password,
         callbackURL: "/account-deleted",
@@ -133,7 +138,10 @@ export async function deleteAccountAction(
     };
   }
 
-  if (result.message === "Verification email sent") {
+  // Samma flagga som slår på bekräftelsemejlet i auth.ts, inte better-auths
+  // engelska svarstext.
+  if (isEmailConfigured()) {
+    revalidatePath("/settings");
     return {
       status: "email-sent",
       message:
