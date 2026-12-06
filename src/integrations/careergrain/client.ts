@@ -65,7 +65,7 @@ export async function searchCareergrainBrand(
     const response = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "HittaJobb/1.0 (jobbsökning)",
+        "User-Agent": "Jobbsamlaren/1.0 (+https://www.jobbsamlaren.se)",
       },
       signal: AbortSignal.timeout(15_000),
     });

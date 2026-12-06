@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { SettingsIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
+import { AccountDataCard } from "@/components/settings/account-data-card";
+import { ChangePasswordForm } from "@/components/settings/change-password-form";
+import { DeleteAccountForm } from "@/components/settings/delete-account-form";
 import { GeminiKeyForm } from "@/components/settings/gemini-key-form";
 import { getGeminiCredentialStatus } from "@/data/gemini-credentials";
 import { requireCurrentUser } from "@/lib/session";
@@ -17,10 +20,10 @@ export default function SettingsPage() {
       <PageHeading
         eyebrow="Konto"
         title="Inställningar"
-        description="Hantera integrationer och hemligheter för ditt konto."
+        description="Hantera integrationer, lösenord och ditt konto."
         aside={<SettingsIcon aria-hidden="true" className="size-8" />}
       />
-      <div className="max-w-2xl">
+      <div className="flex max-w-2xl flex-col gap-6">
         <Suspense
           fallback={
             <p className="text-sm text-muted-foreground">
@@ -30,6 +33,9 @@ export default function SettingsPage() {
         >
           <GeminiSettings />
         </Suspense>
+        <ChangePasswordForm />
+        <AccountDataCard />
+        <DeleteAccountForm />
       </div>
     </div>
   );

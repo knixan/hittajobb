@@ -18,10 +18,13 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
   const user = await requireCurrentUser();
 
   return (
-    <div className="app-shell min-h-screen">
+    <div className="app-shell flex-1">
       <header className="app-header">
         <div className="app-header-inner">
-          <Link href="/dashboard" aria-label="Hittajobb – till jobböversikten">
+          <Link
+            href="/dashboard"
+            aria-label="Jobbsamlaren – till jobböversikten"
+          >
             <BrandLogo />
           </Link>
           <AppNavigation />
@@ -42,7 +45,7 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
 
 function AppShellFallback() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
+    <main className="flex flex-1 items-center justify-center">
       <p className="text-sm text-muted-foreground">Laddar din arbetsyta…</p>
     </main>
   );

@@ -57,6 +57,29 @@ export function getCronSecret() {
   return parsed.success ? (parsed.data ?? null) : null;
 }
 
+export const DEFAULT_EMAIL_FROM = "Jobbsamlaren <noreply@jobbsamlaren.se>";
+
+const emailEnvSchema = z.object({
+  RESEND_API_KEY: z.string().trim().min(1),
+  EMAIL_FROM: optional(z.string().trim().min(3).default(DEFAULT_EMAIL_FROM)),
+});
+
+/**
+ * Resend-nyckeln och avsändaren, eller null om e-post inte är konfigurerad.
+ * Utan nyckel skickas inga mejl och Glömt lösenord visas inte.
+ */
+export function getEmailEnv() {
+  const parsed = emailEnvSchema.safeParse({
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+export function isEmailConfigured() {
+  return getEmailEnv() !== null;
+}
+
 const encryptionEnvSchema = z.object({
   GEMINI_ENCRYPTION_KEY: z.string().min(1),
   GEMINI_ENCRYPTION_KEY_VERSION: optional(

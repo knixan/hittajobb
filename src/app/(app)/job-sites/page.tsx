@@ -26,7 +26,7 @@ export default function JobSitesPage() {
       <PageHeading
         eyebrow="Verktyg"
         title="Övriga jobbsidor"
-        description="Jobbsidor som HittaJobb inte hämtar annonser från. Spara dina egna sökningar här, så hittar du tillbaka till dem med ett klick."
+        description="Jobbsidor som Jobbsamlaren inte hämtar annonser från. Spara dina egna sökningar här, så hittar du tillbaka till dem med ett klick."
         aside={<GlobeIcon aria-hidden="true" className="size-8" />}
       />
       <div className="grid items-start gap-6 lg:grid-cols-2">

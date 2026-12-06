@@ -29,4 +29,25 @@ describe("svenska felmeddelanden vid inloggning", () => {
       "Kontot kunde inte skapas. Försök igen.",
     );
   });
+
+  it("skiljer på fel lösenord vid byte och radering", () => {
+    expect(
+      authErrorMessage({ code: "INVALID_PASSWORD" }, "change-password"),
+    ).toBe("Nuvarande lösenord stämmer inte.");
+    expect(
+      authErrorMessage({ code: "INVALID_PASSWORD" }, "delete-account"),
+    ).toBe("Lösenordet stämmer inte.");
+  });
+
+  it("översätter en ogiltig återställningslänk", () => {
+    expect(
+      authErrorMessage({ code: "INVALID_TOKEN" }, "reset-password"),
+    ).toContain("ogiltig eller har gått ut");
+  });
+
+  it("ger ett eget reservmeddelande per åtgärd", () => {
+    expect(authErrorMessage({}, "delete-account")).toBe(
+      "Kontot kunde inte raderas. Försök igen.",
+    );
+  });
 });

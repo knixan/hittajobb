@@ -284,7 +284,7 @@ function requestOptions(): RequestInit {
   return {
     headers: {
       Accept: "text/html",
-      "User-Agent": "HittaJobb/1.0 (jobbsökning)",
+      "User-Agent": "Jobbsamlaren/1.0 (+https://www.jobbsamlaren.se)",
     },
     signal: AbortSignal.timeout(15_000),
   };

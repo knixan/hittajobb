@@ -1,4 +1,4 @@
-# Hitta jobb
+# Jobbsamlaren
 
 En webbapp som samlar jobbannonser från flera källor och använder AI för att
 matcha och rangordna dem mot användarens sökprofiler.

@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden och commit-meddelanden. Variabel-, funktions- och komponentnamn är på engelska, URL:er på svenska (`/profiles`, `/dashboard`, `/cv`, `/settings`). Testnamn och testdata på svenska.
 
-## Vad är HittaJobb?
+## Vad är Jobbsamlaren?
 
 En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, nyckelord, platser och arbetsformer. Appen hämtar jobbannonser från **Platsbanken** (API), **ITjobb.se** (scraper) och **konsultbolagens Teamtailor-sidor** (Job Solution, Nexer, Ants – scraper), matchar dem mot profilerna och lagrar resultaten som **JobMatch**. Användaren kan **klassificera** jobb med AI (Gemini, BYOK-nyckel) för att få relevanspoäng, skäl, arbetsform, senioritet och teknikstack. Man kan också **ladda upp ett CV** och få AI-förslag på sökprofiler.
 
@@ -42,22 +42,26 @@ En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, ny
 ```
 src/app/                       bara Next-filer: sidor (route groups för publikt / inloggat / auth)
 src/app/(app)/                 inloggade sidor: dashboard, profiles (+ /profiles/[id], fliken Skapa från CV), profile (Om mig), settings; cv/ har bara CV-analysens server action
-src/app/(auth)/                sign-in, sign-up
+src/app/(auth)/                sign-in, sign-up, forgot-password, reset-password (de två sista bara med Resend)
+src/app/(legal)/               publika sidor: privacy (Integritetspolicy), terms (Villkor), account-deleted
 src/app/api/auth/[...all]/     better-auths route handler
 src/app/api/cron/sync-jobs/    cron-endpoint för jobbsynk (Bearer CRON_SECRET)
 src/app/api/ai/classify/       AI-klassificerings-API
+src/app/api/account/export/    GDPR-export av användarens data (JSON)
 src/components/ui/             shadcn-komponenter
 src/components/<område>/       appens egna komponenter per område (cv/, profiles/, jobs/, settings/, auth/, app/)
 src/integrations/platsbanken/  Platsbanken-klient och synk
 src/integrations/itjobb/       ITjobb.se-klient (scraper) och synk
 src/integrations/teamtailor/   Teamtailor-klient (scraper) och synk
 src/services/ai/               AI-tjänster: classify-job, analyze-cv
-src/data/                      dataåtkomst: gemini-credentials
+src/data/                      dataåtkomst: gemini-credentials, account-export
 src/lib/auth.ts                better-auth (server)
 src/lib/auth-client.ts         better-auth klient
 src/lib/prisma.ts              Prisma-klienten (en instans, PrismaPg)
 src/lib/env.ts                 miljövariabler validerade med zod
 src/lib/session.ts             sessionhjälpare (getCurrentUser, requireCurrentUser)
+src/lib/email/                 e-post via Resend (send-email, mallar); av utan RESEND_API_KEY
+src/lib/site.ts                tjänstens namn, adress och kontakt-e-post
 src/lib/security/encryption.ts AES-256-GCM kryptering för Gemini-nycklar
 src/lib/validation/            zod-scheman: auth, cv, search-profile, ai
 src/lib/utils.ts               cn() och andra hjälpare

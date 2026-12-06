@@ -30,9 +30,11 @@ import { signInSchema, signUpSchema } from "@/lib/validation/auth";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
+  /** Visa Glömt lösenord? Bara när e-post (Resend) är konfigurerad. */
+  canResetPassword?: boolean;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +137,16 @@ export function AuthForm({ mode }: AuthFormProps) {
               {isSignUp ? (
                 <FieldDescription>Minst 8 tecken.</FieldDescription>
               ) : null}
+              {!isSignUp && canResetPassword ? (
+                <FieldDescription>
+                  <Link
+                    href="/forgot-password"
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    Glömt lösenord?
+                  </Link>
+                </FieldDescription>
+              ) : null}
             </Field>
 
             {isSignUp ? (
@@ -168,6 +180,13 @@ export function AuthForm({ mode }: AuthFormProps) {
                 {isSignUp ? "Skapa konto" : "Logga in"}
               </Button>
               <FieldError />
+              {isSignUp ? (
+                <FieldDescription>
+                  Genom att skapa ett konto godkänner du{" "}
+                  <Link href="/terms">villkoren</Link> och har tagit del av{" "}
+                  <Link href="/privacy">integritetspolicyn</Link>.
+                </FieldDescription>
+              ) : null}
             </Field>
           </FieldGroup>
         </form>

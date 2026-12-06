@@ -121,7 +121,7 @@ async function fetchHtml(url: string, sourceName: string) {
   const response = await fetch(url, {
     headers: {
       Accept: "text/html",
-      "User-Agent": "HittaJobb/1.0 (kommunal jobbsökning)",
+      "User-Agent": "Jobbsamlaren/1.0 (+https://www.jobbsamlaren.se)",
     },
     redirect: "follow",
     signal: AbortSignal.timeout(15_000),

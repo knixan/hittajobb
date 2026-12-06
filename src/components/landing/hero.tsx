@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { SearchCheckIcon, SparklesIcon } from "lucide-react";
+import { SparklesIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
 import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
+import { HeroSteps } from "@/components/landing/hero-steps";
 import {
   LandingCallToAction,
   LandingHeaderLink,
@@ -16,7 +17,7 @@ export function Hero() {
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_75%_5%,#eadbff_0%,transparent_43%),radial-gradient(ellipse_at_0%_55%,#fff0e8_0%,transparent_42%),#faf8f7]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-        <Link href="/" aria-label="Hittajobb – till startsidan">
+        <Link href="/" aria-label="Jobbsamlaren – till startsidan">
           <BrandLogo />
         </Link>
         {/* Sessionen läses vid förfrågan; det statiska skalet visar utloggat läge. */}
@@ -26,7 +27,7 @@ export function Hero() {
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
-        <section className="grid items-center gap-8 lg:grid-cols-[1.25fr_0.75fr]">
+        <section className="grid items-center gap-8 md:grid-cols-[1.25fr_0.75fr]">
           <div className="flex flex-col items-start gap-6">
             <p className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
               <SparklesIcon aria-hidden="true" className="size-4" />
@@ -37,34 +38,25 @@ export function Hero() {
               <span className="text-brand-purple">hitta fram</span> till dig.
             </h1>
             <p className="max-w-xl text-lg leading-8 text-muted-foreground">
-              Samla annonser från flera källor, matcha dem mot dina sökprofiler
-              och prioritera möjligheterna som faktiskt passar.
+              Skapa flera sökprofiler, hitta relevanta jobb och markera dem du
+              sökt. Med din egen Gemini-nyckel kan du också analysera ditt CV
+              och anpassa personliga brev.
             </p>
             <Suspense fallback={<SignedOutCallToAction />}>
               <LandingCallToAction />
             </Suspense>
+            <HeroSteps />
           </div>
-          <div className="relative hidden rounded-[2rem] border border-white/80 bg-white/70 p-8 shadow-[0_25px_70px_-45px_rgba(70,36,125,0.5)] lg:block">
-            <div className="mb-6 flex size-12 items-center justify-center rounded-2xl bg-brand-purple text-white">
-              <SearchCheckIcon aria-hidden="true" className="size-6" />
-            </div>
-            <p className="font-heading text-2xl font-semibold tracking-tight">
-              Mindre letande.
-              <br />
-              Mer relevans.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Dina roller, platser och önskemål ger dig en tydligare överblick
-              över jobben som är värda din tid.
-            </p>
-            <div className="mt-8 flex gap-2">
-              <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-                Sökprofiler
-              </span>
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                Matchningar
-              </span>
-            </div>
+          <div className="mx-auto w-full max-w-[500px]" aria-hidden="true">
+            <Image
+              src="/image/hero-jobbmatchning-illustration.webp"
+              alt=""
+              width={1218}
+              height={1292}
+              sizes="(min-width: 1280px) 500px, (min-width: 768px) 38vw, (min-width: 640px) 500px, 100vw"
+              className="h-auto w-full"
+              preload
+            />
           </div>
         </section>
 
@@ -80,8 +72,9 @@ export function Hero() {
               Jobbsökning ska inte kännas som en hinderbana.
             </h2>
             <p className="max-w-3xl text-muted-foreground">
-              När en juniorroll kräver 5 års erfarenhet och råden inte hjälper,
-              behöver du bättre överblick – inte ännu mer brus.
+              Oavsett om du är ny i arbetslivet eller har 20 års erfarenhet kan
+              det vara svårt att hitta ett jobb som passar. Få bättre överblick
+              över möjligheterna, utan ännu mer brus.
             </p>
           </div>
           <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-[#fff9f5] shadow-[0_25px_65px_-42px_rgba(70,36,125,0.4)]">

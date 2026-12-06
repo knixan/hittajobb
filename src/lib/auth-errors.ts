@@ -3,13 +3,28 @@ type AuthError = {
   status?: number | null;
 };
 
+export type AuthErrorMode =
+  | "sign-in"
+  | "sign-up"
+  | "change-password"
+  | "delete-account"
+  | "reset-password";
+
+const fallbackMessages: Record<AuthErrorMode, string> = {
+  "sign-in": "Inloggningen misslyckades. Försök igen.",
+  "sign-up": "Kontot kunde inte skapas. Försök igen.",
+  "change-password": "Lösenordet kunde inte bytas. Försök igen.",
+  "delete-account": "Kontot kunde inte raderas. Försök igen.",
+  "reset-password": "Lösenordet kunde inte återställas. Försök igen.",
+};
+
 /**
  * Översätter better-auths fel till svenska. better-auths egna meddelanden är
  * på engelska och visas aldrig direkt.
  */
 export function authErrorMessage(
   error: AuthError,
-  mode: "sign-in" | "sign-up",
+  mode: AuthErrorMode,
 ): string {
   const code = error.code ?? "";
 
@@ -18,6 +33,17 @@ export function authErrorMessage(
   }
   if (code.includes("INVALID_EMAIL_OR_PASSWORD")) {
     return "Fel e-post eller lösenord.";
+  }
+  if (code === "INVALID_PASSWORD") {
+    return mode === "delete-account"
+      ? "Lösenordet stämmer inte."
+      : "Nuvarande lösenord stämmer inte.";
+  }
+  if (code === "INVALID_TOKEN") {
+    return "Länken är ogiltig eller har gått ut. Begär en ny länk.";
+  }
+  if (code === "SESSION_EXPIRED" || code === "UNAUTHORIZED") {
+    return "Du behöver logga in igen innan du kan göra det här.";
   }
   if (code.includes("ALREADY_EXISTS")) {
     return "Det finns redan ett konto med den e-postadressen. Logga in i stället.";
@@ -32,7 +58,5 @@ export function authErrorMessage(
     return "Ange en giltig e-postadress.";
   }
 
-  return mode === "sign-up"
-    ? "Kontot kunde inte skapas. Försök igen."
-    : "Inloggningen misslyckades. Försök igen.";
+  return fallbackMessages[mode];
 }

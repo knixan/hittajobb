@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_EMAIL_FROM,
   DEFAULT_GEMINI_MODEL,
   getCronSecret,
+  getEmailEnv,
   getEncryptionEnv,
   getGeminiModel,
 } from "@/lib/env";
@@ -56,5 +58,30 @@ describe("miljövariabler", () => {
   it("returnerar null utan krypteringsnyckel", () => {
     delete process.env.GEMINI_ENCRYPTION_KEY;
     expect(getEncryptionEnv()).toBeNull();
+  });
+
+  it("räknar e-post som av utan Resend-nyckel", () => {
+    delete process.env.RESEND_API_KEY;
+    expect(getEmailEnv()).toBeNull();
+  });
+
+  it("räknar en tom Resend-nyckel som ej satt", () => {
+    process.env.RESEND_API_KEY = "";
+    expect(getEmailEnv()).toBeNull();
+  });
+
+  it("använder standardavsändaren när EMAIL_FROM är tom", () => {
+    process.env.RESEND_API_KEY = "re_nyckel";
+    process.env.EMAIL_FROM = "";
+    expect(getEmailEnv()).toEqual({
+      RESEND_API_KEY: "re_nyckel",
+      EMAIL_FROM: DEFAULT_EMAIL_FROM,
+    });
+  });
+
+  it("använder en egen avsändare", () => {
+    process.env.RESEND_API_KEY = "re_nyckel";
+    process.env.EMAIL_FROM = "Test <test@jobbsamlaren.se>";
+    expect(getEmailEnv()?.EMAIL_FROM).toBe("Test <test@jobbsamlaren.se>");
   });
 });

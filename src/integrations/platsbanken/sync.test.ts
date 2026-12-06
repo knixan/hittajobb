@@ -211,20 +211,24 @@ describe("Platsbanken sync", () => {
     expect(mocks.search).not.toHaveBeenCalled();
   });
 
-  it("evaluates exclusions and experience requirements in the full ad text", () => {
+  it("utesluter på ord i titeln och erfarenhetskrav i hela annonstexten", () => {
     const profile = {
       roles: ["Frontendutvecklare"],
       keywords: ["React"],
       workplaceTypes: ["REMOTE", "HYBRID", "ONSITE"],
-      excludedTerms: ["personalansvar"],
+      excludedTerms: ["chef"],
       maxExperienceYears: 5,
     };
-    const excludedTerm = evaluateHit(
+    const termInBody = evaluateHit(
       profile,
       mapPlatsbankenHit({
         ...hit,
-        description: { text: "Rollen har personalansvar." },
+        description: { text: "Du rapporterar till din chef." },
       }),
+    );
+    const termInTitle = evaluateHit(
+      profile,
+      mapPlatsbankenHit({ ...hit, headline: "Utvecklingschef" }),
     );
     const tooSenior = evaluateHit(
       profile,
@@ -234,8 +238,11 @@ describe("Platsbanken sync", () => {
       }),
     );
 
-    expect(excludedTerm.excluded).toBe(true);
-    expect(excludedTerm.reasons.join(" ")).toContain("personalansvar");
+    expect(termInBody.excluded).toBe(false);
+    expect(termInTitle.excluded).toBe(true);
+    expect(termInTitle.reasons).toEqual([
+      'Exkluderad: titeln innehåller "chef".',
+    ]);
     expect(tooSenior.excluded).toBe(true);
     expect(tooSenior.reasons.join(" ")).toContain("7 års erfarenhet");
   });

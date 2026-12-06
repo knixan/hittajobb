@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
+
+import { SiteFooter } from "@/components/app/site-footer";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -19,8 +22,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Hitta jobb",
-    template: "%s | Hitta jobb",
+    default: "Jobbsamlaren",
+    template: "%s | Jobbsamlaren",
   },
   description: "Samla, ranka och följ upp relevanta jobb på ett ställe.",
 };
@@ -31,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="sv"
       className={`${inter.variable} ${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

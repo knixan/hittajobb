@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/session";
 
-/** Knappen i sidhuvudet: Logga in, eller Till mina jobb för inloggade. */
+/** Länkarna i sidhuvudet för utloggade, eller Till mina jobb för inloggade. */
 export async function LandingHeaderLink() {
   const user = await getCurrentUser();
   return user ? (
@@ -18,9 +18,14 @@ export async function LandingHeaderLink() {
 
 export function SignedOutHeaderLink() {
   return (
-    <Link className={buttonVariants({ variant: "outline" })} href="/sign-in">
-      Logga in
-    </Link>
+    <nav aria-label="Konto" className="flex items-center gap-2">
+      <Link className={buttonVariants({ variant: "outline" })} href="/sign-in">
+        Logga in
+      </Link>
+      <Link className={buttonVariants()} href="/sign-up">
+        Registrera
+      </Link>
+    </nav>
   );
 }
 
@@ -47,9 +52,9 @@ export function SignedOutCallToAction() {
       </Link>
       <Link
         className={buttonVariants({ size: "lg", variant: "outline" })}
-        href="/sign-in"
+        href="/sign-up"
       >
-        Jag har redan ett konto
+        Registrera
       </Link>
     </div>
   );

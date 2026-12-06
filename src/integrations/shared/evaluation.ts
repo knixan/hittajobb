@@ -1,16 +1,63 @@
 import { termMatches } from "@/integrations/shared/term-matching";
 import { isWorkplaceLocation } from "@/lib/job-sources";
 
-/** Hittar det högsta erfarenhetskravet i en text (svenska och engelska). */
+/** "3–8", "3 - 8", "1 till 3", "2 to 4": bara den första (lägsta) siffran fångas. */
+const YEARS = String.raw`(?<!\d)(\d{1,2})(?:\s*(?:[-–—]|till|to)\s*\d{1,2})?`;
+
+const EXPERIENCE_PATTERNS = [
+  new RegExp(
+    String.raw`${YEARS}\s*(?:\+\s*)?år(?:s)?\s+(?:relevant\s+)?(?:arbetslivs)?erfarenhet`,
+    "giu",
+  ),
+  new RegExp(
+    String.raw`${YEARS}\s*(?:\+\s*)?years?(?:\s+of)?\s+(?:relevant\s+)?experience`,
+    "giu",
+  ),
+];
+
+/** "Med över 20 års erfarenhet i branschen" handlar om företaget, inte om kravet. */
+const ABOUT_THE_COMPANY =
+  /^\s*(?:i|inom)\s+branschen|^\s*in\s+the\s+industry/iu;
+
+/**
+ * Hittar det högsta erfarenhetskravet i en text (svenska och engelska). Ett
+ * spann räknas med den lägre siffran: "3–8 års erfarenhet" kräver 3 år.
+ */
 export function extractHighestExperienceRequirement(text: string) {
-  const patterns = [
-    /(\d{1,2})\s*(?:\+\s*)?år(?:s)?\s+(?:relevant\s+)?(?:arbetslivs)?erfarenhet/giu,
-    /(\d{1,2})\s*(?:\+\s*)?years?(?:\s+of)?\s+(?:relevant\s+)?experience/giu,
-  ];
-  const values = patterns.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1])),
+  const values = EXPERIENCE_PATTERNS.flatMap((pattern) =>
+    [...text.matchAll(pattern)]
+      .filter(
+        (match) =>
+          !ABOUT_THE_COMPANY.test(
+            text.slice(match.index + match[0].length).slice(0, 30),
+          ),
+      )
+      .map((match) => Number(match[1])),
   );
   return values.length > 0 ? Math.max(...values) : null;
+}
+
+/**
+ * Första uteslutningsordet som finns i titeln. Bara titeln: i brödtexten står
+ * "din chef" och "seniora kollegor" i helt vanliga annonser. Ord på fyra tecken
+ * eller fler räcker som del av ett ord ("senior" i "Seniora", "chef" i
+ * "Enhetschef"). Kortare ord måste stå för sig själva ("vd" ska inte hitta
+ * "Avdelning").
+ */
+export function findExcludedTerm(terms: string[], title: string) {
+  const normalizedTitle = title.toLocaleLowerCase("sv-SE");
+  return terms.find((term) => {
+    const normalizedTerm = term.trim().toLocaleLowerCase("sv-SE");
+    if (!normalizedTerm) return false;
+    if (normalizedTerm.length >= 4) {
+      return normalizedTitle.includes(normalizedTerm);
+    }
+    const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(
+      `(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,
+      "u",
+    ).test(normalizedTitle);
+  });
 }
 
 /** Profilens orter utan arbetsformer. Arbetsform styrs av kryssrutorna. */
@@ -84,11 +131,9 @@ export function evaluateHit(profile: EvaluationProfile, hit: EvaluationHit) {
   const matched = findMatchedTerms(profile, text, hit.title);
   const exclusions: string[] = [];
 
-  const excludedTerm = profile.excludedTerms.find((term) =>
-    lowerText.includes(term.toLocaleLowerCase("sv-SE")),
-  );
+  const excludedTerm = findExcludedTerm(profile.excludedTerms, hit.title);
   if (excludedTerm) {
-    exclusions.push(`annonsen innehåller "${excludedTerm}"`);
+    exclusions.push(`titeln innehåller "${excludedTerm.trim()}"`);
   }
 
   const experience = extractHighestExperienceRequirement(lowerText);

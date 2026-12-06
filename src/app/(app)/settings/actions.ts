@@ -2,15 +2,148 @@
 
 import "server-only";
 
+import { isAPIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import {
   deleteGeminiCredential,
   saveGeminiCredential,
   validateGeminiApiKey,
 } from "@/data/gemini-credentials";
+import { auth } from "@/lib/auth";
+import { authErrorMessage, type AuthErrorMode } from "@/lib/auth-errors";
 import { requireCurrentUserForMutation } from "@/lib/session";
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+} from "@/lib/validation/account";
 import { geminiKeySchema } from "@/lib/validation/auth";
+
+export type AccountActionState = {
+  status: "idle" | "success" | "error" | "email-sent";
+  message: string;
+};
+
+/** Svenskt meddelande för ett fel från better-auth; okända fel loggas. */
+function accountErrorMessage(error: unknown, mode: AuthErrorMode) {
+  if (isAPIError(error)) {
+    return authErrorMessage(
+      { code: error.body?.code ?? null, status: error.statusCode },
+      mode,
+    );
+  }
+
+  console.error(`Kontoåtgärden ${mode} misslyckades.`);
+  return authErrorMessage({}, mode);
+}
+
+export async function changePasswordAction(
+  _previousState: AccountActionState,
+  formData: FormData,
+): Promise<AccountActionState> {
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Kontrollera formuläret.",
+    };
+  }
+
+  await requireCurrentUserForMutation();
+  const requestHeaders = await headers();
+
+  try {
+    // revokeOtherSessions: true skulle skapa en ny session och sätta en ny
+    // cookie. Next renderar då om sidan i samma förfrågan med den gamla,
+    // raderade sessionen och skickar användaren till inloggningen. Därför
+    // byts lösenordet först och de andra sessionerna raderas sedan.
+    await auth.api.changePassword({
+      body: {
+        currentPassword: parsed.data.currentPassword,
+        newPassword: parsed.data.newPassword,
+        revokeOtherSessions: false,
+      },
+      headers: requestHeaders,
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message: accountErrorMessage(error, "change-password"),
+    };
+  }
+
+  try {
+    await auth.api.revokeOtherSessions({ headers: requestHeaders });
+  } catch {
+    console.error("Andra sessioner kunde inte loggas ut efter lösenordsbyte.");
+    return {
+      status: "success",
+      message:
+        "Lösenordet är bytt, men andra enheter kunde inte loggas ut. Logga ut dem genom att byta lösenord igen.",
+    };
+  }
+
+  return {
+    status: "success",
+    message:
+      "Lösenordet är bytt. Andra enheter där du var inloggad har loggats ut.",
+  };
+}
+
+export async function deleteAccountAction(
+  _previousState: AccountActionState,
+  formData: FormData,
+): Promise<AccountActionState> {
+  const parsed = deleteAccountSchema.safeParse({
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.issues[0]?.message ?? "Ange ditt lösenord.",
+    };
+  }
+
+  await requireCurrentUserForMutation();
+
+  let result: { message: string };
+
+  try {
+    // Lösenordet skickas alltid med, så better-auth kontrollerar det även
+    // när sessionen är färsk. Med Resend skickas i stället ett bekräftelsemejl.
+    result = await auth.api.deleteUser({
+      body: {
+        password: parsed.data.password,
+        callbackURL: "/account-deleted",
+      },
+      headers: await headers(),
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message: accountErrorMessage(error, "delete-account"),
+    };
+  }
+
+  if (result.message === "Verification email sent") {
+    return {
+      status: "email-sent",
+      message:
+        "Vi har skickat ett mejl med en länk som bekräftar raderingen. Länken gäller i 24 timmar, och du behöver vara inloggad när du klickar på den.",
+    };
+  }
+
+  // Utanför try/catch: redirect kastar ett fel som Next fångar.
+  redirect("/account-deleted");
+}
 
 export type GeminiKeyActionState = {
   status: "idle" | "success" | "error";

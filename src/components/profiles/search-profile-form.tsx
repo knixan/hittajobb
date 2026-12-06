@@ -156,7 +156,7 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
         </FieldSet>
         <Field>
           <FieldLabel htmlFor={`excluded-${profile?.id ?? "new"}`}>
-            Exkludera titlar och nyckelord
+            Exkludera ord i titeln
           </FieldLabel>
           <TagInput
             id={`excluded-${profile?.id ?? "new"}`}
@@ -166,8 +166,8 @@ export function SearchProfileForm({ profile }: SearchProfileFormProps) {
             disabled={pending}
           />
           <FieldDescription>
-            Jobb som uttryckligen innehåller något av dessa värden sorteras
-            bort.
+            Jobb vars titel innehåller något av orden sorteras bort. ”Senior”
+            gäller också ”Seniora”. Annonstexten räknas inte.
           </FieldDescription>
         </Field>
         <Field>
