@@ -18,6 +18,7 @@ export async function saveUserProfileAction(
   formData: FormData,
 ): Promise<UserProfileActionState> {
   const parsed = userProfileSchema.safeParse({
+    about: formData.get("about") ?? "",
     experience: formData.get("experience"),
     education: formData.get("education") ?? "",
     strengths: formData.get("strengths"),

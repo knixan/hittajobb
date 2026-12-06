@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const userProfileSchema = z.object({
+  about: z.string().trim().max(2000, "Max 2 000 tecken."),
   experience: z
     .string()
     .trim()

@@ -26,6 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 type UserProfileFormProps = {
+  about: string;
   experience: string;
   education: string;
   strengths: string;
@@ -42,6 +43,7 @@ const toneOptions = [
 ];
 
 export function UserProfileForm({
+  about,
   experience,
   education,
   strengths,
@@ -70,6 +72,21 @@ export function UserProfileForm({
       <CardContent>
         <form action={formAction}>
           <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="about">Om mig</FieldLabel>
+              <Textarea
+                id="about"
+                name="about"
+                defaultValue={about}
+                placeholder="En kort presentation: vem du är, var du bor och vad som driver dig…"
+                aria-describedby="about-description"
+                disabled={pending}
+              />
+              <FieldDescription id="about-description">
+                Frivilligt.
+              </FieldDescription>
+            </Field>
+
             <Field>
               <FieldLabel htmlFor="experience">Erfarenhet</FieldLabel>
               <Textarea

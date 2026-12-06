@@ -17,7 +17,7 @@ export default function ProfilePage() {
       <PageHeading
         eyebrow="Verktyg"
         title="Om mig"
-        description="Används när du skapar personliga brev. Beskriv din erfarenhet, utbildning, styrkor och vad du söker, så anpassas breven efter dig och annonsen."
+        description="Används när du skapar personliga brev. Berätta kort om dig och beskriv din erfarenhet, utbildning, styrkor och vad du söker, så anpassas breven efter dig och annonsen."
         aside={<UserIcon aria-hidden="true" className="size-8" />}
       />
       <div className="max-w-2xl">
@@ -38,6 +38,7 @@ async function ProfileFormLoader() {
   const profile = await prisma.userProfile.findUnique({
     where: { userId: user.id },
     select: {
+      about: true,
       experience: true,
       education: true,
       strengths: true,
@@ -48,6 +49,7 @@ async function ProfileFormLoader() {
 
   return (
     <UserProfileForm
+      about={profile?.about ?? ""}
       experience={profile?.experience ?? ""}
       education={profile?.education ?? ""}
       strengths={profile?.strengths ?? ""}

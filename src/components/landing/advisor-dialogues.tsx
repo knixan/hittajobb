@@ -2,11 +2,18 @@ import { cn } from "@/lib/utils";
 
 type Speaker = "advisor" | "me";
 
-type Line = { speaker: Speaker; text: string };
+type Line = {
+  speaker: Speaker;
+  text: string;
+  /** Scenanvisning som visas kursivt under repliken. */
+  action?: string;
+  /** Tanke i stället för något som sägs högt. */
+  thought?: boolean;
+};
 
 const speakerName: Record<Speaker, string> = {
   advisor: "Arbetsförmedlaren",
-  me: "Jag",
+  me: "Deltagare",
 };
 
 const dialogues: Line[][] = [
@@ -78,6 +85,24 @@ const dialogues: Line[][] = [
       text: "Ska jag ta två år till av studielån från CSN för det? Det är orimligt!",
     },
   ],
+  [
+    { speaker: "advisor", text: "Hur går det för dig?" },
+    {
+      speaker: "me",
+      text: "Det går ganska bra! Jag har sökt ca 30 jobb och varit på två intervjuer den här månaden.",
+    },
+    {
+      speaker: "advisor",
+      text: "WOW, så fantastiskt! Vilka företag?",
+      action:
+        "Tar fram blocket och pennan. Den kommande eventuella BONUSEN dunkar som hjärtan i ögonen, som på en Cartoon Network-figur.",
+    },
+    {
+      speaker: "me",
+      thought: true,
+      text: "En bonus till företaget, som inte har gjort något ansträngande för att få den, när deltagaren själv gör allt jobb.",
+    },
+  ],
 ];
 
 export function AdvisorDialogues() {
@@ -110,17 +135,25 @@ export function AdvisorDialogues() {
               >
                 <span className="px-1 text-xs font-medium text-muted-foreground">
                   {speakerName[line.speaker]}
+                  {line.thought ? " tänker" : null}
                 </span>
                 <p
                   className={cn(
                     "rounded-[1.25rem] px-4 py-2.5 text-sm leading-6",
-                    line.speaker === "me"
-                      ? "rounded-br-sm bg-brand-purple text-white"
-                      : "rounded-bl-sm border border-brand-purple/15 bg-white text-foreground",
+                    line.thought
+                      ? "border-2 border-dashed border-brand-purple/40 bg-accent italic text-accent-foreground"
+                      : line.speaker === "me"
+                        ? "rounded-br-sm bg-brand-purple text-white"
+                        : "rounded-bl-sm border border-brand-purple/15 bg-white text-foreground",
                   )}
                 >
                   {line.text}
                 </p>
+                {line.action ? (
+                  <p className="px-1 text-xs italic leading-5 text-muted-foreground">
+                    ({line.action})
+                  </p>
+                ) : null}
               </li>
             ))}
           </ol>

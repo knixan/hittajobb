@@ -213,6 +213,8 @@ model Account {
 model UserProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
+  /// Frivillig. Kort presentation av användaren, används i personliga brev.
+  about          String   @default("") @db.Text
   experience     String   @db.Text
   /// Frivillig. Används i personliga brev.
   education      String   @default("") @db.Text
