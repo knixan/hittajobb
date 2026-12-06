@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SearchCheckIcon, SparklesIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
+import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
 import {
   LandingCallToAction,
   LandingHeaderLink,
@@ -94,17 +95,18 @@ export function Hero() {
             />
             <div className="story-speech-bubble absolute left-[43%] top-[6%] hidden max-w-[15rem] -rotate-3 rounded-[1.35rem] border border-brand-purple/15 bg-white/95 p-4 text-sm font-semibold leading-5 text-foreground shadow-lg lg:block">
               <span className="mb-1 block text-xs font-medium text-brand-purple">
-                Välmenande råd
+                Rusta och matcha
               </span>
-              ”Har du testat att söka lite bredare? Något jobb finns det väl
-              alltid!”
+              ”Det är ju så fantastiskt! Du kan jobba på McDonald’s!”
             </div>
           </div>
           <p className="rounded-2xl bg-white/85 p-4 text-sm font-medium shadow-sm lg:hidden">
-            Välmenande råd: ”Har du testat att söka lite bredare? Något jobb
-            finns det väl alltid!”
+            Rusta och matcha: ”Det är ju så fantastiskt! Du kan jobba på
+            McDonald’s!”
           </p>
         </section>
+
+        <AdvisorDialogues />
       </div>
     </div>
   );
