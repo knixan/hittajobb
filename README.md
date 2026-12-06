@@ -131,16 +131,16 @@ dygn; ett tätare schema stoppar driftsättningen.
 
 **Miljövariabler** (Project Settings → Environment Variables):
 
-| Variabel                       | Krävs      | Kommentar                                                        |
-| ------------------------------ | ---------- | ---------------------------------------------------------------- |
-| `DATABASE_URL`                 | ja         | Neons adress med `-pooler`, används av appen                     |
-| `DIRECT_URL`                   | rekommend. | Samma adress utan `-pooler`, används bara för migreringar        |
-| `BETTER_AUTH_SECRET`           | ja         | Minst 32 slumpmässiga tecken                                     |
-| `BETTER_AUTH_URL`              | ja         | Den riktiga adressen, t.ex. `https://jobbsamlaren.se`            |
-| `GEMINI_ENCRYPTION_KEY`        | ja         | Base64-kodad 32-byte-nyckel. Utan den går nycklar inte att spara |
-| `GEMINI_MODEL`                 | nej        | Standard `gemini-3.5-flash`                                      |
-| `RESEND_API_KEY`, `EMAIL_FROM` | nej        | Slår på Glömt lösenord och mejlbekräftad radering                |
-| `CRON_SECRET`                  | nej        | Bara om automatisk hämtning slås på. Läses vid bygget            |
+| Variabel                       | Krävs      | Kommentar                                                                      |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`                 | ja         | Neons adress med `-pooler`, används av appen                                   |
+| `DIRECT_URL`                   | rekommend. | Samma adress utan `-pooler`, används bara för migreringar                      |
+| `BETTER_AUTH_SECRET`           | ja         | Minst 32 slumpmässiga tecken                                                   |
+| `BETTER_AUTH_URL`              | ja         | Den riktiga adressen, t.ex. `https://jobbsamlaren.se`                          |
+| `GEMINI_ENCRYPTION_KEY`        | ja         | Base64-kodad 32-byte-nyckel. Utan den går nycklar inte att spara               |
+| `GEMINI_MODEL`                 | nej        | Standard `gemini-3.5-flash`                                                    |
+| `RESEND_API_KEY`, `EMAIL_FROM` | nej        | Slår på Glömt lösenord och mejlbekräftad radering                              |
+| `CRON_SECRET`                  | nej        | Bara om automatisk hämtning slås på. Läses vid bygget: ny deploy efter ändring |
 
 **Migreringar.** Vercel kör `npm run vercel-build`, som kör
 `prisma migrate deploy` före `next build`, men bara när
