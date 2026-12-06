@@ -2,7 +2,9 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { AiRequirement } from "@/lib/ai-requirements";
 import {
+  ArrowRightIcon,
   CopyIcon,
   EllipsisIcon,
   PenLineIcon,
@@ -35,6 +37,11 @@ type JobCardMenuProps = {
   jobTitle: string;
 };
 
+type AiRequirements = {
+  classify: AiRequirement | null;
+  coverLetter: AiRequirement | null;
+};
+
 const NETWORK_ERROR =
   "Kunde inte nå servern. Kontrollera din internetanslutning.";
 
@@ -43,7 +50,8 @@ export function JobCardMenu({
   jobId,
   searchProfileId,
   jobTitle,
-}: JobCardMenuProps) {
+  requirements,
+}: JobCardMenuProps & { requirements: AiRequirements }) {
   const router = useRouter();
   const [classifying, setClassifying] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -51,6 +59,7 @@ export function JobCardMenu({
   const [letter, setLetter] = useState<LetterState | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const rankPending = classifying || refreshing;
+  const missing = requirements.classify ?? requirements.coverLetter;
 
   async function classify() {
     if (rankPending) return;
@@ -134,17 +143,29 @@ export function JobCardMenu({
           }
         />
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem disabled={rankPending} onClick={classify}>
+          <DropdownMenuItem
+            disabled={rankPending || requirements.classify !== null}
+            onClick={classify}
+          >
             <SparklesIcon aria-hidden="true" />
-            AI-ranka
+            <ItemLabel label="AI-ranka" requirement={requirements.classify} />
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={letter !== null}
+            disabled={letter !== null || requirements.coverLetter !== null}
             onClick={openCoverLetter}
           >
             <PenLineIcon aria-hidden="true" />
-            Personligt brev
+            <ItemLabel
+              label="Personligt brev"
+              requirement={requirements.coverLetter}
+            />
           </DropdownMenuItem>
+          {missing ? (
+            <DropdownMenuItem onClick={() => router.push(missing.href)}>
+              <ArrowRightIcon aria-hidden="true" />
+              {missing.linkLabel}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -171,6 +192,26 @@ export function JobCardMenu({
         jobTitle={jobTitle}
       />
     </div>
+  );
+}
+
+/** Menyval med förklaring när något krävs först. */
+function ItemLabel({
+  label,
+  requirement,
+}: {
+  label: string;
+  requirement: AiRequirement | null;
+}) {
+  return (
+    <span className="flex flex-col">
+      {label}
+      {requirement ? (
+        <span className="text-xs text-muted-foreground">
+          {requirement.reason}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

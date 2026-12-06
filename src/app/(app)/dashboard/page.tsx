@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
-import { BriefcaseBusinessIcon } from "lucide-react";
+import { BriefcaseBusinessIcon, SparklesIcon } from "lucide-react";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { PageHeading } from "@/components/app/page-heading";
@@ -11,6 +11,7 @@ import { JobCard } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { StatusTabs } from "@/components/jobs/status-tabs";
 import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -19,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { aiRequirements } from "@/lib/ai-requirements";
 import {
   clearableMatchesWhere,
   parseStatusTab,
@@ -164,7 +166,13 @@ async function DashboardResults({
     ],
   };
 
-  const [matches, groupedCounts, clearableCount] = await Promise.all([
+  const [
+    matches,
+    groupedCounts,
+    clearableCount,
+    geminiCredential,
+    userProfile,
+  ] = await Promise.all([
     prisma.jobMatch.findMany({
       where: { AND: [baseWhere, statusTabWhere(tab)] },
       // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
@@ -192,7 +200,20 @@ async function DashboardResults({
     prisma.jobMatch.count({
       where: { AND: [baseWhere, clearableMatchesWhere] },
     }),
+    prisma.geminiCredential.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    }),
+    prisma.userProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    }),
   ]);
+  const requirements = aiRequirements({
+    hasGeminiKey: geminiCredential !== null,
+    hasUserProfile: userProfile !== null,
+  });
+  const missingForAi = requirements.classify ?? requirements.coverLetter;
 
   const counts = Object.fromEntries(
     STATUS_TABS.map(({ value }) => [value, 0]),
@@ -253,6 +274,28 @@ async function DashboardResults({
 
       <JobFilters filters={filters} sources={sources} />
 
+      {missingForAi ? (
+        <Alert>
+          <SparklesIcon aria-hidden="true" />
+          <AlertTitle>
+            {requirements.classify
+              ? "AI-ranka och Personligt brev kräver en Gemini-nyckel"
+              : "Personligt brev kräver att Min profil är ifylld"}
+          </AlertTitle>
+          <AlertDescription>
+            {requirements.classify
+              ? "Med din egen nyckel från Google AI Studio kan jobben rankas mot profilen och du kan få förslag på personliga brev."
+              : "Breven skrivs utifrån din erfarenhet, dina styrkor och vad du söker."}{" "}
+            <Link
+              href={missingForAi.href}
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {missingForAi.linkLabel}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       <StatusTabs active={tab} counts={counts} hrefFor={hrefForTab} />
 
       <div className="flex items-center justify-between">
@@ -287,6 +330,7 @@ async function DashboardResults({
               key={match.jobId}
               match={match}
               startOfToday={startOfToday}
+              aiRequirements={requirements}
             />
           ))}
           {matches.length < counts[tab] && query.visa < MAX_SHOWN ? (

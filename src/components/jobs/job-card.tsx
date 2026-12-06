@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { aiRequirements } from "@/lib/ai-requirements";
 import type { JobProgressValue } from "@/lib/job-status";
 
 export type JobCardMatch = {
@@ -41,9 +42,10 @@ export type JobCardMatch = {
 type JobCardProps = {
   match: JobCardMatch;
   startOfToday: Date;
+  aiRequirements: ReturnType<typeof aiRequirements>;
 };
 
-export function JobCard({ match, startOfToday }: JobCardProps) {
+export function JobCard({ match, startOfToday, aiRequirements }: JobCardProps) {
   const { job } = match;
   const seniority = match.seniority ? seniorityLabel(match.seniority) : null;
 
@@ -129,6 +131,7 @@ export function JobCard({ match, startOfToday }: JobCardProps) {
             jobId={match.jobId}
             searchProfileId={match.searchProfileId}
             jobTitle={job.title}
+            requirements={aiRequirements}
           />
           <OpenJobLink
             jobId={match.jobId}
