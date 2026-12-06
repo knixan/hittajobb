@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   BriefcaseBusinessIcon,
   CheckCircle2Icon,
@@ -114,6 +115,15 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
+
+      <Image
+        src="/image/sverigekarta-jobbalg.webp"
+        alt="En älg letar jobb med förstoringsglas på en liggande Sverigekarta."
+        width={1152}
+        height={461}
+        sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
+        className="mx-auto h-auto w-full max-w-xl"
+      />
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
