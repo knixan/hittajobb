@@ -8,9 +8,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { PageHeading } from "@/components/app/page-heading";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { JobCard } from "@/components/jobs/job-card";
+import { JobFilters } from "@/components/jobs/job-filters";
 import { StatusTabs } from "@/components/jobs/status-tabs";
 import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -27,19 +28,20 @@ import {
   type StatusTab,
 } from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
+import {
+  dashboardHref,
+  MAX_SHOWN,
+  PAGE_SIZE,
+  parseDashboardFilters,
+} from "@/lib/validation/dashboard-filters";
 import { requireCurrentUser } from "@/lib/session";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dina jobb" };
 
-type DashboardSearchParams = Promise<{
-  profile?: string;
-  location?: string;
-  workplace?: string;
-  source?: string;
-  sort?: string;
-  status?: string;
-}>;
+type DashboardSearchParams = Promise<
+  Record<string, string | string[] | undefined>
+>;
 
 export default function DashboardPage({
   searchParams,
@@ -68,7 +70,11 @@ async function DashboardResults({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const [user, query] = await Promise.all([requireCurrentUser(), searchParams]);
+  const [user, rawQuery] = await Promise.all([
+    requireCurrentUser(),
+    searchParams,
+  ]);
+  const query = parseDashboardFilters(rawQuery);
   const profiles = await prisma.searchProfile.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "asc" },
@@ -101,11 +107,7 @@ async function DashboardResults({
     profiles.find((profile) => profile.id === query.profile) ?? profiles[0];
   if (!selectedProfile) return null;
 
-  const workplace = ["REMOTE", "HYBRID", "ONSITE"].includes(
-    query.workplace ?? "",
-  )
-    ? (query.workplace as "REMOTE" | "HYBRID" | "ONSITE")
-    : undefined;
+  const workplace = query.workplace;
   const tab = parseStatusTab(query.status);
   await io();
   const startOfToday = new Date();
@@ -117,6 +119,14 @@ async function DashboardResults({
     searchProfile: { userId: user.id },
     hiddenAt: null,
     job: {
+      ...(query.q
+        ? {
+            OR: [
+              { title: { contains: query.q, mode: "insensitive" as const } },
+              { company: { contains: query.q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
       ...(query.location
         ? {
             location: {
@@ -171,7 +181,7 @@ async function DashboardResults({
               { job: { publishedAt: { sort: "desc", nulls: "last" } } },
               { job: { firstSeenAt: "desc" } },
             ],
-      take: 100,
+      take: query.visa,
       include: { job: { include: { source: true } } },
     }),
     prisma.jobMatch.groupBy({
@@ -191,20 +201,10 @@ async function DashboardResults({
     counts[statusTabOf(row)] += row._count._all;
   }
 
-  const filterParams = {
-    profile: selectedProfile.id,
-    location: query.location,
-    workplace: query.workplace,
-    source: query.source,
-    sort: query.sort,
-  };
-  const hrefForTab = (status: StatusTab) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries({ ...filterParams, status })) {
-      if (value) params.set(key, value);
-    }
-    return `/dashboard?${params}`;
-  };
+  const filters = { ...query, profile: selectedProfile.id, status: tab };
+  // Byte av flik börjar om från första sidan.
+  const hrefForTab = (status: StatusTab) =>
+    dashboardHref({ ...filters, status, visa: undefined });
 
   const sources = await prisma.jobSource.findMany({
     where: {
@@ -251,52 +251,7 @@ async function DashboardResults({
         }
       />
 
-      <form
-        className="grid gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_12px_35px_-28px_rgba(47,37,75,0.5)] md:grid-cols-2 lg:grid-cols-6"
-        method="get"
-      >
-        <input type="hidden" name="profile" value={selectedProfile.id} />
-        <input
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          name="location"
-          defaultValue={query.location}
-          placeholder="Filtrera plats"
-        />
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
-          name="workplace"
-          defaultValue={query.workplace ?? ""}
-        >
-          <option value="">Alla arbetsformer</option>
-          <option value="REMOTE">Distans</option>
-          <option value="HYBRID">Hybrid</option>
-          <option value="ONSITE">På plats</option>
-        </select>
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
-          name="source"
-          defaultValue={query.source ?? ""}
-        >
-          <option value="">Alla källor</option>
-          {sources.map((source) => (
-            <option key={source.slug} value={source.slug}>
-              {source.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
-          name="sort"
-          defaultValue={query.sort ?? "relevance"}
-        >
-          <option value="relevance">Högst relevans</option>
-          <option value="date">Nyast först</option>
-        </select>
-        <input type="hidden" name="status" value={tab} />
-        <Button type="submit" size="sm">
-          Filtrera
-        </Button>
-      </form>
+      <JobFilters filters={filters} sources={sources} />
 
       <StatusTabs active={tab} counts={counts} hrefFor={hrefForTab} />
 
@@ -334,6 +289,18 @@ async function DashboardResults({
               startOfToday={startOfToday}
             />
           ))}
+          {matches.length < counts[tab] && query.visa < MAX_SHOWN ? (
+            <Link
+              href={dashboardHref({ ...filters, visa: query.visa + PAGE_SIZE })}
+              scroll={false}
+              className={buttonVariants({
+                variant: "outline",
+                className: "justify-self-center",
+              })}
+            >
+              Visa fler ({counts[tab] - matches.length} till)
+            </Link>
+          ) : null}
         </section>
       )}
     </div>
