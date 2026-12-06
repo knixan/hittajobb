@@ -7,6 +7,7 @@ import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
 import { DonateCard } from "@/components/landing/donate-card";
 import { Faq } from "@/components/landing/faq";
 import { HeroSteps } from "@/components/landing/hero-steps";
+import { HowItWorks } from "@/components/landing/how-it-works";
 import {
   LandingCallToAction,
   SignedOutCallToAction,
@@ -91,6 +92,7 @@ export function Hero() {
         </section>
 
         <AdvisorDialogues />
+        <HowItWorks />
         <DonateCard />
         <Faq />
       </div>

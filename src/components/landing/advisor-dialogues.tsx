@@ -1,3 +1,15 @@
+"use client";
+
+import * as React from "react";
+
+import {
+  Carousel,
+  type CarouselApi,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
 type Speaker = "advisor" | "me";
@@ -106,6 +118,23 @@ const dialogues: Line[][] = [
 ];
 
 export function AdvisorDialogues() {
+  const [api, setApi] = React.useState<CarouselApi>();
+  const [current, setCurrent] = React.useState(1);
+
+  React.useEffect(() => {
+    if (!api) return;
+
+    const updateCurrent = () => setCurrent(api.selectedScrollSnap() + 1);
+    updateCurrent();
+    api.on("select", updateCurrent);
+    api.on("reInit", updateCurrent);
+
+    return () => {
+      api.off("select", updateCurrent);
+      api.off("reInit", updateCurrent);
+    };
+  }, [api]);
+
   return (
     <section aria-labelledby="dialogues-title" className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -116,49 +145,71 @@ export function AdvisorDialogues() {
           id="dialogues-title"
           className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
         >
-          Låt inte inkompetenta arbetsförmedlare trycka ner dig!
+          Låt inte inkompetenta arbetsförmedlare från Rusta &amp; Matcha trycka
+          ner dig!
         </h2>
       </div>
-      <div className="columns-1 gap-5 md:columns-2">
-        {dialogues.map((lines, index) => (
-          <ol
-            key={index}
-            className="mb-5 flex break-inside-avoid flex-col gap-3 rounded-[1.75rem] border border-border/70 bg-card/70 p-5 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)]"
-          >
-            {lines.map((line, lineIndex) => (
-              <li
-                key={lineIndex}
-                className={cn(
-                  "flex max-w-[85%] flex-col gap-1",
-                  line.speaker === "me" ? "self-end items-end" : "self-start",
-                )}
-              >
-                <span className="px-1 text-xs font-medium text-muted-foreground">
-                  {speakerName[line.speaker]}
-                  {line.thought ? " tänker" : null}
-                </span>
-                <p
-                  className={cn(
-                    "rounded-[1.25rem] px-4 py-2.5 text-sm leading-6",
-                    line.thought
-                      ? "border-2 border-dashed border-brand-purple/40 bg-accent italic text-accent-foreground"
-                      : line.speaker === "me"
-                        ? "rounded-br-sm bg-primary text-primary-foreground"
-                        : "rounded-bl-sm border border-brand-purple/15 bg-card text-card-foreground",
-                  )}
-                >
-                  {line.text}
-                </p>
-                {line.action ? (
-                  <p className="px-1 text-xs italic leading-5 text-muted-foreground">
-                    ({line.action})
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        ))}
-      </div>
+      <Carousel
+        setApi={setApi}
+        opts={{ align: "start" }}
+        aria-label="Samtal ur verkligheten"
+        className="px-11 sm:px-14"
+      >
+        <CarouselContent className="items-stretch">
+          {dialogues.map((lines, index) => (
+            <CarouselItem
+              key={index}
+              className="flex"
+              aria-label={`Samtal ${index + 1} av ${dialogues.length}`}
+            >
+              <ol className="flex min-h-[32rem] w-full flex-col gap-3 rounded-[1.75rem] border border-border/70 bg-card/70 p-5 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)] sm:min-h-[28rem] sm:p-7">
+                {lines.map((line, lineIndex) => (
+                  <li
+                    key={lineIndex}
+                    className={cn(
+                      "flex max-w-[88%] flex-col gap-1 sm:max-w-[82%]",
+                      line.speaker === "me"
+                        ? "self-end items-end"
+                        : "self-start",
+                    )}
+                  >
+                    <span className="px-1 text-xs font-medium text-muted-foreground">
+                      {speakerName[line.speaker]}
+                      {line.thought ? " tänker" : null}
+                    </span>
+                    <p
+                      className={cn(
+                        "rounded-[1.25rem] px-4 py-2.5 text-sm leading-6",
+                        line.thought
+                          ? "border-2 border-dashed border-brand-purple/40 bg-accent italic text-accent-foreground"
+                          : line.speaker === "me"
+                            ? "rounded-br-sm bg-primary text-primary-foreground"
+                            : "rounded-bl-sm border border-brand-purple/15 bg-card text-card-foreground",
+                      )}
+                    >
+                      {line.text}
+                    </p>
+                    {line.action ? (
+                      <p className="px-1 text-xs italic leading-5 text-muted-foreground">
+                        ({line.action})
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious className="!left-0" />
+        <CarouselNext className="!right-0" />
+      </Carousel>
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        className="text-center text-sm font-medium text-muted-foreground"
+      >
+        {current} / {dialogues.length}
+      </p>
     </section>
   );
 }
