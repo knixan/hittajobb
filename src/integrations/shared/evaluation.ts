@@ -1,3 +1,4 @@
+import { termMatches } from "@/integrations/shared/term-matching";
 import { isWorkplaceLocation } from "@/lib/job-sources";
 
 /** Hittar det högsta erfarenhetskravet i en text (svenska och engelska). */
@@ -17,16 +18,23 @@ export function searchLocations(locations: string[]) {
   return locations.filter((location) => !isWorkplaceLocation(location));
 }
 
-/** Roller och nyckelord som förekommer i texten (skiftlägesokänsligt). */
+/**
+ * Roller och nyckelord som förekommer i texten (skiftlägesokänsligt). Roller
+ * matchas också mot titeln med synonymer, så rollen "Frontendutvecklare"
+ * räknas för titeln "Frontend Developer".
+ */
 export function findMatchedTerms(
   profile: { roles: string[]; keywords: string[] },
   text: string,
+  title = "",
 ) {
   const normalizedText = text.toLocaleLowerCase("sv-SE");
   const includes = (term: string) =>
     term.trim() !== "" &&
     normalizedText.includes(term.trim().toLocaleLowerCase("sv-SE"));
-  const roles = profile.roles.filter(includes);
+  const roles = profile.roles.filter(
+    (role) => includes(role) || termMatches(role, title),
+  );
   const keywords = profile.keywords.filter(includes);
   return { roles, keywords, score: roles.length * 2 + keywords.length };
 }
@@ -77,7 +85,7 @@ export function evaluateHit(
 ) {
   const text = `${hit.title}\n${hit.description ?? ""}`;
   const lowerText = text.toLocaleLowerCase("sv-SE");
-  const matched = findMatchedTerms(profile, text);
+  const matched = findMatchedTerms(profile, text, hit.title);
   const exclusions: string[] = [];
 
   const excludedTerm = profile.excludedTerms.find((term) =>

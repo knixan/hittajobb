@@ -23,8 +23,9 @@ export const JOB_SOURCE_OPTIONS = [
   },
   {
     slug: "teamtailor",
-    label: "Teamtailor-sidor",
-    name: "Teamtailor-karriärsidor",
+    // Bara tre fasta bolag, inte alla Teamtailor-sidor (se TEAMTAILOR_SITES).
+    label: "Konsultbolag (Job Solution, Nexer, Ants)",
+    name: "Konsultbolag (Job Solution, Nexer, Ants)",
     baseUrl: "https://www.teamtailor.com",
     kind: "SCRAPER",
   },

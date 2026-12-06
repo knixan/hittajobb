@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 import {
   searchTeamtailorSite,
   TEAMTAILOR_SITES,
+  matchesProfile,
 } from "@/integrations/teamtailor/client";
 
 describe("Teamtailor client", () => {
@@ -69,5 +70,25 @@ describe("Teamtailor client", () => {
 
     expect(result.hits).toEqual([]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Teamtailor-matchning på kortet", () => {
+  it("hittar en engelsk titel för en svensk roll", () => {
+    expect(
+      matchesProfile("frontend developer stockholm", {
+        keywords: ["Frontendutvecklare"],
+        locations: ["Stockholm"],
+      }),
+    ).toBe(true);
+  });
+
+  it("kräver fortfarande att orten stämmer", () => {
+    expect(
+      matchesProfile("frontend developer göteborg", {
+        keywords: ["Frontendutvecklare"],
+        locations: ["Stockholm"],
+      }),
+    ).toBe(false);
   });
 });

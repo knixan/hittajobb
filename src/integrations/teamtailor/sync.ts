@@ -4,17 +4,14 @@ import {
   searchTeamtailorSite,
   TEAMTAILOR_SITES,
 } from "@/integrations/teamtailor/client";
+import { getJobSource } from "@/lib/job-sources";
 import {
   syncScrapedSourceForProfile,
   type ScrapedJobHit,
 } from "@/integrations/shared/scraped-sync";
 
-const SOURCE = {
-  slug: "teamtailor",
-  name: "Teamtailor-karriärsidor",
-  baseUrl: "https://www.teamtailor.com",
-  kind: "SCRAPER" as const,
-};
+const { slug, name, baseUrl, kind } = getJobSource("teamtailor");
+const SOURCE = { slug, name, baseUrl, kind };
 
 export function syncTeamtailorForProfile(userId: string, profileId: string) {
   return syncScrapedSourceForProfile({
@@ -51,6 +48,7 @@ export function syncTeamtailorForProfile(userId: string, profileId: string) {
       }
       return [...hits.values()];
     },
-    reason: "Matchade Teamtailor-profilens roller, nyckelord och plats.",
+    reason:
+      "Matchade profilens roller, nyckelord och plats hos ett konsultbolag.",
   });
 }

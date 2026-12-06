@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { cleanHtml } from "@/integrations/shared/html";
+import { termMatches } from "@/integrations/shared/term-matching";
 
 export const TEAMTAILOR_SITES = [
   {
@@ -114,13 +115,15 @@ async function findMatchingJobUrls(
   return [...urls];
 }
 
-function matchesProfile(
+/**
+ * Kortets text (titel och ort) mot profilen. Roller matchas med synonymer, så
+ * "Frontendutvecklare" hittar "Frontend Developer".
+ */
+export function matchesProfile(
   text: string,
   { keywords, locations }: { keywords: string[]; locations: string[] },
 ) {
-  const keywordMatch = keywords.some((value) =>
-    text.includes(value.toLocaleLowerCase("sv-SE")),
-  );
+  const keywordMatch = keywords.some((value) => termMatches(value, text));
   const locationMatch =
     locations.length === 0 ||
     locations.some((value) => text.includes(value.toLocaleLowerCase("sv-SE")));

@@ -154,6 +154,25 @@ describe("Platsbanken sync", () => {
     );
   });
 
+  it("räknar en svensk roll mot en engelsk titel", () => {
+    const evaluation = evaluateHit(
+      {
+        roles: ["Frontendutvecklare"],
+        keywords: [],
+        workplaceTypes: [],
+        excludedTerms: [],
+        maxExperienceYears: null,
+      },
+      { title: "Senior Frontend Developer", description: "Bygg webbappar." },
+      "Hämtad.",
+    );
+
+    expect(evaluation.keywordScore).toBe(2);
+    expect(evaluation.reasons).toContain(
+      "Matchande roller: Frontendutvecklare.",
+    );
+  });
+
   it("exkluderar arbetsformer som profilen inte valt", () => {
     const evaluation = evaluateHit(
       {
