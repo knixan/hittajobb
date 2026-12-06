@@ -109,15 +109,15 @@ model JobMatch {
   /// AI-klassificeringens bedömning för den här profilen.
   techStack       String[]
   /// Antal matchande roller (x2) och nyckelord. Sorterar jobb som AI inte rankat.
-  keywordScore    Int           @default(0)
-  progress        JobProgress   @default(UNREAD)
-  starred         Boolean       @default(false)
+  keywordScore    Int            @default(0)
+  progress        JobProgress    @default(UNREAD)
+  starred         Boolean        @default(false)
   /// Satt när användaren tagit bort jobbet från listan. Synken visar det aldrig igen.
   hiddenAt        DateTime?
-  matchedAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  searchProfile   SearchProfile @relation(fields: [searchProfileId], references: [id], onDelete: Cascade)
-  job             Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  matchedAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  searchProfile   SearchProfile  @relation(fields: [searchProfileId], references: [id], onDelete: Cascade)
+  job             Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@id([searchProfileId, jobId])
   @@index([progress, relevanceScore])
@@ -209,6 +209,8 @@ model UserProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
   experience     String   @db.Text
+  /// Frivillig. Används i personliga brev.
+  education      String   @default("") @db.Text
   strengths      String   @db.Text
   lookingFor     String   @db.Text
   tonePreference String   @default("professionell")

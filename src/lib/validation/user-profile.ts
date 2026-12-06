@@ -6,6 +6,7 @@ export const userProfileSchema = z.object({
     .trim()
     .min(10, "Beskriv din erfarenhet (minst 10 tecken).")
     .max(5000, "Max 5 000 tecken."),
+  education: z.string().trim().max(3000, "Max 3 000 tecken."),
   strengths: z
     .string()
     .trim()

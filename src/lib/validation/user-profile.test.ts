@@ -5,6 +5,7 @@ import { userProfileSchema } from "@/lib/validation/user-profile";
 describe("Validering av användarprofil", () => {
   const valid = {
     experience: "Fem års erfarenhet som frontendutvecklare.",
+    education: "YH-utbildning till frontendutvecklare 2024–2026.",
     strengths: "React, TypeScript och tillgänglighet.",
     lookingFor: "En produktnära roll med modernt teknikval.",
     tonePreference: "professionell",
@@ -66,6 +67,20 @@ describe("Validering av användarprofil", () => {
         userProfileSchema.safeParse({ ...valid, tonePreference: tone }).success,
       ).toBe(true);
     }
+  });
+
+  it("godkänner tom utbildning eftersom fältet är frivilligt", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, education: "   " }).data
+        ?.education,
+    ).toBe("");
+  });
+
+  it("avvisar utbildningstext som är för lång", () => {
+    expect(
+      userProfileSchema.safeParse({ ...valid, education: "a".repeat(3001) })
+        .success,
+    ).toBe(false);
   });
 
   it("avvisar erfarenhetstext som är för lång", () => {

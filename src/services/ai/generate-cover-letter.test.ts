@@ -39,6 +39,7 @@ const validJob = {
 
 const validProfile = {
   experience: "Fem års erfarenhet som frontendutvecklare.",
+  education: "YH-utbildning till frontendutvecklare 2024–2026.",
   strengths: "React, TypeScript och tillgänglighet.",
   lookingFor: "En produktnära roll med modernt teknikval.",
   tonePreference: "professionell",
@@ -71,6 +72,27 @@ describe("Generera personligt brev med Gemini", () => {
     expect(result.coverLetter).toBe(validLetter);
     expect(mocks.getClient).toHaveBeenCalledWith("user-1");
     expect(result).toEqual({ coverLetter: validLetter });
+  });
+
+  it("tar med utbildningen i prompten", async () => {
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain(
+      "- Utbildning: YH-utbildning till frontendutvecklare 2024–2026.",
+    );
+  });
+
+  it("skriver Ej angiven när utbildningen är tom", async () => {
+    mocks.findUniqueProfile.mockResolvedValueOnce({
+      ...validProfile,
+      education: "",
+    });
+
+    await generateCoverLetterForUser("user-1", "job-1", "profile-1");
+
+    const prompt = mocks.generateContent.mock.calls[0]?.[0].contents as string;
+    expect(prompt).toContain("- Utbildning: Ej angiven");
   });
 
   it("kastar fel om jobbmatchningen inte hittas", async () => {

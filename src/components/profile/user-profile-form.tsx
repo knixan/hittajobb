@@ -16,12 +16,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 type UserProfileFormProps = {
   experience: string;
+  education: string;
   strengths: string;
   lookingFor: string;
   tonePreference: string;
@@ -36,6 +42,7 @@ const toneOptions = [
 
 export function UserProfileForm({
   experience,
+  education,
   strengths,
   lookingFor,
   tonePreference,
@@ -72,6 +79,21 @@ export function UserProfileForm({
                 required
                 disabled={pending}
               />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="education">Utbildning</FieldLabel>
+              <Textarea
+                id="education"
+                name="education"
+                defaultValue={education}
+                placeholder="Utbildningar, kurser och examen, t.ex. YH-utbildning till frontendutvecklare 2024–2026…"
+                aria-describedby="education-description"
+                disabled={pending}
+              />
+              <FieldDescription id="education-description">
+                Frivilligt.
+              </FieldDescription>
             </Field>
 
             <Field>

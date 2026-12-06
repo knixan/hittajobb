@@ -39,6 +39,7 @@ async function ProfileFormLoader() {
     where: { userId: user.id },
     select: {
       experience: true,
+      education: true,
       strengths: true,
       lookingFor: true,
       tonePreference: true,
@@ -48,6 +49,7 @@ async function ProfileFormLoader() {
   return (
     <UserProfileForm
       experience={profile?.experience ?? ""}
+      education={profile?.education ?? ""}
       strengths={profile?.strengths ?? ""}
       lookingFor={profile?.lookingFor ?? ""}
       tonePreference={profile?.tonePreference ?? "professionell"}
