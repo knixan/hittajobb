@@ -1,3 +1,4 @@
+import type { DueProfilesSyncSummary } from "@/integrations/shared/sync-due-profiles";
 import type { ProfileSyncResult } from "@/integrations/shared/sync-registry";
 import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 
@@ -63,4 +64,32 @@ export function syncMessage({ sources }: ProfileSyncResult): SyncMessage {
     };
   }
   return { status: "success", message };
+}
+
+/**
+ * Sammanfattning efter "Starta synk nu" på /admin. Bara antal: profilnamn och
+ * källornas interna fel visas aldrig.
+ */
+export function dueProfilesSyncMessage({
+  synced,
+  skipped,
+  results,
+}: DueProfilesSyncSummary): SyncMessage {
+  if (synced === 0 && skipped === 0) {
+    return { status: "warning", message: "Det finns inga aktiva sökprofiler." };
+  }
+
+  const saved = results.reduce((total, result) => total + result.saved, 0);
+  const failed = results.filter((result) => result.error !== null).length;
+  const parts = [
+    `${synced} ${synced === 1 ? "profil" : "profiler"} synkade`,
+    `${saved} jobb sparade`,
+    failed > 0 ? `${failed} fel` : null,
+    skipped > 0 ? `${skipped} väntar till nästa körning` : null,
+  ].filter(Boolean);
+
+  return {
+    status: failed > 0 || skipped > 0 ? "warning" : "success",
+    message: `${parts.join(", ")}.`,
+  };
 }

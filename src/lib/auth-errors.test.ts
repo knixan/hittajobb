@@ -39,6 +39,12 @@ describe("svenska felmeddelanden vid inloggning", () => {
     ).toBe("Lösenordet stämmer inte.");
   });
 
+  it("säger att ett spärrat konto är spärrat", () => {
+    expect(
+      authErrorMessage({ code: "BANNED_USER", status: 403 }, "sign-in"),
+    ).toBe("Ditt konto är spärrat. Kontakta oss om du tror att det är fel.");
+  });
+
   it("översätter en ogiltig återställningslänk", () => {
     expect(
       authErrorMessage({ code: "INVALID_TOKEN" }, "reset-password"),

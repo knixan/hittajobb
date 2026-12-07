@@ -31,6 +31,9 @@ export function authErrorMessage(
   if (error.status === 429) {
     return "För många försök. Vänta en stund och försök igen.";
   }
+  if (code === "BANNED_USER") {
+    return "Ditt konto är spärrat. Kontakta oss om du tror att det är fel.";
+  }
   if (code.includes("INVALID_EMAIL_OR_PASSWORD")) {
     return "Fel e-post eller lösenord.";
   }

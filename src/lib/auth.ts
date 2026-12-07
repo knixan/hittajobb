@@ -1,7 +1,9 @@
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
 
+import { DISABLED_ADMIN_PATHS } from "@/lib/admin";
 import { sendEmail } from "@/lib/email/send-email";
 import { deleteAccountEmail, resetPasswordEmail } from "@/lib/email/templates";
 import { isEmailConfigured } from "@/lib/env";
@@ -55,5 +57,15 @@ export const auth = betterAuth({
       joins: true,
     },
   },
-  plugins: [nextCookies()],
+  // Admin-funktionerna nås bara från server actions på /admin.
+  disabledPaths: DISABLED_ADMIN_PATHS,
+  plugins: [
+    admin({
+      bannedUserMessage:
+        "Ditt konto är spärrat. Kontakta oss om du tror att det är fel.",
+      defaultBanReason: "Ingen anledning angiven",
+    }),
+    // Måste ligga sist.
+    nextCookies(),
+  ],
 });

@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   ListFilterIcon,
   SettingsIcon,
+  ShieldIcon,
   UserIcon,
 } from "lucide-react";
 
@@ -20,17 +21,23 @@ const items = [
   { href: "/settings", label: "Inställningar", icon: SettingsIcon },
 ] as const;
 
+const adminItem = { href: "/admin", label: "Admin", icon: ShieldIcon } as const;
+
 type AppNavigationProps = {
   /** Lodrät i mobilmenyn, vågrät i sidhuvudet. */
   orientation?: "horizontal" | "vertical";
   className?: string;
+  /** Visar fliken Admin. Bara kosmetik: /admin kontrollerar rollen själv. */
+  isAdmin?: boolean;
 };
 
 export function AppNavigation({
   orientation = "horizontal",
   className,
+  isAdmin = false,
 }: AppNavigationProps) {
   const pathname = usePathname();
+  const links = isAdmin ? [...items, adminItem] : items;
 
   return (
     <nav
@@ -41,7 +48,7 @@ export function AppNavigation({
       )}
       aria-label="Huvudmeny"
     >
-      {items.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         // Undersidor som /profiles/<id> markerar sin huvudsida.
         const active = pathname === href || pathname.startsWith(`${href}/`);
 

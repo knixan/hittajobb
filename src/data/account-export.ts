@@ -20,7 +20,16 @@ export async function getAccountExport(userId: string) {
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true, email: true, emailVerified: true, createdAt: true },
+      select: {
+        name: true,
+        email: true,
+        emailVerified: true,
+        createdAt: true,
+        // Satt av en admin. Ingår så att användaren ser allt som sparats.
+        role: true,
+        banned: true,
+        banReason: true,
+      },
     }),
     prisma.userProfile.findUnique({
       where: { userId },

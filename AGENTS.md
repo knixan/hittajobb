@@ -41,7 +41,7 @@ En webbapp för jobbsökning. Användaren skapar **sökprofiler** med roller, ny
 
 ```
 src/app/                       bara Next-filer: sidor (route groups för publikt / inloggat / auth)
-src/app/(app)/                 inloggade sidor: dashboard, profiles (+ /profiles/[id], fliken Skapa från CV), profile (Om mig), settings; cv/ har bara CV-analysens server action
+src/app/(app)/                 inloggade sidor: dashboard, profiles (+ /profiles/[id], fliken Skapa från CV), profile (Om mig), settings, admin (bara rollen admin); cv/ har bara CV-analysens server action
 src/app/(auth)/                sign-in, sign-up, forgot-password, reset-password (de två sista bara med Resend)
 src/app/(legal)/               publika sidor: privacy (Integritetspolicy), terms (Villkor), account-deleted
 src/app/api/auth/[...all]/     better-auths route handler
@@ -54,12 +54,13 @@ src/integrations/platsbanken/  Platsbanken-klient och synk
 src/integrations/itjobb/       ITjobb.se-klient (scraper) och synk
 src/integrations/teamtailor/   Teamtailor-klient (scraper) och synk
 src/services/ai/               AI-tjänster: classify-job, analyze-cv
-src/data/                      dataåtkomst: gemini-credentials, account-export
+src/data/                      dataåtkomst: gemini-credentials, account-export, admin
 src/lib/auth.ts                better-auth (server)
 src/lib/auth-client.ts         better-auth klient
 src/lib/prisma.ts              Prisma-klienten (en instans, PrismaPg)
 src/lib/env.ts                 miljövariabler validerade med zod
-src/lib/session.ts             sessionhjälpare (getCurrentUser, requireCurrentUser)
+src/lib/session.ts             sessionhjälpare (getCurrentUser, requireCurrentUser, requireAdmin)
+src/lib/admin.ts               admin-rollen (better-auths admin-plugin) och avstängda admin-routes
 src/lib/email/                 e-post via Resend (send-email, mallar); av utan RESEND_API_KEY
 src/lib/site.ts                tjänstens namn, adress och kontakt-e-post
 src/lib/security/encryption.ts AES-256-GCM kryptering för Gemini-nycklar

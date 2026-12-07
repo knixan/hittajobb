@@ -7,7 +7,7 @@ export function PrivacyPolicy() {
   return (
     <LegalDocument
       title="Integritetspolicy"
-      updated="6 december 2026"
+      updated="7 december 2026"
       intro={
         <p>
           Jobbsamlaren är ett ideellt projekt som hjälper dig att samla och
@@ -119,6 +119,13 @@ export function PrivacyPolicy() {
         <p>
           Vissa leverantörer finns i USA. Överföringen sker med stöd av EU–US
           Data Privacy Framework eller EU-kommissionens standardavtalsklausuler.
+        </p>
+        <p>
+          Tjänstens administratör ser ditt namn, din e-postadress, när du
+          registrerade dig och senast var aktiv, samt hur många sökprofiler och
+          AI-anrop du har. Administratören kan spärra eller radera konton vid
+          missbruk, men ser aldrig innehållet i dina sökprofiler, Om mig, ditt
+          CV eller din API-nyckel.
         </p>
       </LegalSection>
 

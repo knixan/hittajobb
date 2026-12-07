@@ -133,6 +133,13 @@ model User {
   email            String
   emailVerified    Boolean           @default(false)
   image            String?
+  /// better-auths admin-plugin. "admin" ger tillgång till /admin, null = vanlig användare.
+  role             String?
+  /// Spärrad av en admin: kan inte logga in och har loggats ut.
+  banned           Boolean?          @default(false)
+  /// Adminens anteckning om varför. Visas bara på /admin och i användarens dataexport.
+  banReason        String?
+  banExpires       DateTime?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   sessions         Session[]
@@ -175,15 +182,17 @@ model GeminiCredential {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  /// better-auths admin-plugin. Impersonering är avstängd i appen (disabledPaths).
+  impersonatedBy String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([token])
   @@index([userId])

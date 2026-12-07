@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { syncMessage } from "@/lib/sync-message";
+import { dueProfilesSyncMessage, syncMessage } from "@/lib/sync-message";
 
 function source(
   slug: string,
@@ -81,5 +81,53 @@ describe("meddelandet efter Hämta nya jobb", () => {
       status: "error",
       message: "Sökprofilen har inga tillgängliga jobbkällor.",
     });
+  });
+});
+
+describe("sammanfattningen efter Starta synk nu på /admin", () => {
+  const result = (saved: number, error: string | null = null) => ({
+    profileId: "p",
+    profileName: "Frontend Stockholm",
+    source: "platsbanken",
+    saved,
+    error,
+  });
+
+  it("säger till när det inte finns några aktiva profiler", () => {
+    expect(
+      dueProfilesSyncMessage({ synced: 0, skipped: 0, results: [] }),
+    ).toEqual({
+      status: "warning",
+      message: "Det finns inga aktiva sökprofiler.",
+    });
+  });
+
+  it("räknar profiler och sparade jobb", () => {
+    expect(
+      dueProfilesSyncMessage({
+        synced: 2,
+        skipped: 0,
+        results: [result(3), result(4)],
+      }),
+    ).toEqual({
+      status: "success",
+      message: "2 profiler synkade, 7 jobb sparade.",
+    });
+  });
+
+  it("varnar för fel och profiler som väntar, utan att visa namn eller fel", () => {
+    const message = dueProfilesSyncMessage({
+      synced: 1,
+      skipped: 3,
+      results: [result(2), result(0, "Kunde inte nå källan: timeout")],
+    });
+
+    expect(message).toEqual({
+      status: "warning",
+      message:
+        "1 profil synkade, 2 jobb sparade, 1 fel, 3 väntar till nästa körning.",
+    });
+    expect(message.message).not.toContain("Frontend");
+    expect(message.message).not.toContain("timeout");
   });
 });

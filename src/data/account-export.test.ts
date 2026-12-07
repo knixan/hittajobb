@@ -98,6 +98,12 @@ describe("dataexport (GDPR)", () => {
     await getAccountExport("user-1");
 
     expect(mocks.user.mock.calls[0][0].where).toEqual({ id: "user-1" });
+    // Roll och spärr som en admin satt syns för användaren.
+    expect(mocks.user.mock.calls[0][0].select).toMatchObject({
+      role: true,
+      banned: true,
+      banReason: true,
+    });
     expect(mocks.searchProfile.mock.calls[0][0].where).toEqual({
       userId: "user-1",
     });

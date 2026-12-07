@@ -29,7 +29,7 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
           >
             <BrandLogo />
           </Link>
-          <AppNavigation className="hidden lg:flex" />
+          <AppNavigation className="hidden lg:flex" isAdmin={user.isAdmin} />
           <div className="app-header-user">
             <ThemeToggle />
             <span className="app-user-avatar" title={user.name}>
@@ -43,7 +43,7 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
                 Inloggad som{" "}
                 <span className="font-medium text-foreground">{user.name}</span>
               </p>
-              <AppNavigation orientation="vertical" />
+              <AppNavigation orientation="vertical" isAdmin={user.isAdmin} />
               <div className="border-t border-border pt-4">
                 <SignOutButton />
               </div>
