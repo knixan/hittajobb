@@ -258,6 +258,23 @@
     letter-spacing: -0.045em;
   }
 
+  .page-heading-compact {
+    min-height: auto;
+    border-radius: 1.25rem;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .page-heading-compact::after {
+    right: -3rem;
+    bottom: -5.5rem;
+    width: 13rem;
+    height: 9rem;
+  }
+
+  .page-heading-compact .page-heading-title {
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  }
+
   .page-heading-aside {
     position: relative;
     z-index: 1;
@@ -316,6 +333,10 @@
 
     .page-heading {
       padding: 1.4rem;
+    }
+
+    .page-heading-compact {
+      padding: 1rem 1.1rem;
     }
 
     .page-heading-aside {

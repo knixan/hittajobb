@@ -1,6 +1,23 @@
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CircleSlashIcon,
+  FilterXIcon,
+  InboxIcon,
+  SendIcon,
+  StarIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from "lucide-react";
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import type { StatusTab } from "@/lib/job-status";
 
 type EmptyJobListProps = {
@@ -16,27 +33,43 @@ export function EmptyJobList({
   removedCount,
   removedHref,
 }: EmptyJobListProps) {
+  const Icon = EMPTY_ICONS[tab];
+
   return (
-    <div className="rounded-xl border border-dashed p-8 text-center">
-      <p className="font-medium">{EMPTY_TITLES[tab]}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {emptyDescription(tab)}
-      </p>
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{EMPTY_TITLES[tab]}</EmptyTitle>
+        <EmptyDescription>{emptyDescription(tab)}</EmptyDescription>
+      </EmptyHeader>
       {tab === "new" && removedCount > 0 ? (
-        <p className="mt-3 text-sm">
-          {removedCount} jobb har du tagit bort.{" "}
-          <Link
-            href={removedHref}
-            className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Visa borttagna
-            <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-          </Link>
-        </p>
+        <EmptyContent>
+          <p>
+            {removedCount} jobb har du tagit bort.{" "}
+            <Link
+              href={removedHref}
+              className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Visa borttagna
+              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+            </Link>
+          </p>
+        </EmptyContent>
       ) : null}
-    </div>
+    </Empty>
   );
 }
+
+const EMPTY_ICONS: Record<StatusTab, LucideIcon> = {
+  new: InboxIcon,
+  interested: StarIcon,
+  applied: SendIcon,
+  dismissed: CircleSlashIcon,
+  excluded: FilterXIcon,
+  removed: Trash2Icon,
+};
 
 const EMPTY_TITLES: Record<StatusTab, string> = {
   new: "Inga nya jobb matchar filtret",

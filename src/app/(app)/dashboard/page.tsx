@@ -5,6 +5,8 @@ import { io } from "next/cache";
 import { BriefcaseBusinessIcon, SparklesIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
+import { NoProfilesEmpty } from "@/components/profiles/no-profiles-empty";
+import { JobListSkeleton } from "@/components/jobs/job-list-skeleton";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { EmptyJobList } from "@/components/jobs/empty-job-list";
 import { JobCard } from "@/components/jobs/job-card";
@@ -14,13 +16,6 @@ import { StatusTabs } from "@/components/jobs/status-tabs";
 import { SyncProfileButton } from "@/components/jobs/sync-profile-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { aiRequirements } from "@/lib/ai-requirements";
 import {
   dashboardMatchesWhere,
@@ -64,9 +59,7 @@ export default function DashboardPage({
         description="Jobb från dina källor, samlade och rankade mot dina sökprofiler."
         aside={<BriefcaseBusinessIcon aria-hidden="true" className="size-8" />}
       />
-      <Suspense
-        fallback={<p className="text-sm text-muted-foreground">Laddar jobb…</p>}
-      >
+      <Suspense fallback={<JobListSkeleton />}>
         <DashboardResults searchParams={searchParams} />
       </Suspense>
     </div>
@@ -91,23 +84,10 @@ async function DashboardResults({
 
   if (profiles.length === 0) {
     return (
-      <Card className="max-w-xl">
-        <CardHeader>
-          <BriefcaseBusinessIcon
-            aria-hidden="true"
-            className="size-5 text-muted-foreground"
-          />
-          <CardTitle>Skapa en sökprofil först</CardTitle>
-          <CardDescription>
-            En sökprofil behövs för att hämta och matcha jobb.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter>
-          <Link className={buttonVariants()} href="/profiles?tab=new">
-            Skapa sökprofil
-          </Link>
-        </CardFooter>
-      </Card>
+      <NoProfilesEmpty
+        title="Skapa en sökprofil först"
+        description="En sökprofil behövs för att hämta och matcha jobb. Skapa en själv eller låt ditt CV föreslå profiler."
+      />
     );
   }
 

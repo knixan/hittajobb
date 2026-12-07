@@ -22,6 +22,13 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -163,19 +170,26 @@ export function UserProfileForm({
 
             <Field>
               <FieldLabel htmlFor="tonePreference">Tonläge i brev</FieldLabel>
-              <select
-                id="tonePreference"
+              <Select
                 name="tonePreference"
+                items={toneOptions}
                 defaultValue={tonePreference}
                 disabled={pending}
-                className="h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
               >
-                {toneOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="tonePreference"
+                  className="w-full rounded-xl data-[size=default]:h-10"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {toneOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
 
             {state.status !== "idle" ? (

@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 
+import { FormCardSkeleton } from "@/components/app/form-card-skeleton";
 import { PageHeading } from "@/components/app/page-heading";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,11 +37,17 @@ export default function EditSearchProfilePage({
         eyebrow="Sökprofil"
         title="Redigera sökprofil"
         description="Ändringarna gäller nästa gång jobb hämtas. Olästa jobb från källor du väljer bort tas bort."
-        aside={<SearchIcon aria-hidden="true" className="size-8" />}
+        size="compact"
       />
       <Suspense
         fallback={
-          <p className="text-sm text-muted-foreground">Laddar sökprofilen…</p>
+          <div className="max-w-2xl">
+            <FormCardSkeleton
+              label="Laddar sökprofilen…"
+              fields={6}
+              withHeader={false}
+            />
+          </div>
         }
       >
         {params.then(({ id }) => (

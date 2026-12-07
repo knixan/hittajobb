@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import { UserIcon } from "lucide-react";
 
+import { FormCardSkeleton } from "@/components/app/form-card-skeleton";
 import { PageHeading } from "@/components/app/page-heading";
 import { UserProfileForm } from "@/components/profile/user-profile-form";
 import { prisma } from "@/lib/prisma";
@@ -19,13 +19,11 @@ export default function ProfilePage() {
         eyebrow="Verktyg"
         title="Om mig"
         description="Används när du skapar personliga brev. Berätta kort om dig och beskriv din erfarenhet, projekt, utbildning, styrkor och vad du söker, så anpassas breven efter dig och annonsen."
-        aside={<UserIcon aria-hidden="true" className="size-8" />}
+        size="compact"
       />
       <div className="max-w-2xl">
         <Suspense
-          fallback={
-            <p className="text-sm text-muted-foreground">Laddar profil…</p>
-          }
+          fallback={<FormCardSkeleton label="Laddar Om mig…" fields={7} />}
         >
           <ProfileFormLoader />
         </Suspense>

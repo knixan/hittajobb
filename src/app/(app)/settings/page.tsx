@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SettingsIcon } from "lucide-react";
 
+import { FormCardSkeleton } from "@/components/app/form-card-skeleton";
 import { PageHeading } from "@/components/app/page-heading";
 import { AccountDataCard } from "@/components/settings/account-data-card";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
@@ -21,21 +21,27 @@ export default function SettingsPage() {
         eyebrow="Konto"
         title="Inställningar"
         description="Hantera integrationer, lösenord och ditt konto."
-        aside={<SettingsIcon aria-hidden="true" className="size-8" />}
+        size="compact"
       />
       <div className="flex max-w-2xl flex-col gap-6">
         <Suspense
           fallback={
-            <p className="text-sm text-muted-foreground">
-              Laddar inställningar…
-            </p>
+            <FormCardSkeleton label="Laddar Gemini-nyckeln…" fields={1} />
           }
         >
           <GeminiSettings />
         </Suspense>
         <ChangePasswordForm />
         <AccountDataCard />
-        <DeleteAccountForm />
+        <section aria-labelledby="riskzon" className="mt-4 flex flex-col gap-3">
+          <h2
+            id="riskzon"
+            className="text-sm font-semibold tracking-wide text-destructive uppercase"
+          >
+            Riskzon
+          </h2>
+          <DeleteAccountForm />
+        </section>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { GlobeIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
+import { JobSiteListSkeleton } from "@/components/job-sites/job-site-list-skeleton";
 import { JobSiteLinkForm } from "@/components/job-sites/job-site-link-form";
 import { JobSiteList } from "@/components/job-sites/job-site-list";
 import {
@@ -27,7 +27,7 @@ export default function JobSitesPage() {
         eyebrow="Verktyg"
         title="Övriga jobbsidor"
         description="Jobbsidor som Jobbsamlaren inte hämtar annonser från. Spara dina egna sökningar här, så hittar du tillbaka till dem med ett klick."
-        aside={<GlobeIcon aria-hidden="true" className="size-8" />}
+        size="compact"
       />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
@@ -48,11 +48,7 @@ export default function JobSitesPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
-            <Suspense
-              fallback={
-                <p className="text-sm text-muted-foreground">Laddar länkar…</p>
-              }
-            >
+            <Suspense fallback={<JobSiteListSkeleton />}>
               <OwnJobSiteLinks />
             </Suspense>
             <JobSiteLinkForm />

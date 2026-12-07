@@ -4,6 +4,8 @@ import Link from "next/link";
 import { FileTextIcon, SearchIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
+import { NoProfilesEmpty } from "@/components/profiles/no-profiles-empty";
+import { ProfileListSkeleton } from "@/components/profiles/profile-list-skeleton";
 import { CvUploadForm } from "@/components/cv/cv-upload-form";
 import { SearchProfileCard } from "@/components/profiles/search-profile-card";
 import { SearchProfileForm } from "@/components/profiles/search-profile-form";
@@ -41,11 +43,7 @@ export default function ProfilesPage({
         aside={<SearchIcon aria-hidden="true" className="size-8" />}
       />
 
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">Laddar sökprofiler…</p>
-        }
-      >
+      <Suspense fallback={<ProfileListSkeleton />}>
         <ProfilesContent searchParams={searchParams} />
       </Suspense>
     </div>
@@ -169,15 +167,10 @@ async function ProfilesContent({
           ) : null}
         </Card>
       ) : profiles.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center">
-          <p className="font-medium">Inga sökprofiler ännu</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            <Link href="/profiles?tab=new" className="underline">
-              Skapa din första profil
-            </Link>{" "}
-            för att börja bevaka jobb.
-          </p>
-        </div>
+        <NoProfilesEmpty
+          title="Inga sökprofiler ännu"
+          description="Skapa din första profil för att börja bevaka jobb, eller låt ditt CV föreslå profiler."
+        />
       ) : (
         <section
           className="grid gap-4 lg:grid-cols-2"
