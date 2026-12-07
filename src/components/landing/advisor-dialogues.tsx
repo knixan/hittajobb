@@ -18,7 +18,12 @@ import {
 } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
-const illustration = "/image/samtal-ur-verkligheten.webp";
+const portraitSource = "/image/samtal-ur-verkligheten.webp";
+const illustrations = [
+  portraitSource,
+  "/image/samtal-ur-verkligheten-annonser.webp",
+  "/image/samtal-ur-verkligheten-anteckningar.webp",
+];
 
 const speakers = {
   advisor: { name: "Arbetsförmedlaren", portraitPosition: "31% 29%" },
@@ -95,7 +100,7 @@ export function AdvisorDialogues() {
               >
                 <Card className="gap-0 border py-0 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center">
                   <Image
-                    src={illustration}
+                    src={illustrations[index % illustrations.length]}
                     alt=""
                     draggable={false}
                     width={1200}
@@ -151,7 +156,7 @@ function SpeechBubble({ line }: { line: DialogueLine }) {
         aria-hidden="true"
         className="mt-1 size-9 shrink-0 rounded-full bg-muted bg-no-repeat [background-size:auto_400%] ring-1 ring-border"
         style={{
-          backgroundImage: `url(${illustration})`,
+          backgroundImage: `url(${portraitSource})`,
           backgroundPosition: portraitPosition,
         }}
       />
