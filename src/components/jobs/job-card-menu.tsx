@@ -16,6 +16,7 @@ import { deleteMatchAction } from "@/app/(app)/dashboard/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -298,6 +299,9 @@ function DeleteMatchDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
+          <DialogClose render={<Button type="button" variant="outline" />}>
+            Avbryt
+          </DialogClose>
           <form ref={formRef} action={deleteMatchAction}>
             <input type="hidden" name="jobId" value={jobId} />
             <input

@@ -32,6 +32,16 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 
 /** Där man skapar en Gemini-nyckel. */
@@ -140,11 +150,36 @@ export function GeminiKeyForm({
             : "Inte verifierad ännu"}
         </p>
         {configured ? (
-          <form action={deleteGeminiKeyAction}>
-            <Button type="submit" size="sm" variant="destructive">
-              Ta bort nyckeln
-            </Button>
-          </form>
+          <Dialog>
+            <DialogTrigger
+              render={
+                <Button type="button" size="sm" variant="destructive">
+                  Ta bort nyckeln
+                </Button>
+              }
+            />
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Ta bort Gemini-nyckeln?</DialogTitle>
+                <DialogDescription>
+                  AI-rankning, CV-analys och personliga brev slutar fungera
+                  tills du sparar en ny nyckel.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose
+                  render={<Button type="button" variant="outline" />}
+                >
+                  Avbryt
+                </DialogClose>
+                <form action={deleteGeminiKeyAction}>
+                  <Button type="submit" variant="destructive">
+                    Ta bort nyckeln
+                  </Button>
+                </form>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         ) : null}
       </CardFooter>
     </Card>

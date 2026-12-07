@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { CheckCircle2Icon, UserIcon } from "lucide-react";
+import { CheckCircle2Icon, CircleAlertIcon, UserIcon } from "lucide-react";
 
 import {
   saveUserProfileAction,
@@ -182,7 +182,11 @@ export function UserProfileForm({
               <Alert
                 variant={state.status === "error" ? "destructive" : "default"}
               >
-                <CheckCircle2Icon aria-hidden="true" />
+                {state.status === "success" ? (
+                  <CheckCircle2Icon aria-hidden="true" />
+                ) : (
+                  <CircleAlertIcon aria-hidden="true" />
+                )}
                 <AlertTitle>
                   {state.status === "success" ? "Sparat" : "Det gick inte"}
                 </AlertTitle>

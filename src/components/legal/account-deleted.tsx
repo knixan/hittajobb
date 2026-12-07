@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export function AccountDeleted() {
   return (
-    <div className="flex flex-col items-start gap-5 rounded-[2rem] border border-border/70 bg-white/85 p-6 sm:p-10">
+    <div className="flex flex-col items-start gap-5 rounded-[2rem] border border-border/70 bg-card/95 p-6 text-card-foreground shadow-sm sm:p-10">
       <CheckCircle2Icon aria-hidden="true" className="size-9 text-success" />
       <h1 className="font-heading text-3xl font-bold tracking-tight">
         Ditt konto är raderat

@@ -57,7 +57,7 @@ export function JobStatusSelect({
         <SelectTrigger
           size="sm"
           aria-label="Status för jobbet"
-          className="min-w-36"
+          className="min-h-11 min-w-36 sm:min-h-0"
         >
           <SelectValue />
         </SelectTrigger>
