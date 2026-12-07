@@ -6,12 +6,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { claimManualSync } from "@/data/sync-throttle";
 import { syncProfileSources } from "@/integrations/shared/sync-registry";
 import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserForMutation } from "@/lib/session";
 import { syncMessage } from "@/lib/sync-message";
 import {
+  MAX_SEARCH_PROFILES,
   searchProfileIdSchema,
   searchProfileSchema,
 } from "@/lib/validation/search-profile";
@@ -22,7 +24,8 @@ export type SearchProfileActionState = {
 };
 
 export type SyncProfileActionState = {
-  status: "idle" | "success" | "warning" | "error";
+  /** throttled: jobben hämtades nyss, försök igen om en stund. */
+  status: "idle" | "success" | "warning" | "throttled" | "error";
   message: string;
 };
 
@@ -52,6 +55,18 @@ export async function saveSearchProfileAction(
 
   const user = await requireCurrentUserForMutation();
   const { id, sourceSlugs, ...data } = parsed.data;
+
+  if (!id) {
+    const profileCount = await prisma.searchProfile.count({
+      where: { userId: user.id },
+    });
+    if (profileCount >= MAX_SEARCH_PROFILES) {
+      return {
+        status: "error",
+        message: `Du kan ha högst ${MAX_SEARCH_PROFILES} sökprofiler. Ta bort en profil du inte använder och försök igen.`,
+      };
+    }
+  }
   const sources = await Promise.all(
     sourceSlugs.map((slug) => {
       const source = getJobSource(slug as JobSourceSlug);
@@ -106,10 +121,13 @@ export async function saveSearchProfileAction(
     redirect("/profiles");
   }
 
+  const openJobs = formData.get("openJobs") === "true";
   const profile = await prisma.searchProfile.create({
     data: {
       ...data,
       userId: user.id,
+      // Hämtningen nedan räknas som en manuell hämtning (spärren i Hämta jobb).
+      lastSyncRequestedAt: openJobs ? new Date() : null,
       sources: {
         create: sources.map((source) => ({ jobSourceId: source.id })),
       },
@@ -122,7 +140,7 @@ export async function saveSearchProfileAction(
 
   // Från sökprofilsformuläret: hämta jobb direkt och visa dem. Ett fel i en
   // källa stoppar inte skapandet – användaren kan hämta igen från Jobb-sidan.
-  if (formData.get("openJobs") === "true") {
+  if (openJobs) {
     await syncProfileSources(user.id, profile.id).catch(() => null);
     redirect(`/dashboard?profile=${profile.id}`);
   }
@@ -179,6 +197,17 @@ export async function syncSearchProfileAction(
   }
 
   const user = await requireCurrentUserForMutation();
+  const claim = await claimManualSync(user.id, parsedId.data);
+  if (claim.status === "not-found") {
+    return { status: "error", message: "Sökprofilen kunde inte hittas." };
+  }
+  if (claim.status === "too-soon") {
+    return {
+      status: "throttled",
+      message: `Jobben hämtades nyss. Försök igen om ${claim.retryInMinutes} ${claim.retryInMinutes === 1 ? "minut" : "minuter"}.`,
+    };
+  }
+
   const result = await syncProfileSources(user.id, parsedId.data);
 
   if (!result) {

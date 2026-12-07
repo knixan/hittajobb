@@ -4,6 +4,10 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 
 import { DISABLED_ADMIN_PATHS } from "@/lib/admin";
+import {
+  AUTH_RATE_LIMIT_DEFAULT,
+  authRateLimitRules,
+} from "@/lib/auth-rate-limit";
 import { sendEmail } from "@/lib/email/send-email";
 import { deleteAccountEmail, resetPasswordEmail } from "@/lib/email/templates";
 import { isEmailConfigured } from "@/lib/env";
@@ -52,9 +56,20 @@ export const auth = betterAuth({
         : {}),
     },
   },
+  // Gäller bara i produktion (better-auths standard), se auth-rate-limit.ts.
+  rateLimit: {
+    storage: "database",
+    ...AUTH_RATE_LIMIT_DEFAULT,
+    customRules: authRateLimitRules,
+  },
   advanced: {
     database: {
       joins: true,
+    },
+    // Vercel sätter x-forwarded-for själv och skriver över det klienten skickar,
+    // så adressen går inte att förfalska för att slippa spärren.
+    ipAddress: {
+      ipAddressHeaders: ["x-forwarded-for"],
     },
   },
   // Admin-funktionerna nås bara från server actions på /admin.

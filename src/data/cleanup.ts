@@ -8,6 +8,9 @@ export const JOB_RETENTION_DAYS = 30;
 /** AI-anrop sparas så här länge (rate limit och adminens statistik). */
 export const AI_REQUEST_RETENTION_DAYS = 30;
 
+/** Inloggningsspärrens räknare (innehåller IP-adressen) sparas så här länge. */
+export const RATE_LIMIT_RETENTION_DAYS = 1;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type CleanupResult = {
@@ -17,6 +20,8 @@ export type CleanupResult = {
   jobs: number;
   /** AI-anrop äldre än AI_REQUEST_RETENTION_DAYS. */
   aiRequests: number;
+  /** Inloggningsspärrens räknare som inte använts på ett dygn. */
+  rateLimits: number;
 };
 
 /**
@@ -29,6 +34,8 @@ export type CleanupResult = {
  * 2. Annonser som ingen sökprofil längre har en matchning till och som inte
  *    setts på JOB_RETENTION_DAYS dagar raderas.
  * 3. AI-anrop äldre än AI_REQUEST_RETENTION_DAYS raderas.
+ * 4. Inloggningsspärrens räknare raderas när de inte använts på ett dygn.
+ *    Nyckeln innehåller IP-adressen, och den längsta spärren är en timme.
  *
  * Rörs aldrig: matchningar med status Läst, Intressant, Sökt eller Inte
  * aktuellt som inte är borttagna. De är användarens historik, och deras
@@ -57,9 +64,18 @@ export async function cleanupOldData(now = new Date()): Promise<CleanupResult> {
     where: { createdAt: { lt: aiCutoff } },
   });
 
+  const rateLimits = await prisma.rateLimit.deleteMany({
+    where: {
+      lastRequest: {
+        lt: BigInt(now.getTime() - RATE_LIMIT_RETENTION_DAYS * DAY_MS),
+      },
+    },
+  });
+
   return {
     hiddenMatches: hiddenMatches.count,
     jobs: jobs.count,
     aiRequests: aiRequests.count,
+    rateLimits: rateLimits.count,
   };
 }

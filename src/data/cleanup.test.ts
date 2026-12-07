@@ -24,6 +24,7 @@ const db = vi.hoisted(() => ({
   jobs: [] as FakeJob[],
   matches: [] as FakeMatch[],
   aiRequests: [] as FakeAiRequest[],
+  rateLimits: [] as Array<{ key: string; lastRequest: bigint }>,
 }));
 
 function before(value: Date | null, filter?: DateFilter) {
@@ -77,6 +78,17 @@ vi.mock("@/lib/prisma", () => ({
       deleteMany: async ({ where }: { where: JobWhere }) =>
         removeWhere(db.jobs, (job) => jobMatches(job, where)),
     },
+    rateLimit: {
+      deleteMany: async ({
+        where,
+      }: {
+        where: { lastRequest: { lt: bigint } };
+      }) =>
+        removeWhere(
+          db.rateLimits,
+          (row) => row.lastRequest < where.lastRequest.lt,
+        ),
+    },
     aiRequest: {
       deleteMany: async ({ where }: { where: { createdAt: DateFilter } }) =>
         removeWhere(db.aiRequests, (row) =>
@@ -113,6 +125,7 @@ describe("städning av gamla jobb och AI-anrop", () => {
     db.jobs.length = 0;
     db.matches.length = 0;
     db.aiRequests.length = 0;
+    db.rateLimits.length = 0;
   });
 
   it("raderar borttagna matchningar när annonsen inte setts på 30 dagar", async () => {
@@ -142,7 +155,12 @@ describe("städning av gamla jobb och AI-anrop", () => {
 
     expect(db.matches).toHaveLength(1);
     expect(db.jobs).toHaveLength(1);
-    expect(result).toEqual({ hiddenMatches: 0, jobs: 0, aiRequests: 0 });
+    expect(result).toEqual({
+      hiddenMatches: 0,
+      jobs: 0,
+      aiRequests: 0,
+      rateLimits: 0,
+    });
   });
 
   it.each(["READ", "INTERESTED", "APPLIED", "DISMISSED"] as const)(
@@ -201,5 +219,23 @@ describe("städning av gamla jobb och AI-anrop", () => {
 
     expect(db.aiRequests.map((r) => r.id)).toEqual(["nytt"]);
     expect(result.aiRequests).toBe(1);
+  });
+
+  it("raderar inloggningsspärrens räknare som inte använts på ett dygn", async () => {
+    db.rateLimits.push(
+      {
+        key: "1.2.3.4/sign-in/email",
+        lastRequest: BigInt(daysAgo(2).getTime()),
+      },
+      {
+        key: "5.6.7.8/sign-in/email",
+        lastRequest: BigInt(daysAgo(0.1).getTime()),
+      },
+    );
+
+    const result = await cleanupOldData(NOW);
+
+    expect(db.rateLimits.map((r) => r.key)).toEqual(["5.6.7.8/sign-in/email"]);
+    expect(result.rateLimits).toBe(1);
   });
 });

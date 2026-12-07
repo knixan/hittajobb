@@ -21,6 +21,12 @@ const commaSeparatedList = (required: boolean) =>
       "Varje värde får vara högst 80 tecken.",
     );
 
+/**
+ * Högsta antal sökprofiler per användare. Cron hämtar de profiler som väntat
+ * längst, så många profiler från en användare skulle tränga undan andras.
+ */
+export const MAX_SEARCH_PROFILES = 10;
+
 export const searchProfileSchema = z.object({
   id: z.string().cuid().optional(),
   name: z

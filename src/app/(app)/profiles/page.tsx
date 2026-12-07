@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUser } from "@/lib/session";
+import { MAX_SEARCH_PROFILES } from "@/lib/validation/search-profile";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -156,13 +157,16 @@ async function ProfilesContent({
             />
             <CardTitle>Ny sökprofil</CardTitle>
             <CardDescription>
-              Jobben hämtas direkt när profilen skapas. Du kan finjustera
-              profilen när som helst.
+              {profiles.length >= MAX_SEARCH_PROFILES
+                ? `Du har ${profiles.length} sökprofiler, vilket är högsta antalet. Ta bort en profil du inte använder för att skapa en ny.`
+                : `Jobben hämtas direkt när profilen skapas. Du kan finjustera profilen när som helst. Du har ${profiles.length} av högst ${MAX_SEARCH_PROFILES} sökprofiler.`}
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <SearchProfileForm />
-          </CardContent>
+          {profiles.length < MAX_SEARCH_PROFILES ? (
+            <CardContent>
+              <SearchProfileForm />
+            </CardContent>
+          ) : null}
         </Card>
       ) : profiles.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center">

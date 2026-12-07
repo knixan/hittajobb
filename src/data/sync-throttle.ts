@@ -1,0 +1,52 @@
+import "server-only";
+
+import { prisma } from "@/lib/prisma";
+
+/** Minsta tid mellan två hämtningar som användaren startar för samma profil. */
+export const MANUAL_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
+export type ManualSyncClaim =
+  | { status: "ok" }
+  | { status: "too-soon"; retryInMinutes: number }
+  | { status: "not-found" };
+
+/**
+ * Tar platsen för en manuell hämtning av profilen. Villkoret och skrivningen
+ * sker i samma updateMany, så två samtidiga klick kan inte båda komma igenom:
+ * bara det första ändrar raden. Platsen tas innan hämtningen startar, så en
+ * hämtning som misslyckas spärrar också. Annars kunde ett fel köras i en loop.
+ */
+export async function claimManualSync(
+  userId: string,
+  profileId: string,
+  now = new Date(),
+): Promise<ManualSyncClaim> {
+  const allowedBefore = new Date(now.getTime() - MANUAL_SYNC_INTERVAL_MS);
+  const { count } = await prisma.searchProfile.updateMany({
+    where: {
+      id: profileId,
+      userId,
+      OR: [
+        { lastSyncRequestedAt: null },
+        { lastSyncRequestedAt: { lte: allowedBefore } },
+      ],
+    },
+    data: { lastSyncRequestedAt: now },
+  });
+  if (count > 0) return { status: "ok" };
+
+  const profile = await prisma.searchProfile.findFirst({
+    where: { id: profileId, userId },
+    select: { lastSyncRequestedAt: true },
+  });
+  if (!profile?.lastSyncRequestedAt) return { status: "not-found" };
+
+  const waitMs =
+    profile.lastSyncRequestedAt.getTime() +
+    MANUAL_SYNC_INTERVAL_MS -
+    now.getTime();
+  return {
+    status: "too-soon",
+    retryInMinutes: Math.max(1, Math.ceil(waitMs / 60_000)),
+  };
+}

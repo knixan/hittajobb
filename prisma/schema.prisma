@@ -29,23 +29,26 @@ enum JobProgress {
 }
 
 model SearchProfile {
-  id                 String                @id @default(cuid())
-  userId             String
-  name               String
-  roles              String[]
-  keywords           String[]
-  locations          String[]
-  workplaceTypes     WorkplaceType[]
-  excludedTerms      String[]
-  maxExperienceYears Int?
-  active             Boolean               @default(true)
+  id                  String                @id @default(cuid())
+  userId              String
+  name                String
+  roles               String[]
+  keywords            String[]
+  locations           String[]
+  workplaceTypes      WorkplaceType[]
+  excludedTerms       String[]
+  maxExperienceYears  Int?
+  active              Boolean               @default(true)
   /// Senaste gången jobb hämtades för profilen.
-  lastSyncedAt       DateTime?
-  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sources            SearchProfileSource[]
-  matches            JobMatch[]
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
+  lastSyncedAt        DateTime?
+  /// Senaste gången användaren klickade Hämta jobb. Spärrar nya hämtningar en
+  /// stund (src/data/sync-throttle.ts), även om hämtningen misslyckades.
+  lastSyncRequestedAt DateTime?
+  user                User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sources             SearchProfileSource[]
+  matches             JobMatch[]
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   @@index([userId, active])
 }
@@ -264,4 +267,15 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+/// better-auths rate limit (rateLimit.storage = "database"). En rad per
+/// IP-adress och sökväg; se src/lib/auth-rate-limit.ts.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
 }

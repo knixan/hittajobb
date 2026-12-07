@@ -70,7 +70,9 @@ export function SyncProfileButton({
               ? "Hämtningen är klar"
               : state.status === "warning"
                 ? "Vissa källor kunde inte nås"
-                : "Hämtningen misslyckades"}
+                : state.status === "throttled"
+                  ? "Jobben hämtades nyss"
+                  : "Hämtningen misslyckades"}
           </AlertTitle>
           <AlertDescription>
             {state.message}

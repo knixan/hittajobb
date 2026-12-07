@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   syncProfileSources: vi.fn(),
   redirect: vi.fn(),
   matchDeleteMany: vi.fn(),
+  count: vi.fn(),
+  claimManualSync: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -32,6 +34,9 @@ vi.mock("@/integrations/platsbanken/sync", () => ({
 vi.mock("@/integrations/teamtailor/sync", () => ({
   syncTeamtailorForProfile: vi.fn(),
 }));
+vi.mock("@/data/sync-throttle", () => ({
+  claimManualSync: mocks.claimManualSync,
+}));
 vi.mock("@/integrations/shared/sync-registry", () => ({
   syncProfileSources: mocks.syncProfileSources,
 }));
@@ -42,6 +47,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     searchProfile: {
       create: mocks.create,
+      count: mocks.count,
       findFirst: mocks.findFirst,
       update: mocks.update,
       deleteMany: mocks.deleteMany,
@@ -73,6 +79,8 @@ describe("search profile actions", () => {
     mocks.jobSourceUpsert.mockResolvedValue({ id: "source-1" });
     mocks.findFirst.mockResolvedValue({ id: "cm12345678901234567890123" });
     mocks.$transaction.mockResolvedValue([]);
+    mocks.count.mockResolvedValue(0);
+    mocks.claimManualSync.mockResolvedValue({ status: "ok" });
   });
 
   it("assigns a new profile to the authenticated user", async () => {
@@ -216,6 +224,84 @@ describe("search profile actions", () => {
         "2 nya jobb. 2 hittades från 1 av 2 källor. Kunde inte nå: ITjobb.se.",
     });
     expect(result.message).not.toContain("Internt fel");
+  });
+
+  it("nekar en ny sökprofil när användaren redan har tio", async () => {
+    mocks.count.mockResolvedValue(10);
+
+    const result = await saveSearchProfileAction(
+      { status: "idle", message: "" },
+      validFormData(),
+    );
+
+    expect(result.status).toBe("error");
+    expect(result.message).toContain("högst 10 sökprofiler");
+    expect(mocks.count).toHaveBeenCalledWith({ where: { userId: "user-1" } });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("låter en användare med tio profiler redigera dem", async () => {
+    mocks.count.mockResolvedValue(10);
+    const formData = validFormData();
+    formData.set("id", "cm12345678901234567890123");
+
+    await saveSearchProfileAction({ status: "idle", message: "" }, formData);
+
+    expect(mocks.$transaction).toHaveBeenCalled();
+  });
+
+  it("räknar hämtningen vid skapandet som en manuell hämtning", async () => {
+    mocks.syncProfileSources.mockResolvedValue({ sources: [] });
+    const formData = validFormData();
+    formData.set("openJobs", "true");
+
+    await saveSearchProfileAction({ status: "idle", message: "" }, formData);
+
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          lastSyncRequestedAt: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
+  it("hämtar inte jobb igen inom spärrtiden", async () => {
+    mocks.claimManualSync.mockResolvedValue({
+      status: "too-soon",
+      retryInMinutes: 3,
+    });
+    const formData = new FormData();
+    formData.set("id", "cm12345678901234567890123");
+
+    const result = await syncSearchProfileAction(
+      { status: "idle", message: "" },
+      formData,
+    );
+
+    expect(result).toEqual({
+      status: "throttled",
+      message: "Jobben hämtades nyss. Försök igen om 3 minuter.",
+    });
+    expect(mocks.claimManualSync).toHaveBeenCalledWith(
+      "user-1",
+      "cm12345678901234567890123",
+    );
+    expect(mocks.syncProfileSources).not.toHaveBeenCalled();
+  });
+
+  it("säger att profilen inte finns när den tillhör någon annan", async () => {
+    mocks.claimManualSync.mockResolvedValue({ status: "not-found" });
+    const formData = new FormData();
+    formData.set("id", "cm12345678901234567890123");
+
+    const result = await syncSearchProfileAction(
+      { status: "idle", message: "" },
+      formData,
+    );
+
+    expect(result.status).toBe("error");
+    expect(mocks.syncProfileSources).not.toHaveBeenCalled();
   });
 });
 

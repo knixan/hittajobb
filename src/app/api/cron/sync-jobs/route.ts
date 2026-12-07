@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   });
   if (cleanup) {
     console.info(
-      `Städning: ${cleanup.hiddenMatches} borttagna matchningar, ${cleanup.jobs} annonser och ${cleanup.aiRequests} AI-anrop raderade.`,
+      `Städning: ${cleanup.hiddenMatches} borttagna matchningar, ${cleanup.jobs} annonser, ${cleanup.aiRequests} AI-anrop och ${cleanup.rateLimits} inloggningsräknare raderade.`,
     );
   }
 
