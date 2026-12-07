@@ -82,7 +82,7 @@ export function AdvisorDialogues() {
         id="dialogues-title"
         className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
       >
-        Samtal ur verkligheten
+        Samtal ur verkligheten - När Rusta &amp; Matcha inte håller.
       </h2>
       <Carousel
         setApi={setApi}
