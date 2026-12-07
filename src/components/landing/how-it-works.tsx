@@ -116,10 +116,10 @@ export function HowItWorks() {
       </ol>
 
       <Image
-        src="/image/sverigekarta-jobbalg.webp"
-        alt=""
-        width={1152}
-        height={461}
+        src="/image/sverigekarta-jobbsokare.webp"
+        alt="Tre personer letar efter jobb med förstoringsglas på en Sverigekarta."
+        width={1728}
+        height={720}
         sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
         className="mx-auto h-auto w-full max-w-xl"
       />
