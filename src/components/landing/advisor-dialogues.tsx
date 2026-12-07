@@ -18,16 +18,40 @@ import {
 } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
-const portraitSource = "/image/samtal-ur-verkligheten.webp";
-const illustrations = [
-  portraitSource,
+const defaultIllustrations = [
+  "/image/samtal-ur-verkligheten.webp",
   "/image/samtal-ur-verkligheten-annonser.webp",
   "/image/samtal-ur-verkligheten-anteckningar.webp",
 ];
 
+const scenes = {
+  truckkortet: {
+    src: "/image/samtal-ur-verkligheten-truckkortet.webp",
+    alt: "",
+  },
+  filmvisning: {
+    src: "/image/samtal-ur-verkligheten-filmvisning.webp",
+    alt: "Arbetsförmedlaren står vid en tv och presenterar filmen för en grupp sittande deltagare.",
+  },
+};
+
+type Portraits = { source: string } & Record<DialogueLine["speaker"], string>;
+
+const defaultPortraits: Portraits = {
+  source: defaultIllustrations[0],
+  advisor: "31% 29%",
+  participant: "83% 30%",
+};
+
+const alternatePortraits: Portraits = {
+  source: scenes.truckkortet.src,
+  advisor: "26% 25%",
+  participant: "82% 25%",
+};
+
 const speakers = {
-  advisor: { name: "Arbetsförmedlaren", portraitPosition: "31% 29%" },
-  participant: { name: "Deltagaren", portraitPosition: "83% 30%" },
+  advisor: "Arbetsförmedlaren",
+  participant: "Deltagaren",
 };
 
 export function AdvisorDialogues() {
@@ -87,8 +111,10 @@ export function AdvisorDialogues() {
         </div>
 
         <CarouselContent className="items-start touch-pan-y touch-pinch-zoom">
-          {advisorDialogues.map(({ title, lines }, index) => {
+          {advisorDialogues.map(({ title, lines, scene: sceneId }, index) => {
             const active = index === current;
+            const scene = sceneId ? scenes[sceneId] : undefined;
+            const portraits = scene ? alternatePortraits : defaultPortraits;
 
             return (
               <CarouselItem
@@ -100,8 +126,11 @@ export function AdvisorDialogues() {
               >
                 <Card className="gap-0 border py-0 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center">
                   <Image
-                    src={illustrations[index % illustrations.length]}
-                    alt=""
+                    src={
+                      scene?.src ??
+                      defaultIllustrations[index % defaultIllustrations.length]
+                    }
+                    alt={scene?.alt ?? ""}
                     draggable={false}
                     width={1200}
                     height={800}
@@ -125,7 +154,11 @@ export function AdvisorDialogues() {
                               {line.direction}
                             </li>
                           ) : (
-                            <SpeechBubble key={lineIndex} line={line} />
+                            <SpeechBubble
+                              key={lineIndex}
+                              line={line}
+                              portraits={portraits}
+                            />
                           ),
                         )}
                       </ol>
@@ -141,9 +174,14 @@ export function AdvisorDialogues() {
   );
 }
 
-function SpeechBubble({ line }: { line: DialogueLine }) {
+function SpeechBubble({
+  line,
+  portraits,
+}: {
+  line: DialogueLine;
+  portraits: Portraits;
+}) {
   const participant = line.speaker === "participant";
-  const { name, portraitPosition } = speakers[line.speaker];
 
   return (
     <li
@@ -156,8 +194,8 @@ function SpeechBubble({ line }: { line: DialogueLine }) {
         aria-hidden="true"
         className="mt-1 size-9 shrink-0 rounded-full bg-muted bg-no-repeat [background-size:auto_400%] ring-1 ring-border"
         style={{
-          backgroundImage: `url(${portraitSource})`,
-          backgroundPosition: portraitPosition,
+          backgroundImage: `url(${portraits.source})`,
+          backgroundPosition: portraits[line.speaker],
         }}
       />
       <div
@@ -167,7 +205,7 @@ function SpeechBubble({ line }: { line: DialogueLine }) {
         )}
       >
         <span className="px-1 text-xs font-medium text-muted-foreground">
-          {name}
+          {speakers[line.speaker]}
         </span>
         <p
           className={cn(

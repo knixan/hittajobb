@@ -5,6 +5,7 @@ export type DialogueLine = {
 
 type Dialogue = {
   title: string;
+  scene?: "truckkortet" | "filmvisning";
   lines: Array<DialogueLine | { direction: string }>;
 };
 
@@ -83,6 +84,7 @@ export const advisorDialogues: Dialogue[] = [
   },
   {
     title: "Truckkortet",
+    scene: "truckkortet",
     lines: [
       {
         speaker: "advisor",
@@ -96,6 +98,7 @@ export const advisorDialogues: Dialogue[] = [
   },
   {
     title: "Filmen om Hassan",
+    scene: "filmvisning",
     lines: [
       {
         speaker: "advisor",
