@@ -61,6 +61,11 @@ npm run build
 
 `npm run check` kör ESLint, TypeScript, Vitest och Prettiers formatkontroll.
 
+Faller `npm run build` med `Cannot read properties of null (reading
+'useContext')` när sidorna förrenderas, är Turbopacks byggcache inaktuell. Ta
+bort `.next/cache/turbopack` och bygg igen. Dev-servern har en egen cache under
+`.next/dev` och kan köra under tiden.
+
 ## Gemini-nycklar och rotation
 
 Användarnas Gemini-nycklar valideras server-side och lagras med AES-256-GCM.
