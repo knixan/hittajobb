@@ -176,6 +176,38 @@ dygn; ett tätare schema stoppar driftsättningen.
 Förhandsversioner (preview) migrerar aldrig. Ge dem en egen Neon-gren som
 `DATABASE_URL`, annars läser och skriver de i produktionsdatabasen.
 
+**CI.** GitHub Actions (`.github/workflows/ci.yml`) kör `npm ci`,
+`npx next typegen`, `npm run check` och `npm run build` vid varje push till
+`main` och varje pull request, med platshållare i stället för riktiga
+miljövariabler. Jobbet _Säkerhet_ validerar Prisma-schemat, kör `npm audit` och
+letar efter hemligheter med gitleaks. CI når aldrig någon databas.
+
+**Förhandsversioner (Preview) med testdatabas.** Görs i Vercel, inte i repot:
+
+1. Koppla repot till Vercel (Git-integrationen). Varje push ger då en
+   förhandsversion, och `main` blir produktion.
+2. Skapa en egen Neon-gren för förhandsversionerna och sätt den som
+   `DATABASE_URL` (och `DIRECT_URL`) för miljön **Preview**. Kör
+   `prisma migrate deploy` mot grenen en gång för hand.
+3. Ge Preview egna värden för `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` och
+   `GEMINI_ENCRYPTION_KEY`, aldrig produktionens.
+4. Prova första förhandsversionen för hand: startsidan och bilderna laddar, det
+   går att logga in, och det går att skapa en sökprofil.
+
+När Vercel är kopplat kör `.github/workflows/preview-smoke-test.yml`
+röktestet (`scripts/smoke-test.mjs`) mot varje lyckad förhandsversion:
+startsidan, bilderna, inloggning och registrering. Inloggning och att skapa en
+sökprofil provas än så länge för hand. Är förhandsversionerna lösenordsskyddade
+(Deployment Protection) läggs `VERCEL_AUTOMATION_BYPASS_SECRET` in som secret i
+GitHub. Röktestet går också att köra lokalt:
+`node scripts/smoke-test.mjs http://localhost:3000`.
+
+**Gröna tester före produktion.** Jobbet på `main` kan starta Vercels bygge och
+CI samtidigt. Med [Deployment Checks](https://vercel.com/docs/deployment-checks)
+väntar Vercel med att släppa bygget till produktionsdomänen tills CI är grönt:
+Project Settings → Deployment Checks → lägg till GitHub-kontrollen
+**Kontroller och bygge** (och gärna **Säkerhet**).
+
 **Säkerhetsheaders** sätts för alla sidor i `next.config.ts`
 (`src/lib/security/headers.ts`).
 

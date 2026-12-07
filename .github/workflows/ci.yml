@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Jobben läser bara koden – de får inte skriva till repot.
+permissions:
+  contents: read
+
+# En ny push avbryter körningen som redan pågår för samma branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Namnet används som Deployment Check i Vercel (se README). Byt inte namn
+    # utan att ändra där också.
+    name: Kontroller och bygge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # src/lib/env.ts kontrollerar miljövariablerna. Riktiga värden behövs inte,
+    # bara värden i rätt format. Ingen databas och inga produktionshemligheter
+    # används i CI: bygget förrenderar bara det som inte läser databasen.
+    # Ny obligatorisk variabel i env.ts → lägg till en platshållare här.
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      BETTER_AUTH_SECRET: ci-platshallare-inte-en-riktig-hemlighet-0000
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm ci stoppar om package-lock.json inte stämmer med package.json.
+      # postinstall genererar Prisma-klienten (src/generated ligger inte i git).
+      - run: npm ci
+
+      # Routetyperna (LayoutProps, PageProps) som typkontrollen behöver.
+      - run: npx next typegen
+
+      # lint + typecheck + test + format:check
+      - run: npm run check
+
+      - run: npm run build
+
+  security:
+    name: Säkerhet
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # gitleaks söker igenom hela historiken, inte bara senaste commiten.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Läser bara schemat – ansluter inte till någon databas.
+      - name: Validera Prisma-schemat
+        run: npx prisma validate
+
+      # Bara beroenden som når produktion. Stoppar vid high/critical.
+      - name: Granska beroenden (npm audit)
+        run: npm audit --omit=dev --audit-level=high
+
+      # Körs även när ett steg ovanför har fallit, så att ett fel inte döljer
+      # ett annat.
+      - name: Leta efter hemligheter (gitleaks)
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

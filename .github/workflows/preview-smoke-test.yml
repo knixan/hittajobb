@@ -1,0 +1,34 @@
+name: Röktest av förhandsversion
+
+# Vercels Git-integration rapporterar varje deploy till GitHub. När en
+# förhandsversion (Preview) är klar körs röktestet mot dess adress. Innan
+# Vercel är kopplat till repot körs flödet aldrig.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Röktest
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      !startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Skriptet använder bara Node, inga beroenden behöver installeras.
+      - name: Startsida, bilder, inloggning och registrering
+        run: node scripts/smoke-test.mjs "$TARGET_URL"
+        env:
+          TARGET_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          # Behövs bara om förhandsversionerna är lösenordsskyddade i Vercel.
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
