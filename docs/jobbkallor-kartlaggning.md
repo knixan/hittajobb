@@ -1,6 +1,6 @@
 # API:er, rekryteringssystem och annonsflöden
 
-Teknisk kartläggning för [#19](https://github.com/knixan/hittajobb/issues/19),
+Teknisk kartläggning för [#19](https://github.com/knixan/jobbsamlaren/issues/19),
 den 4 december 2026. [Källregistret](jobbkallor.md) innehåller
 bedömningsmallen, rättighetsbedömningarna och källorna från #17.
 

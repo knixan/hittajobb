@@ -139,7 +139,7 @@ npm run db:studio
 
 ## Kanban
 
-GitHub Project 29 (`knixan`, "hitta jobb"), vyn _Board_: https://github.com/users/knixan/projects/29/views/1. Repo `knixan/hittajobb`.
+GitHub Project 29 (`knixan`, "hitta jobb"), vyn _Board_: https://github.com/users/knixan/projects/29/views/1. Repo `knixan/jobbsamlaren`.
 
 - Varje kort är en **issue** i repot som ligger i projektet.
 - **Börja en uppgift:** ber användaren dig jobba på ett kort – läs issuen (`gh issue view <nr>`) och flytta kortet till _In progress_.
@@ -159,7 +159,7 @@ GitHub Project 29 (`knixan`, "hitta jobb"), vyn _Board_: https://github.com/user
 gh project item-list 29 --owner knixan --format json --limit 200
 
 # Nytt kort
-gh issue create -R knixan/hittajobb --title "Titel" --body-file kort.md
+gh issue create -R knixan/jobbsamlaren --title "Titel" --body-file kort.md
 gh project item-add 29 --owner knixan --url <issue-url> --format json --jq .id
 gh project item-edit --project-id PVT_kwHODHG13M4Bueu1 --id <item-id> \
   --field-id PVTSSF_lAHODHG13M4Bueu1zhsjDOw --single-select-option-id f75ad846
