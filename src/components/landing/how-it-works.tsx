@@ -115,15 +115,6 @@ export function HowItWorks() {
         ))}
       </ol>
 
-      <Image
-        src="/image/sverigekarta-jobbsokare.webp"
-        alt="Tre personer letar efter jobb med förstoringsglas på en Sverigekarta."
-        width={1728}
-        height={720}
-        sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
-        className="mx-auto h-auto w-full max-w-xl"
-      />
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader className="grid-cols-[auto_minmax(0,1fr)] gap-x-3">
@@ -225,6 +216,15 @@ export function HowItWorks() {
           </CardFooter>
         </Card>
       </div>
+
+      <Image
+        src="/image/sverigekarta-jobbsokare.webp"
+        alt="Tre personer letar efter jobb med förstoringsglas på en Sverigekarta."
+        width={1728}
+        height={720}
+        sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
+        className="mx-auto h-auto w-full max-w-xl"
+      />
 
       <ProductDemo />
     </section>
