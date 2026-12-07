@@ -1,7 +1,13 @@
 "use client";
 
-import * as React from "react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 
+import {
+  advisorDialogues,
+  type DialogueLine,
+} from "@/components/landing/advisor-dialogue-data";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Carousel,
   type CarouselApi,
@@ -12,76 +18,21 @@ import {
 } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
-type Speaker = "advisor" | "me";
+const illustration = "/image/samtal-ur-verkligheten.webp";
 
-type Line = {
-  speaker: Speaker;
-  text: string;
+const speakers = {
+  advisor: { name: "Arbetsförmedlaren", portraitPosition: "31% 29%" },
+  participant: { name: "Deltagaren", portraitPosition: "83% 30%" },
 };
-
-type Dialogue = {
-  lines: Line[];
-  takeaway: string;
-};
-
-const speakerName: Record<Speaker, string> = {
-  advisor: "Rådgivaren",
-  me: "Jobbsökaren",
-};
-
-const dialogues: Dialogue[] = [
-  {
-    lines: [
-      {
-        speaker: "advisor",
-        text: "Här är ett jobb på Platsbanken som du kan söka.",
-      },
-      {
-        speaker: "me",
-        text: "Jag sökte det redan förra veckan. Jag behöver hålla koll på vad jag redan har gjort.",
-      },
-    ],
-    takeaway:
-      "Jobbsamlaren samlar jobben per sökprofil och låter dig markera dem som Intressant eller Sökt.",
-  },
-  {
-    lines: [
-      {
-        speaker: "advisor",
-        text: "Den här frontendtjänsten borde passa dig.",
-      },
-      {
-        speaker: "me",
-        text: "Annonsen kräver djup erfarenhet av Angular, men min erfarenhet är främst React och TypeScript.",
-      },
-    ],
-    takeaway:
-      "Med tydliga roller och nyckelord blir listan mer relevant. Valfri AI-rankning förklarar hur väl jobbet matchar.",
-  },
-  {
-    lines: [
-      {
-        speaker: "advisor",
-        text: "Här finns ett jobb som barnvakt några mil bort.",
-      },
-      {
-        speaker: "me",
-        text: "Det är bara ett par timmar i veckan och resan kostar mer än den ger. Jag söker andra orter och arbetsformer.",
-      },
-    ],
-    takeaway:
-      "Sökprofilens platser och arbetsformer hjälper dig att lägga tiden på jobb som faktiskt kan fungera.",
-  },
-];
 
 export function AdvisorDialogues() {
-  const [api, setApi] = React.useState<CarouselApi>();
-  const [current, setCurrent] = React.useState(1);
+  const [api, setApi] = useState<CarouselApi>();
+  const [current, setCurrent] = useState(0);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!api) return;
 
-    const updateCurrent = () => setCurrent(api.selectedScrollSnap() + 1);
+    const updateCurrent = () => setCurrent(api.selectedScrollSnap());
     updateCurrent();
     api.on("select", updateCurrent);
     api.on("reInit", updateCurrent);
@@ -93,87 +44,137 @@ export function AdvisorDialogues() {
   }, [api]);
 
   return (
-    <section aria-labelledby="dialogues-title" className="flex flex-col gap-6">
-      <div className="flex max-w-3xl flex-col gap-2">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-purple">
-          Vanliga hinder i jobbsökandet
-        </p>
-        <h2
-          id="dialogues-title"
-          className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
-        >
-          Mer relevans, mindre dubbelarbete.
-        </h2>
-        <p className="leading-7 text-muted-foreground">
-          De här exemplen visar varför Jobbsamlaren samlar sökningar, träffar
-          och status på ett ställe.
-        </p>
-      </div>
+    <section
+      id="samtal-ur-verkligheten"
+      aria-labelledby="dialogues-title"
+      className="flex min-w-0 scroll-mt-6 flex-col gap-4"
+    >
+      <h2
+        id="dialogues-title"
+        className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
+      >
+        Samtal ur verkligheten
+      </h2>
       <Carousel
         setApi={setApi}
-        opts={{ align: "start" }}
-        aria-label="Exempel från jobbsökandet"
-        className="px-11 sm:px-14"
+        opts={{
+          align: "start",
+          breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
+        }}
+        aria-label="Illustrerade samtal om jobbsökande"
+        aria-roledescription="karusell"
       >
-        <CarouselContent className="items-stretch">
-          {dialogues.map(({ lines, takeaway }, index) => (
-            <CarouselItem
-              key={takeaway}
-              className="flex lg:basis-1/2"
-              aria-label={`Exempel ${index + 1} av ${dialogues.length}`}
-            >
-              <div className="flex min-h-[24rem] w-full flex-col rounded-[1.75rem] border border-border/70 bg-card/80 shadow-[0_20px_50px_-40px_rgba(70,36,125,0.45)]">
-                <ol className="flex flex-1 flex-col gap-3 p-5 sm:p-7">
-                  {lines.map((line, lineIndex) => (
-                    <li
-                      key={lineIndex}
-                      className={cn(
-                        "flex max-w-[88%] flex-col gap-1 sm:max-w-[82%]",
-                        line.speaker === "me"
-                          ? "self-end items-end"
-                          : "self-start",
-                      )}
-                    >
-                      <span className="px-1 text-xs font-medium text-muted-foreground">
-                        {speakerName[line.speaker]}
-                      </span>
-                      <p
-                        className={cn(
-                          "rounded-[1.25rem] px-4 py-2.5 text-sm leading-6",
-                          line.speaker === "me"
-                            ? "rounded-br-sm bg-primary text-primary-foreground"
-                            : "rounded-bl-sm border border-brand-purple/15 bg-card text-card-foreground",
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            className="text-sm text-muted-foreground"
+          >
+            Samtal {current + 1} av {advisorDialogues.length}
+          </p>
+          <div className="flex items-center gap-2">
+            <CarouselPrevious
+              className="static m-0"
+              aria-label="Föregående samtal"
+            />
+            <CarouselNext className="static m-0" aria-label="Nästa samtal" />
+          </div>
+        </div>
+
+        <CarouselContent className="items-start touch-pan-y touch-pinch-zoom">
+          {advisorDialogues.map(({ title, lines }, index) => {
+            const active = index === current;
+
+            return (
+              <CarouselItem
+                key={title}
+                aria-hidden={!active}
+                aria-roledescription="kort"
+                aria-label={`Samtal ${index + 1} av ${advisorDialogues.length}`}
+                className={cn(!active && "h-0")}
+              >
+                <Card className="gap-0 border py-0 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center">
+                  <Image
+                    src={illustration}
+                    alt=""
+                    draggable={false}
+                    width={1200}
+                    height={800}
+                    sizes="(min-width: 1280px) 623px, (min-width: 1024px) 50vw, calc(100vw - 40px)"
+                    className="h-auto w-full lg:rounded-none"
+                  />
+                  <div className="flex min-w-0 flex-col gap-4 py-4 sm:py-6">
+                    <CardHeader>
+                      <CardTitle>
+                        <h3 className="text-lg">{title}</h3>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ol role="list" className="flex flex-col gap-3">
+                        {lines.map((line, lineIndex) =>
+                          "direction" in line ? (
+                            <li
+                              key={lineIndex}
+                              className="px-2 text-sm text-muted-foreground italic"
+                            >
+                              {line.direction}
+                            </li>
+                          ) : (
+                            <SpeechBubble key={lineIndex} line={line} />
+                          ),
                         )}
-                      >
-                        {line.text}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-                <p className="border-t border-border/70 bg-muted/30 px-5 py-4 text-sm leading-6 text-muted-foreground sm:px-7">
-                  <strong className="font-semibold text-foreground">
-                    Så hjälper Jobbsamlaren:
-                  </strong>{" "}
-                  {takeaway}
-                </p>
-              </div>
-            </CarouselItem>
-          ))}
+                      </ol>
+                    </CardContent>
+                  </div>
+                </Card>
+              </CarouselItem>
+            );
+          })}
         </CarouselContent>
-        <CarouselPrevious className="!left-0" />
-        <CarouselNext className="!right-0" />
       </Carousel>
-      <p
-        aria-live="polite"
-        aria-atomic="true"
-        className="text-center text-sm font-medium text-muted-foreground"
-      >
-        {current}
-        <span className="hidden lg:inline">
-          –{Math.min(current + 1, dialogues.length)}
-        </span>
-        {` / ${dialogues.length}`}
-      </p>
     </section>
+  );
+}
+
+function SpeechBubble({ line }: { line: DialogueLine }) {
+  const participant = line.speaker === "participant";
+  const { name, portraitPosition } = speakers[line.speaker];
+
+  return (
+    <li
+      className={cn(
+        "flex max-w-[96%] items-start gap-2",
+        participant ? "flex-row-reverse self-end" : "self-start",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="mt-1 size-9 shrink-0 rounded-full bg-muted bg-no-repeat [background-size:auto_400%] ring-1 ring-border"
+        style={{
+          backgroundImage: `url(${illustration})`,
+          backgroundPosition: portraitPosition,
+        }}
+      />
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-1",
+          participant && "items-end",
+        )}
+      >
+        <span className="px-1 text-xs font-medium text-muted-foreground">
+          {name}
+        </span>
+        <p
+          className={cn(
+            "rounded-2xl px-3 py-2 text-sm leading-6 sm:px-4",
+            participant
+              ? "rounded-tr-sm bg-primary text-primary-foreground"
+              : "rounded-tl-sm bg-muted text-foreground",
+          )}
+        >
+          {line.text}
+        </p>
+      </div>
+    </li>
   );
 }
