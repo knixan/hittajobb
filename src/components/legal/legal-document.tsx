@@ -29,7 +29,7 @@ export function LegalDocument({
           <p className="text-sm text-muted-foreground">
             Senast uppdaterad {updated}
           </p>
-          <div className="text-base leading-7 text-muted-foreground">
+          <div className="text-base leading-7 text-muted-foreground [&_a]:font-medium [&_a]:text-brand-purple [&_a]:underline [&_a]:underline-offset-4">
             {intro}
           </div>
         </header>

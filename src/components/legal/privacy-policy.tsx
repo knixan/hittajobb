@@ -10,110 +10,85 @@ export function PrivacyPolicy() {
       updated="7 december 2026"
       intro={
         <p>
-          Jobbsamlaren är ett ideellt projekt som hjälper dig att samla och
-          sortera jobbannonser. Här beskriver vi vilka personuppgifter vi
-          behandlar, varför, och vilka rättigheter du har enligt
-          dataskyddsförordningen (GDPR).
+          Här står vilka personuppgifter Jobbsamlaren behandlar, varför, hur
+          länge och vilka rättigheter du har enligt dataskyddsförordningen
+          (GDPR).
         </p>
       }
     >
       <LegalSection title="Personuppgiftsansvarig">
         <p>
-          Josefine Eriksson, Östergötland, Sverige, är personuppgiftsansvarig
-          för Jobbsamlaren. Kontakta oss på{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> om du har
-          frågor om hur dina uppgifter behandlas.
+          Josefine Eriksson är personuppgiftsansvarig för Jobbsamlaren. Frågor
+          om dina uppgifter skickar du till{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
         </p>
       </LegalSection>
 
-      <LegalSection title="Vilka uppgifter vi sparar">
+      <LegalSection title="Vilka uppgifter vi behandlar och varför">
         <ul>
           <li>
-            <strong>Konto:</strong> namn, e-postadress och ditt lösenord i
-            hashad form (vi kan aldrig läsa lösenordet).
+            <strong>Konto:</strong> namn, e-postadress och lösenord i hashad
+            form, som vi aldrig kan läsa. För att ge dig tjänsten (avtal).
           </li>
           <li>
-            <strong>Inloggningar:</strong> när du loggar in sparas en session
-            med IP-adress och webbläsarens namn, för att hålla dig inloggad och
-            skydda kontot.
-          </li>
-          <li>
-            <strong>Sökprofiler:</strong> roller, nyckelord, orter, arbetsformer
-            och andra filter du anger.
-          </li>
-          <li>
-            <strong>Om mig:</strong> texterna om erfarenhet, utbildning, projekt
-            och vad du söker, om du fyller i dem.
+            <strong>Det du själv fyller i:</strong> sökprofiler, Om mig och
+            sparade jobbsidor. För att ge dig tjänsten (avtal).
           </li>
           <li>
             <strong>Jobb och status:</strong> vilka annonser som matchat dina
             profiler, din status (till exempel Intressant eller Sökt) och
-            AI-bedömningar av annonserna.
+            AI-bedömningar. För att ge dig tjänsten (avtal).
           </li>
           <li>
-            <strong>Jobbsidor:</strong> länkar du sparar till andra jobbsajter.
+            <strong>Gemini-nyckel:</strong> sparas krypterad. Efter att du
+            sparat den visas bara de fyra sista tecknen. För att köra
+            AI-funktionerna du själv startar (avtal).
           </li>
           <li>
-            <strong>AI-anrop:</strong> tidpunkten för varje AI-anrop, så att vi
-            kan begränsa antalet anrop per minut.
+            <strong>Inloggning och säkerhet:</strong> sessioner med IP-adress
+            och webbläsarens namn, räknare för inloggningsförsök per IP-adress
+            och tidpunkten för dina AI-anrop. För att hålla dig inloggad, stoppa
+            lösenordsgissning och begränsa antalet anrop (berättigat intresse).
           </li>
           <li>
-            <strong>Gemini-nyckel:</strong> om du lägger till en egen nyckel
-            sparas den krypterad (AES-256-GCM). Efter att du sparat den visas
-            bara de fyra sista tecknen.
+            <strong>E-post om ditt konto:</strong> till exempel länkar för att
+            återställa lösenordet eller bekräfta att kontot ska raderas (avtal).
+            Vi skickar inga nyhetsbrev eller reklam.
           </li>
         </ul>
       </LegalSection>
 
       <LegalSection title="Ditt CV">
         <p>
-          När du laddar upp ett CV sparas aldrig filen. Texten läses ut på
-          servern, skickas till Google Gemini med din egen API-nyckel för att ta
-          fram förslag på sökprofiler, och kastas sedan. Undvik att ladda upp
-          känsliga uppgifter som personnummer eller hälsouppgifter.
+          CV-filen sparas aldrig. Texten läses ut på servern, skickas till
+          Google Gemini med din egen API-nyckel för att ta fram förslag på
+          sökprofiler, och kastas sedan. Undvik känsliga uppgifter som
+          personnummer eller hälsouppgifter i CV:t och i Om mig.
         </p>
-      </LegalSection>
-
-      <LegalSection title="Varför vi behandlar uppgifterna">
-        <ul>
-          <li>
-            <strong>För att ge dig tjänsten</strong> (avtal): skapa kontot,
-            hämta och matcha jobb, spara din status och köra AI-funktionerna du
-            själv startar.
-          </li>
-          <li>
-            <strong>För säkerhet</strong> (berättigat intresse): skydda konton,
-            förhindra missbruk och begränsa antalet AI-anrop.
-          </li>
-          <li>
-            <strong>För e-post om ditt konto</strong> (avtal): till exempel
-            länkar för att återställa lösenordet eller bekräfta att kontot ska
-            raderas. Vi skickar inga nyhetsbrev eller reklam.
-          </li>
-        </ul>
       </LegalSection>
 
       <LegalSection title="Vilka som får del av uppgifterna">
         <p>
-          Vi säljer aldrig dina uppgifter. Vi använder några leverantörer
-          (personuppgiftsbiträden) för att driva tjänsten:
+          Vi säljer aldrig dina uppgifter. Tjänsten drivs med hjälp av de här
+          leverantörerna (personuppgiftsbiträden):
         </p>
         <ul>
           <li>
-            <strong>Neon</strong> – databas, lagrad i London. Storbritannien har
-            ett beslut från EU om adekvat skyddsnivå.
+            <strong>Neon</strong>: databasen, lagrad i London. Storbritannien
+            har ett beslut från EU om adekvat skyddsnivå.
           </li>
           <li>
-            <strong>Vercel</strong> – drift av webbplatsen.
+            <strong>Vercel</strong>: drift av webbplatsen.
           </li>
           <li>
-            <strong>Resend</strong> – utskick av e-post om ditt konto.
+            <strong>Resend</strong>: e-post om ditt konto.
           </li>
           <li>
-            <strong>Google (Gemini)</strong> – när du använder AI-funktionerna
-            skickas annonstexter, dina sökprofiler, Om mig-texterna eller
-            CV-texten till Google med din egen API-nyckel. Då gäller även
-            Googles villkor för ditt Google-projekt.
+            <strong>Google (Gemini)</strong>: när du använder AI-funktionerna
+            (ranka jobb, personligt brev, förslag från CV) skickas annonstexten,
+            dina sökprofiler, Om mig eller CV-texten till Google med din egen
+            nyckel. Googles villkor för din nyckel gäller. På Googles gratisnivå
+            får Google använda det som skickas för att förbättra sina tjänster.
           </li>
         </ul>
         <p>
@@ -122,38 +97,47 @@ export function PrivacyPolicy() {
         </p>
         <p>
           Tjänstens administratör ser ditt namn, din e-postadress, när du
-          registrerade dig och senast var aktiv, samt hur många sökprofiler och
+          registrerade dig och senast var aktiv, och hur många sökprofiler och
           AI-anrop du har. Administratören kan spärra eller radera konton vid
           missbruk, men ser aldrig innehållet i dina sökprofiler, Om mig, ditt
-          CV eller din API-nyckel.
+          CV eller din nyckel.
+        </p>
+        <p>
+          Gåvor via PayPal sker helt hos PayPal, och då gäller PayPals
+          integritetspolicy. Gåvan kopplas inte till ditt konto.
         </p>
       </LegalSection>
 
       <LegalSection title="Hur länge vi sparar uppgifterna">
-        <p>
-          Uppgifterna sparas så länge du har ett konto. När du raderar kontot
-          tas allt som hör till dig bort direkt: konto, sessioner, sökprofiler,
-          Om mig, jobbmatchningar, jobbsidor, AI-anrop och Gemini-nyckel. En
-          inloggning gäller i högst 7 dagar om du inte använder tjänsten.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="Gåvor">
-        <p>
-          Du kan ge en frivillig gåva via PayPal. Betalningen sker helt hos
-          PayPal, och då gäller PayPals integritetspolicy. Vi ser aldrig dina
-          kort- eller kontouppgifter. Från PayPal får vi ditt namn och din
-          e-postadress hos PayPal, beloppet och ett meddelande om du skriver
-          ett. Uppgifterna finns bara kvar hos PayPal och kopplas inte till ditt
-          konto hos Jobbsamlaren.
-        </p>
+        <ul>
+          <li>
+            Kontot och det du fyllt i sparas tills du raderar kontot. Då tas
+            allt som hör till dig bort direkt.
+          </li>
+          <li>
+            En inloggning gäller i högst 7 dagar utan att du använder den.
+          </li>
+          <li>
+            Räknare för inloggningsförsök (med IP-adress) raderas efter ett
+            dygn.
+          </li>
+          <li>
+            AI-anrop sparas i 30 dagar, bara vem och när, inte vilket jobb.
+          </li>
+          <li>
+            Nya jobb som du inte öppnat försvinner när annonsen gått ut. Jobb du
+            markerat som läst, intressant, sökt eller inte aktuellt sparas tills
+            du tar bort dem eller raderar kontot. Borttagna jobb raderas när
+            annonsen gått ut eller inte funnits hos källan på 30 dagar.
+          </li>
+        </ul>
       </LegalSection>
 
       <LegalSection title="Cookies">
         <p>
-          Vi använder bara en nödvändig cookie som håller dig inloggad. Vi
-          använder inga cookies för analys, spårning eller reklam, och därför
-          behövs ingen cookie-banner.
+          Vi använder bara en nödvändig cookie som håller dig inloggad. Ditt val
+          av ljust eller mörkt läge sparas i webbläsaren. Inget används för
+          analys, spårning eller reklam.
         </p>
       </LegalSection>
 
@@ -165,19 +149,18 @@ export function PrivacyPolicy() {
             <Link href="/settings">Inställningar</Link>.
           </li>
           <li>
-            <strong>Rättelse:</strong> ändra dina sökprofiler och Om mig direkt
-            i appen.
+            <strong>Rättelse:</strong> ändra sökprofiler och Om mig i appen.
+            Kontakta oss för att ändra något annat.
           </li>
           <li>
-            <strong>Radering:</strong> radera kontot och all data under{" "}
+            <strong>Radering:</strong> radera kontot och all din data under{" "}
             <Link href="/settings">Inställningar</Link>.
           </li>
           <li>
-            <strong>Invändning och begränsning:</strong> kontakta oss om du vill
-            invända mot en behandling eller begränsa den.
+            <strong>Invändning och begränsning:</strong> kontakta oss.
           </li>
           <li>
-            <strong>Klagomål:</strong> du kan lämna klagomål till
+            <strong>Klagomål:</strong> du kan klaga hos
             Integritetsskyddsmyndigheten,{" "}
             <a href="https://www.imy.se" target="_blank" rel="noreferrer">
               imy.se
@@ -190,9 +173,8 @@ export function PrivacyPolicy() {
 
       <LegalSection title="Ändringar">
         <p>
-          Om vi ändrar policyn uppdaterar vi datumet överst. Större ändringar
-          berättar vi om i appen. Läs också våra{" "}
-          <Link href="/terms">villkor</Link>.
+          Datumet överst visar senaste ändringen. Större ändringar berättar vi
+          om i appen.
         </p>
       </LegalSection>
     </LegalDocument>

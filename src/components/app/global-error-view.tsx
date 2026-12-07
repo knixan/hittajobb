@@ -1,26 +1,32 @@
 "use client";
 
+import { useEffect } from "react";
+
 type GlobalErrorViewProps = {
   retry: () => void;
 };
 
 /**
  * Felsidan när root-layouten själv har gått sönder. Den renderar ett eget
- * dokument, så temaskriptet körs här också för att mörkt läge ska följa med.
+ * dokument utan root-layoutens temaskript, så mörkt läge sätts här.
  */
 export function GlobalErrorView({ retry }: GlobalErrorViewProps) {
+  useEffect(() => {
+    try {
+      const theme = localStorage.getItem("theme");
+      const dark =
+        theme === "dark" ||
+        (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+    } catch {
+      // Utan localStorage visas ljust läge.
+    }
+  }, []);
+
   return (
     <html lang="sv" suppressHydrationWarning>
-      <head>
-        <title>Något gick fel | Jobbsamlaren</title>
-        <script
-          // Samma tema-logik som i root-layouten.
-          dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch{}`,
-          }}
-        />
-      </head>
       <body className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center font-sans text-foreground antialiased">
+        <title>Något gick fel | Jobbsamlaren</title>
         <p className="text-sm font-semibold text-brand-purple">Fel</p>
         <h1 className="font-heading text-3xl font-bold tracking-tight">
           Något gick fel
