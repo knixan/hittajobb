@@ -226,9 +226,7 @@ export function HowItWorks() {
         </Card>
       </div>
 
-      <div className="mx-auto w-full max-w-xl">
-        <ProductDemo />
-      </div>
+      <ProductDemo />
     </section>
   );
 }
