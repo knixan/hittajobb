@@ -24,17 +24,6 @@ const defaultIllustrations = [
   "/image/samtal-ur-verkligheten-anteckningar.webp",
 ];
 
-const scenes = {
-  truckkortet: {
-    src: "/image/samtal-ur-verkligheten-truckkortet.webp",
-    alt: "",
-  },
-  filmvisning: {
-    src: "/image/samtal-ur-verkligheten-filmvisning.webp",
-    alt: "Arbetsförmedlaren står vid en tv och presenterar filmen för en grupp sittande deltagare.",
-  },
-};
-
 type Portraits = { source: string } & Record<DialogueLine["speaker"], string>;
 
 const defaultPortraits: Portraits = {
@@ -44,9 +33,27 @@ const defaultPortraits: Portraits = {
 };
 
 const alternatePortraits: Portraits = {
-  source: scenes.truckkortet.src,
+  source: "/image/samtal-ur-verkligheten-truckkortet.webp",
   advisor: "26% 25%",
   participant: "82% 25%",
+};
+
+const scenes = {
+  truckkortet: {
+    src: "/image/samtal-ur-verkligheten-truckkortet.webp",
+    alt: "",
+    portraits: alternatePortraits,
+  },
+  filmvisning: {
+    src: "/image/samtal-ur-verkligheten-filmvisning.webp",
+    alt: "Arbetsförmedlaren står vid en tv och presenterar filmen för en grupp sittande deltagare.",
+    portraits: alternatePortraits,
+  },
+  trettioAnsokningar: {
+    src: "/image/samtal-ur-verkligheten-trettio-ansokningar.webp",
+    alt: "",
+    portraits: defaultPortraits,
+  },
 };
 
 const speakers = {
@@ -84,6 +91,11 @@ export function AdvisorDialogues() {
       >
         Samtal ur verkligheten - När Rusta &amp; Matcha inte håller.
       </h2>
+      <p className="max-w-3xl text-muted-foreground">
+        När du inte får den vägledning du behöver kan jobbsökandet kännas extra
+        frustrerande. Jobbsamlaren samlar annonser från flera källor så att du
+        lättare hittar jobb som passar din kompetens och dina mål.
+      </p>
       <Carousel
         setApi={setApi}
         opts={{
@@ -114,7 +126,7 @@ export function AdvisorDialogues() {
           {advisorDialogues.map(({ title, lines, scene: sceneId }, index) => {
             const active = index === current;
             const scene = sceneId ? scenes[sceneId] : undefined;
-            const portraits = scene ? alternatePortraits : defaultPortraits;
+            const portraits = scene?.portraits ?? defaultPortraits;
 
             return (
               <CarouselItem
