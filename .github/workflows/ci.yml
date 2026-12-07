@@ -29,7 +29,8 @@ jobs:
     # Ny obligatorisk variabel i env.ts → lägg till en platshållare här.
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      BETTER_AUTH_SECRET: ci-platshallare-inte-en-riktig-hemlighet-0000
+      # Platshållare, inte en hemlighet. gitleaks:allow hindrar en falsk träff.
+      BETTER_AUTH_SECRET: ci-platshallare-inte-en-riktig-hemlighet-0000 # gitleaks:allow
       BETTER_AUTH_URL: http://localhost:3000
       NEXT_TELEMETRY_DISABLED: 1
 
@@ -64,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # gitleaks söker igenom hela historiken, inte bara senaste commiten.
+          # gitleaks behöver hela historiken för att kunna söka i commitsen.
           fetch-depth: 0
 
       - uses: actions/setup-node@v7

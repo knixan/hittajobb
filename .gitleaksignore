@@ -1,0 +1,6 @@
+# Falska träffar för gitleaks (jobbet Säkerhet i .github/workflows/ci.yml).
+# Format: <commit>:<fil>:<regel>:<rad>. Lägg bara till sådant som säkert inte
+# är en riktig hemlighet, och skriv varför.
+
+# Platshållaren för BETTER_AUTH_SECRET i CI, inte en riktig hemlighet.
+1f71b17716e2f45b280c76c495ef41a848f26047:.github/workflows/ci.yml:generic-api-key:32
