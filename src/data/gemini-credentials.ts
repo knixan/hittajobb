@@ -3,7 +3,11 @@ import "server-only";
 import { GoogleGenAI } from "@google/genai";
 
 import { prisma } from "@/lib/prisma";
-import { decryptSecret, encryptSecret } from "@/lib/security/encryption";
+import {
+  decryptSecret,
+  encryptSecret,
+  needsReencryption,
+} from "@/lib/security/encryption";
 import {
   GEMINI_KEY_CHECK_TIMEOUT_MS,
   GEMINI_TIMEOUT_MS,
@@ -93,9 +97,37 @@ export async function getGeminiClientForUser(userId: string) {
     userId,
   );
 
+  if (needsReencryption(credential.keyVersion)) {
+    await reencryptCredential(userId, apiKey, credential.keyVersion);
+  }
+
   // Utan tidsgräns väntar SDK:n i upp till tio minuter när modellen inte svarar.
   return new GoogleGenAI({
     apiKey,
     httpOptions: { timeout: GEMINI_TIMEOUT_MS },
   });
+}
+
+/**
+ * Krypterar om en nyckel som lästes med föregående krypteringsnyckel, så att
+ * GEMINI_PREVIOUS_ENCRYPTION_KEY till slut kan tas bort utan att någon nyckel
+ * blir oläslig. Villkoret på keyVersion gör att två samtidiga anrop inte
+ * skriver över varandra. Ett fel här ska inte stoppa AI-anropet.
+ */
+async function reencryptCredential(
+  userId: string,
+  apiKey: string,
+  oldKeyVersion: number,
+) {
+  try {
+    await prisma.geminiCredential.updateMany({
+      where: { userId, keyVersion: oldKeyVersion },
+      data: encryptSecret(apiKey, userId),
+    });
+  } catch (error) {
+    console.error(
+      "Gemini-nyckeln kunde inte krypteras om:",
+      error instanceof Error ? error.name : "okänt fel",
+    );
+  }
 }

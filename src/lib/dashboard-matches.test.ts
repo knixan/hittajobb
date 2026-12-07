@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { dashboardMatchesWhere } from "@/lib/dashboard-matches";
+import {
+  dashboardMatchesWhere,
+  jobCardMatchSelect,
+} from "@/lib/dashboard-matches";
 
 const options = {
   userId: "user-1",
@@ -33,5 +36,14 @@ describe("dashboardens urval", () => {
       filters: { ...options.filters, source: "platsbanken" },
     });
     expect(where.job).toEqual({ source: { slug: "platsbanken" } });
+  });
+});
+
+describe("fälten som jobblistan hämtar", () => {
+  it("hämtar aldrig källans raw-JSON", () => {
+    expect(Object.keys(jobCardMatchSelect.job.select)).not.toContain("raw");
+    expect(jobCardMatchSelect.job.select.source).toEqual({
+      select: { name: true },
+    });
   });
 });

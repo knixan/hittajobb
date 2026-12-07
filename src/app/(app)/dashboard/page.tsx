@@ -22,7 +22,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { aiRequirements } from "@/lib/ai-requirements";
-import { dashboardMatchesWhere, startOfDay } from "@/lib/dashboard-matches";
+import {
+  dashboardMatchesWhere,
+  jobCardMatchSelect,
+  startOfDay,
+} from "@/lib/dashboard-matches";
 import {
   clearableMatchesWhere,
   parseStatusTab,
@@ -158,7 +162,7 @@ async function DashboardResults({
               { job: { firstSeenAt: "desc" } },
             ],
       take: query.visa,
-      include: { job: { include: { source: true } } },
+      select: jobCardMatchSelect,
     }),
     prisma.jobMatch.groupBy({
       by: ["progress", "filterExcluded"],

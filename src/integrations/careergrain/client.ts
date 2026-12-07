@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { httpUrlSchema } from "@/integrations/shared/http-url";
+
 import { cleanHtml } from "@/integrations/shared/html";
 
 const BASE_URL = "https://cg-jobstream-api.azurewebsites.net/api";
@@ -20,7 +22,7 @@ const apiJobSchema = z
     description: z.string().nullish(),
     description_stripped: z.string().nullish(),
     contract_type: z.string().nullish(),
-    apply_job_url: z.string().url(),
+    apply_job_url: httpUrlSchema,
     indexed_at: z.string().nullish(),
   })
   .passthrough();
@@ -32,7 +34,7 @@ const apiResponseSchema = z.object({
 
 export const careergrainHitSchema = z.object({
   id: z.string().min(1),
-  url: z.string().url(),
+  url: httpUrlSchema,
   title: z.string().min(1),
   company: z.string().min(1),
   location: z.string().nullable(),

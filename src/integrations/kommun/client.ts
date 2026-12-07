@@ -3,6 +3,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
+import { httpUrlSchema } from "@/integrations/shared/http-url";
+
 import {
   MUNICIPAL_SITES,
   type MunicipalSite,
@@ -13,7 +15,7 @@ import type { ScrapedJobHit } from "@/integrations/shared/scraped-sync";
 
 export const municipalHitSchema = z.object({
   id: z.string().min(1),
-  url: z.string().url(),
+  url: httpUrlSchema,
   title: z.string().min(2),
   company: z.string().min(1),
   location: z.string().min(1),

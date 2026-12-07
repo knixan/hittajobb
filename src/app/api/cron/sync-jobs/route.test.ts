@@ -69,6 +69,21 @@ describe("scheduled job sync", () => {
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["utan header", undefined],
+    ["med rätt början men för lång", "Bearer test-cron-secret-och-mer"],
+    ["utan Bearer", "test-cron-secret"],
+  ])("nekar en token %s", async (_beskrivning, authorization) => {
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: authorization ? { authorization } : {},
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
   it("syncs the configured sources and skips removed ones", async () => {
     mocks.findMany.mockResolvedValue([
       { id: "profile-1", userId: "user-1", name: "Frontend" },

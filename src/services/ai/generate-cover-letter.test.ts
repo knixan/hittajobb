@@ -17,7 +17,11 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     jobMatch: { findFirst: mocks.findFirstMatch },
     userProfile: { findUnique: mocks.findUniqueProfile },
-    aiRequest: { count: mocks.rateCount, create: mocks.rateCreate },
+    aiRequest: {
+      count: mocks.rateCount,
+      create: mocks.rateCreate,
+      deleteMany: vi.fn(),
+    },
   },
 }));
 
@@ -55,7 +59,7 @@ describe("Generera personligt brev med Gemini", () => {
     mocks.findFirstMatch.mockResolvedValue(validJob);
     mocks.findUniqueProfile.mockResolvedValue(validProfile);
     mocks.rateCount.mockResolvedValue(0);
-    mocks.rateCreate.mockResolvedValue({});
+    mocks.rateCreate.mockResolvedValue({ id: "anrop-1" });
     mocks.getClient.mockResolvedValue({
       models: { generateContent: mocks.generateContent },
     });
@@ -181,13 +185,23 @@ describe("Generera personligt brev med Gemini", () => {
     expect(mocks.getClient).not.toHaveBeenCalled();
   });
 
+  it("förbrukar ingen plats i rate limit när nyckeln saknas", async () => {
+    const missingKey = new Error("Ingen nyckel");
+    mocks.getClient.mockRejectedValueOnce(missingKey);
+
+    await expect(
+      generateCoverLetterForUser("user-1", "job-1", "profile-1"),
+    ).rejects.toBe(missingKey);
+    expect(mocks.rateCreate).not.toHaveBeenCalled();
+  });
+
   it("respekterar rate limit", async () => {
-    mocks.rateCount.mockResolvedValueOnce(5);
+    mocks.rateCount.mockResolvedValueOnce(6);
 
     await expect(
       generateCoverLetterForUser("user-1", "job-1", "profile-1"),
     ).rejects.toBeInstanceOf(AiRateLimitError);
-    expect(mocks.getClient).not.toHaveBeenCalled();
+    expect(mocks.generateContent).not.toHaveBeenCalled();
   });
 
   it("avvisar ogiltigt AI-svar", async () => {

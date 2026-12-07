@@ -71,6 +71,14 @@ export function encryptSecret(
   };
 }
 
+/**
+ * Sant när hemligheten är krypterad med en äldre nyckelversion och bör
+ * krypteras om med den nuvarande (nyckelrotation, se README).
+ */
+export function needsReencryption(keyVersion: number) {
+  return keyVersion !== getEncryptionConfig().current.version;
+}
+
 export function decryptSecret(
   encrypted: EncryptedSecret,
   ownerId: string,

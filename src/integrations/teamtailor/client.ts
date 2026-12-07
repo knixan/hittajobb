@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { httpUrlSchema } from "@/integrations/shared/http-url";
+
 import { cleanHtml } from "@/integrations/shared/html";
 import { termMatches } from "@/integrations/shared/term-matching";
 
@@ -49,7 +51,7 @@ export const TEAMTAILOR_SITES = [
 
 export const teamtailorHitSchema = z.object({
   id: z.string().min(1),
-  url: z.string().url(),
+  url: httpUrlSchema,
   title: z.string().min(1),
   company: z.string().min(1),
   location: z.string().nullable(),

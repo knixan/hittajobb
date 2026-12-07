@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { httpUrlSchema } from "@/integrations/shared/http-url";
+
 const taxonomyValueSchema = z
   .object({
     label: z.string().nullable().optional(),
@@ -23,7 +25,7 @@ const addressSchema = z
 export const platsbankenHitSchema = z
   .object({
     id: z.string(),
-    webpage_url: z.string().url(),
+    webpage_url: httpUrlSchema,
     headline: z.string(),
     application_deadline: z.string().nullable().optional(),
     description: z

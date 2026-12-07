@@ -16,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
     aiRequest: {
       count: mocks.aiRequestCount,
       create: mocks.aiRequestCreate,
+      deleteMany: vi.fn(),
     },
   },
 }));
@@ -26,6 +27,7 @@ describe("Gemini CV analysis", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.aiRequestCount.mockResolvedValue(0);
+    mocks.aiRequestCreate.mockResolvedValue({ id: "anrop-1" });
     mocks.getClient.mockResolvedValue({
       models: { generateContent: mocks.generateContent },
     });
@@ -81,11 +83,22 @@ describe("Gemini CV analysis", () => {
 
     expect(mocks.aiRequestCreate).toHaveBeenCalledWith({
       data: { userId: "user-1", jobId: undefined },
+      select: { id: true },
     });
   });
 
+  it("förbrukar ingen plats i rate limit när nyckeln saknas", async () => {
+    const missingKey = new Error("Ingen nyckel");
+    mocks.getClient.mockRejectedValueOnce(missingKey);
+
+    await expect(
+      analyzeCvForUser("user-1", "Ett CV med tillräckligt mycket text i sig."),
+    ).rejects.toBe(missingKey);
+    expect(mocks.aiRequestCreate).not.toHaveBeenCalled();
+  });
+
   it("avvisar analysen när användaren gjort 5 AI-anrop senaste minuten", async () => {
-    mocks.aiRequestCount.mockResolvedValueOnce(5);
+    mocks.aiRequestCount.mockResolvedValueOnce(6);
 
     await expect(
       analyzeCvForUser("user-1", "Ett CV med tillräckligt mycket text i sig."),

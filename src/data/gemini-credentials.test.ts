@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   upsert: vi.fn(),
   deleteMany: vi.fn(),
   findUnique: vi.fn(),
+  updateMany: vi.fn(),
+  needsReencryption: vi.fn(),
   encrypt: vi.fn(),
   decrypt: vi.fn(),
   constructorOptions: vi.fn(),
@@ -26,12 +28,14 @@ vi.mock("@/lib/prisma", () => ({
       upsert: mocks.upsert,
       deleteMany: mocks.deleteMany,
       findUnique: mocks.findUnique,
+      updateMany: mocks.updateMany,
     },
   },
 }));
 vi.mock("@/lib/security/encryption", () => ({
   encryptSecret: mocks.encrypt,
   decryptSecret: mocks.decrypt,
+  needsReencryption: mocks.needsReencryption,
 }));
 
 import {
@@ -56,6 +60,7 @@ describe("Gemini credentials", () => {
       authTag: "tag",
       keyVersion: 1,
     });
+    mocks.needsReencryption.mockReturnValue(false);
   });
 
   it("validates a key through Gemini without returning it", async () => {
@@ -134,5 +139,59 @@ describe("Gemini credentials", () => {
       GeminiKeyMissingError,
     );
     expect(mocks.decrypt).not.toHaveBeenCalled();
+  });
+
+  it("krypterar om en nyckel som lästes med föregående krypteringsnyckel", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ciphertext: "gammal",
+      iv: "iv",
+      authTag: "tag",
+      keyVersion: 1,
+    });
+    mocks.decrypt.mockReturnValue("decrypted-key");
+    mocks.needsReencryption.mockReturnValue(true);
+    mocks.encrypt.mockReturnValue({
+      ciphertext: "ny",
+      iv: "iv2",
+      authTag: "tag2",
+      keyVersion: 2,
+    });
+
+    await getGeminiClientForUser("user-1");
+
+    expect(mocks.encrypt).toHaveBeenCalledWith("decrypted-key", "user-1");
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", keyVersion: 1 },
+      data: { ciphertext: "ny", iv: "iv2", authTag: "tag2", keyVersion: 2 },
+    });
+  });
+
+  it("låter nycklar med nuvarande version vara", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ciphertext: "encrypted",
+      iv: "iv",
+      authTag: "tag",
+      keyVersion: 2,
+    });
+    mocks.decrypt.mockReturnValue("decrypted-key");
+
+    await getGeminiClientForUser("user-1");
+
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("ger ändå en klient när omkrypteringen misslyckas", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.findUnique.mockResolvedValue({
+      ciphertext: "gammal",
+      iv: "iv",
+      authTag: "tag",
+      keyVersion: 1,
+    });
+    mocks.decrypt.mockReturnValue("decrypted-key");
+    mocks.needsReencryption.mockReturnValue(true);
+    mocks.updateMany.mockRejectedValueOnce(new Error("databasen nere"));
+
+    await expect(getGeminiClientForUser("user-1")).resolves.toBeDefined();
   });
 });

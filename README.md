@@ -79,8 +79,12 @@ Vid rotation:
    `GEMINI_PREVIOUS_ENCRYPTION_KEY_VERSION`.
 2. Sätt en ny `GEMINI_ENCRYPTION_KEY` och höj
    `GEMINI_ENCRYPTION_KEY_VERSION`.
-3. Behåll föregående nyckel tills alla credentials har sparats om med den nya
-   versionen. Ta sedan bort föregående nyckel ur secret store.
+3. Behåll föregående nyckel tills alla credentials har krypterats om med den
+   nya versionen. Det sker av sig självt när en användare gör ett AI-anrop,
+   eller när hen sparar nyckeln igen. Kontrollera att inga gamla återstår:
+   `SELECT count(*) FROM gemini_credential WHERE "keyVersion" <> <ny version>;`
+   Ta sedan bort föregående nyckel ur secret store. Nycklar som fortfarande har
+   den gamla versionen blir oläsliga, och användaren får spara sin nyckel igen.
 
 ## Funktioner
 

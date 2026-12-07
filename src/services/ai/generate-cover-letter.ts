@@ -69,8 +69,10 @@ export async function generateCoverLetterForUser(
     throw new CoverLetterProfileMissingError("Fyll i Om mig först.");
   }
 
-  await registerRateLimitedRequest(userId, jobId);
+  // Nyckeln hämtas först, så att en användare utan nyckel inte förbrukar
+  // en plats i rate limit.
   const client = await getGeminiClientForUser(userId);
+  await registerRateLimitedRequest(userId, jobId);
   const response = await withGeminiRetry(() =>
     client.models.generateContent({
       model: getGeminiModel(),

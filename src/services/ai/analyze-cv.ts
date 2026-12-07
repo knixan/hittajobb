@@ -74,8 +74,10 @@ export async function analyzeCvForUser(
   userId: string,
   cvText: string,
 ): Promise<CvSuggestion> {
-  await registerRateLimitedRequest(userId);
+  // Nyckeln hämtas först, så att en användare utan nyckel inte förbrukar
+  // en plats i rate limit.
   const client = await getGeminiClientForUser(userId);
+  await registerRateLimitedRequest(userId);
 
   const response = await withGeminiRetry(() =>
     client.models.generateContent({

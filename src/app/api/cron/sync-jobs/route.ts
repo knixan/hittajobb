@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
 import { NextResponse } from "next/server";
 
 import { syncDueProfiles } from "@/integrations/shared/sync-due-profiles";
@@ -15,8 +17,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  const authHeader = request.headers.get("authorization") ?? "";
+  if (!safeEqual(authHeader, `Bearer ${cronSecret}`)) {
     return NextResponse.json(
       { error: "Ogiltig autentisering." },
       { status: 401 },
@@ -24,4 +26,14 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(await syncDueProfiles());
+}
+
+/**
+ * Jämför i konstant tid, så att svarstiden inte avslöjar hur stor del av
+ * hemligheten som stämde. Hashningen ger lika långa buffertar, vilket
+ * timingSafeEqual kräver, utan att längden läcker.
+ */
+function safeEqual(actual: string, expected: string) {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(actual), digest(expected));
 }

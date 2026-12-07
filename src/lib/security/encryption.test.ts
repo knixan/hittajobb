@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { decryptSecret, encryptSecret } from "@/lib/security/encryption";
+import {
+  decryptSecret,
+  encryptSecret,
+  needsReencryption,
+} from "@/lib/security/encryption";
 
 const originalEnvironment = { ...process.env };
 
@@ -42,5 +46,10 @@ describe("Gemini credential encryption", () => {
     process.env.GEMINI_ENCRYPTION_KEY_VERSION = "3";
 
     expect(decryptSecret(encrypted, "user-1")).toBe("gemini-secret-key");
+  });
+
+  it("vet när en hemlighet behöver krypteras om med nuvarande nyckel", () => {
+    expect(needsReencryption(2)).toBe(false);
+    expect(needsReencryption(1)).toBe(true);
   });
 });

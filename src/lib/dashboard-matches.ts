@@ -76,3 +76,32 @@ export function startOfDay(now = new Date()) {
   start.setHours(0, 0, 0, 0);
   return start;
 }
+
+/**
+ * Bara fälten som jobbkortet visar (JobCardMatch). Annonsens raw-JSON från
+ * källan hämtas aldrig till listan.
+ */
+export const jobCardMatchSelect = {
+  jobId: true,
+  searchProfileId: true,
+  relevanceScore: true,
+  reasons: true,
+  workplaceType: true,
+  seniority: true,
+  techStack: true,
+  progress: true,
+  job: {
+    select: {
+      title: true,
+      company: true,
+      location: true,
+      url: true,
+      description: true,
+      workplaceType: true,
+      publishedAt: true,
+      firstSeenAt: true,
+      expiresAt: true,
+      source: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.JobMatchSelect;

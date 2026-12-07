@@ -2,13 +2,15 @@ import "server-only";
 
 import { z } from "zod";
 
+import { httpUrlSchema } from "@/integrations/shared/http-url";
+
 import { cleanHtml } from "@/integrations/shared/html";
 
 const BASE_URL = "https://itjobb.se";
 
 export const itjobbHitSchema = z.object({
   id: z.string().min(1),
-  url: z.string().url(),
+  url: httpUrlSchema,
   title: z.string().min(1),
   company: z.string().min(1),
   location: z.string().nullable(),

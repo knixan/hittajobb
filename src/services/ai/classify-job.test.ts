@@ -18,7 +18,11 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     jobMatch: { findFirst: mocks.findFirst, update: mocks.matchUpdate },
     job: { update: mocks.jobUpdate },
-    aiRequest: { count: mocks.rateCount, create: mocks.rateCreate },
+    aiRequest: {
+      count: mocks.rateCount,
+      create: mocks.rateCreate,
+      deleteMany: vi.fn(),
+    },
   },
 }));
 
@@ -50,7 +54,7 @@ describe("Gemini job classification", () => {
       },
     });
     mocks.rateCount.mockResolvedValue(0);
-    mocks.rateCreate.mockResolvedValue({});
+    mocks.rateCreate.mockResolvedValue({ id: "anrop-1" });
     mocks.getClient.mockResolvedValue({
       models: { generateContent: mocks.generateContent },
     });
@@ -132,13 +136,23 @@ describe("Gemini job classification", () => {
     expect(mocks.getClient).not.toHaveBeenCalled();
   });
 
+  it("förbrukar ingen plats i rate limit när nyckeln saknas", async () => {
+    const missingKey = new Error("Ingen nyckel");
+    mocks.getClient.mockRejectedValueOnce(missingKey);
+
+    await expect(
+      classifyJobForUser("user-1", "job-1", "profile-1"),
+    ).rejects.toBe(missingKey);
+    expect(mocks.rateCreate).not.toHaveBeenCalled();
+  });
+
   it("enforces the database-backed per-user rate limit", async () => {
-    mocks.rateCount.mockResolvedValueOnce(5);
+    mocks.rateCount.mockResolvedValueOnce(6);
 
     await expect(
       classifyJobForUser("user-1", "job-1", "profile-1"),
     ).rejects.toBeInstanceOf(AiRateLimitError);
-    expect(mocks.getClient).not.toHaveBeenCalled();
+    expect(mocks.generateContent).not.toHaveBeenCalled();
   });
 
   it("rejects malformed structured model output before persistence", async () => {
