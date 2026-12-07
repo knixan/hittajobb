@@ -4,12 +4,14 @@ export const ADMIN_ROLE = "admin";
 /**
  * Sant om användarens roll innehåller admin. better-auth sparar flera roller
  * kommaseparerade, t.ex. "user,admin".
+ *
+ * Tolkar rollen exakt som better-auths behörighetskontroll: inga mellanslag
+ * tas bort och stora bokstäver räknas. Annars kunde "Admin" öppna /admin
+ * medan better-auth nekade varje åtgärd där.
  */
 export function hasAdminRole(role: string | null | undefined) {
   if (!role) return false;
-  return role
-    .split(",")
-    .some((part) => part.trim().toLowerCase() === ADMIN_ROLE);
+  return role.split(",").includes(ADMIN_ROLE);
 }
 
 /**

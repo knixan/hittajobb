@@ -45,7 +45,7 @@ export const advisorDialogues: Dialogue[] = [
       },
       {
         speaker: "participant",
-        text: "Jag har nog redan sökt alla frontendannonser som ligger ute just nu och är relevanta för mig.",
+        text: "Jag har nog redan sökt alla frontendannonser som ligger ute just nu som är relevanta för mig.",
       },
       { direction: "Deltagaren får länken." },
       {
@@ -60,7 +60,7 @@ export const advisorDialogues: Dialogue[] = [
       { speaker: "advisor", text: "Hur ska jag kunna hjälpa dig?" },
       {
         speaker: "participant",
-        text: "Genom att inte ge mig annonser som jag själv kan läsa och söka. Jag vet hur man söker jobb.",
+        text: "Genom att inte ge mig annonser som jag själv kan läsa och söka. Jag vet hur man söker jobb. Om du kommer åt något som inte jag kan komma åt, då är det relevant för mig. Som ett inlägg på linkedin om en tjänst som inte är någon annons. Eller hitta kontakter.",
       },
     ],
   },
@@ -92,7 +92,7 @@ export const advisorDialogues: Dialogue[] = [
       },
       {
         speaker: "participant",
-        text: "Jag har sagt flera gånger att jag har en skada, så jag kan inte längre köra truck.",
+        text: "Jag har sagt flera gånger att jag har en skada, så jag kan inte längre köra truck. Därför utbildade jag mig till tekniker i två år med CSN lån",
       },
     ],
   },

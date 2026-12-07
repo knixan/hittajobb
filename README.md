@@ -228,6 +228,18 @@ väntar Vercel med att släppa bygget till produktionsdomänen tills CI är grö
 Project Settings → Deployment Checks → lägg till GitHub-kontrollen
 **Kontroller och bygge** (och gärna **Säkerhet**).
 
+**Admin.** /admin visar användare och jobbsynken och finns bara för rollen
+`admin`. Den första adminen sätts direkt i databasen (Neons SQL Editor), efter
+att kontot har registrerats:
+
+```sql
+UPDATE "user" SET role = 'admin' WHERE email = 'din@adress.se';
+```
+
+Skriv rollen exakt `admin`, med små bokstäver och utan mellanslag. better-auth
+godtar inget annat, och appen tolkar rollen likadant: med `Admin` ger /admin 404. Rollen läses vid varje sidvisning, så ingen ny inloggning behövs. Fler
+admins görs sedan med knappen på /admin.
+
 **Säkerhetsheaders** sätts för alla sidor i `next.config.ts`
 (`src/lib/security/headers.ts`).
 
