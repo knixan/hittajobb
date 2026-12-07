@@ -109,7 +109,7 @@ följande sidor och företag:
 | **ITjobb.se**             | IT-jobb, sökta efter profilens kategori och plats                             | Scraper                  |
 | **Teamtailor**            | Karriärsidorna hos 17 företag, mest konsult- och rekryteringsbolag (se nedan) | Scraper (HTML + JSON-LD) |
 | **Sogeti / Capgemini**    | Lediga jobb hos Sogeti och Capgemini                                          | Careergrains jobb-API    |
-| **Kommuner och regioner** | Lediga jobb hos 28 kommuner och 9 regioner (se nedan)                         | Scraper + Varbis RSS     |
+| **Kommuner och regioner** | Lediga jobb hos 30 kommuner och 13 regioner (se nedan)                        | Scraper + Varbis RSS     |
 
 Teamtailor-bolagen som ingår:
 
@@ -124,8 +124,10 @@ som väljer Teamtailor får alla 17 – enskilda bolag går inte att välja.
 Kommunerna och regionerna som ingår:
 
 - **Kommunernas egna jobbsidor:** Malmö, Helsingborg, Lund, Landskrona,
-  Linköping, Norrköping, Mjölby, Örebro, Hallsberg, Askersund, Kumla, Laxå och
-  Uppsala
+  Linköping, Norrköping, Mjölby, Örebro, Hallsberg, Askersund, Kumla, Laxå,
+  Uppsala, Kalmar och Luleå
+- **Regionernas egna jobbsidor:** Region Sörmland, Region Jönköpings län,
+  Region Kronoberg och Region Gävleborg
 - **Kommuner via Varbi:** Stockholm, Göteborg, Jönköping, Västerås, Umeå,
   Halmstad, Karlstad, Sundsvall, Nacka, Botkyrka, Haninge, Kungsbacka, Solna,
   Trollhättan och Sollentuna

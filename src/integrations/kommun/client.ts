@@ -3,13 +3,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
-import { httpUrlSchema } from "@/integrations/shared/http-url";
-
 import {
   MUNICIPAL_SITES,
   type MunicipalSite,
 } from "@/integrations/kommun/sites";
+import { countiesForPlace } from "@/integrations/shared/counties";
 import { cleanHtml, decodeHtml } from "@/integrations/shared/html";
+import { httpUrlSchema } from "@/integrations/shared/http-url";
 import { includesWordForm } from "@/integrations/shared/term-matching";
 import type { ScrapedJobHit } from "@/integrations/shared/scraped-sync";
 
@@ -21,6 +21,7 @@ export const municipalHitSchema = z.object({
   location: z.string().min(1),
   description: z.string().nullable(),
   publishedAt: z.string().nullable(),
+  expiresAt: z.string().nullable().optional(),
 });
 
 export type MunicipalHit = z.infer<typeof municipalHitSchema>;
@@ -100,11 +101,38 @@ export function parseMunicipalListings(
     });
   }
 
+  rawHits.push(...embeddedVismaAssignments(html, site));
+
   const parsed = z.array(municipalHitSchema).safeParse(rawHits);
   if (!parsed.success) {
     throw new Error(`${site.name} returnerade ett oväntat annonsformat.`);
   }
   return uniqueByUrl(parsed.data);
+}
+
+/**
+ * Sitevisions Visma Recruit-modul (t.ex. Luleå) skriver ut annonserna som JSON
+ * i sidan i stället för som länkar: {"id":…,"url":"https://recruit.visma.com/…",
+ * "applicationEndDate":"2026-12-13","title":"…"}.
+ */
+function embeddedVismaAssignments(html: string, site: MunicipalSite) {
+  const pattern =
+    /\{"id":\d+,"url":"(https:\/\/recruit\.visma\.com\/[^"]+)","applicationEndDate":"(\d{4}-\d{2}-\d{2})?","title":"((?:[^"\\]|\\.)+)"/g;
+  return [...html.matchAll(pattern)].map((match) => {
+    const url = match[1]!;
+    const title = decodeHtml(JSON.parse(`"${match[3]}"`) as string).trim();
+    return {
+      id: `${site.slug}:${createHash("sha256").update(url).digest("hex").slice(0, 24)}`,
+      url,
+      title,
+      company: site.name,
+      location: site.location,
+      description: null,
+      publishedAt: null,
+      // Sista ansökningsdag: annonsen räknas som utgången dagen efter.
+      expiresAt: match[2] ? `${match[2]}T23:59:59+01:00` : null,
+    };
+  });
 }
 
 async function fetchMunicipalSite(site: MunicipalSite) {
@@ -213,6 +241,12 @@ function isJobUrl(url: URL, site: MunicipalSite, title: string) {
     return false;
   }
 
+  // Sajter vars jobbsida också länkar till informationssidor under samma
+  // sökväg har ett eget mönster för annonsernas adresser.
+  if ("jobUrlPattern" in site && site.jobUrlPattern) {
+    return site.jobUrlPattern.test(url.pathname + url.search);
+  }
+
   const rmJob = url.searchParams.get("rmjob");
   if (url.searchParams.get("rmpage") === "job") {
     return Boolean(rmJob && /^\d+$/.test(rmJob));
@@ -229,14 +263,19 @@ function matchesHost(host: string, domain: string) {
 
 function selectSites(locations: string[]) {
   const normalized = locations.map(normalize);
-  const selected = MUNICIPAL_SITES.filter((site) =>
-    [site.location, ...site.regions].some((place) =>
-      normalized.some(
-        (location) =>
-          location.includes(normalize(place)) ||
-          normalize(place).includes(location),
-      ),
-    ),
+  const selected = MUNICIPAL_SITES.filter((site: MunicipalSite) =>
+    site.kind === "REGION" && site.county
+      ? // En region väljs för alla orter i länet, som regionerna på Varbi.
+        locations.some((location) =>
+          countiesForPlace(location).includes(site.county!),
+        )
+      : [site.location, ...site.regions].some((place) =>
+          normalized.some(
+            (location) =>
+              location.includes(normalize(place)) ||
+              normalize(place).includes(location),
+          ),
+        ),
   );
   // Ingen gissning: en ort som inte finns i listan ska ge noll kommunjobb,
   // inte jobb från alla kommuner.

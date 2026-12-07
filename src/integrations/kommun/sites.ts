@@ -1,10 +1,21 @@
+import type { CountyName } from "@/integrations/shared/counties";
+
 export type MunicipalSite = {
   slug: string;
   name: string;
+  /** Kommunen, eller länet för en region. Sparas som annonsens ort. */
   location: string;
   regions: readonly string[];
   url: string;
   listingUrls?: readonly string[];
+  /** Standard är KOMMUN. En region väljs för alla orter i `county`. */
+  kind?: "KOMMUN" | "REGION";
+  county?: CountyName;
+  /**
+   * Annonsernas adresser (sökväg + query) på sajtens egen domän. Behövs när
+   * jobbsidan också länkar till informationssidor under samma sökväg.
+   */
+  jobUrlPattern?: RegExp;
 };
 
 export const MUNICIPAL_SITES = [
@@ -108,5 +119,66 @@ export const MUNICIPAL_SITES = [
     location: "Landskrona",
     regions: ["Skåne"],
     url: "https://www.landskrona.se/jobb/",
+  },
+  // Tillagda 2026-12-07 (#60). robots.txt tillåter jobbsidorna och ingen av
+  // dem har en Content-Signal.
+  {
+    slug: "kalmar",
+    name: "Kalmar kommun",
+    location: "Kalmar",
+    regions: ["Kalmar län"],
+    url: "https://kalmar.se/naringsliv-och-arbete/arbetsmarknad/jobba-hos-oss/lediga-jobb.html",
+    jobUrlPattern: /\/lediga-jobbinformation\.html\?guid=[0-9a-f-]{36}$/i,
+  },
+  {
+    // Visma Recruit-annonserna ligger som JSON i sidan (Sitevision).
+    slug: "lulea",
+    name: "Luleå kommun",
+    location: "Luleå",
+    regions: ["Norrbottens län"],
+    url: "https://www.lulea.se/arbete--karriar/lediga-jobb.html",
+    // Inga annonser på egna domänen, bara informationssidor.
+    jobUrlPattern: /(?!)/,
+  },
+  {
+    slug: "region-sormland",
+    name: "Region Sörmland",
+    location: "Södermanlands län",
+    regions: [],
+    kind: "REGION",
+    county: "Södermanlands län",
+    url: "https://regionsormland.se/jobb-och-utbildning/lediga-jobb/Search/",
+    jobUrlPattern: /^\/jobb-och-utbildning\/lediga-jobb\/jobb\/\?id=\d+/,
+  },
+  {
+    slug: "region-jonkoping",
+    name: "Region Jönköpings län",
+    location: "Jönköpings län",
+    regions: [],
+    kind: "REGION",
+    county: "Jönköpings län",
+    url: "https://www.rjl.se/jobb-och-karriar/Lediga-jobb/",
+    jobUrlPattern: /^\/jobb-och-karriar\/lediga-jobb\/details\?jobid=\d+$/i,
+  },
+  {
+    slug: "region-kronoberg",
+    name: "Region Kronoberg",
+    location: "Kronobergs län",
+    regions: [],
+    kind: "REGION",
+    county: "Kronobergs län",
+    url: "https://www.regionkronoberg.se/jobb-och-utbildning/lediga-jobb/",
+    jobUrlPattern:
+      /^\/jobb-och-utbildning\/lediga-jobb\/lediga-jobb\/[^/?#]+\/?$/,
+  },
+  {
+    slug: "region-gavleborg",
+    name: "Region Gävleborg",
+    location: "Gävleborgs län",
+    regions: [],
+    kind: "REGION",
+    county: "Gävleborgs län",
+    url: "https://www.regiongavleborg.se/jobb-och-utbildning/lediga-jobb/",
+    jobUrlPattern: /^\/jobb-och-utbildning\/lediga-jobb\/\d+\/?$/,
   },
 ] as const satisfies readonly MunicipalSite[];

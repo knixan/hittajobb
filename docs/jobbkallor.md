@@ -82,6 +82,22 @@ per publicist.
   i samma ruta läses inte. Robotsfilen spärrar bara namngivna robotar, inte
   `*`, och har ingen Content-Signal. Region Skåne svarade 403 och ingår inte.
   [Konfiguration](../src/integrations/varbi/employers.ts)
+- **Fler kommuner och regioner utan Varbi. Aktiverade 2026-12-07** (#60):
+  Kalmar, Luleå, Region Sörmland, Region Jönköpings län, Region Kronoberg och
+  Region Gävleborg. Annonserna läses från jobbsidans HTML med kommunskrapan.
+  Varje sajt har ett eget mönster för annonsernas adresser (`jobUrlPattern`),
+  så att informationssidor inte räknas som annonser. Luleås Visma
+  Recruit-annonser ligger som JSON i sidan (Sitevision) och läses därifrån,
+  med sista ansökningsdag. robots.txt tillåter jobbsidorna och ingen har en
+  Content-Signal. [Konfiguration](../src/integrations/kommun/sites.ts)
+- **Utan fungerande kanal 2026-12-07** (provat: Varbi-flöde med troliga
+  kundnamn, jobbsidans HTML): Region Uppsala, Region Västmanland, Region
+  Dalarna, Region Västernorrland, Region Jämtland Härjedalen, Region
+  Västerbotten, Region Örebro län, Region Skåne (403), Huddinge, Borås,
+  Eskilstuna, Gävle, Södertälje, Växjö, Kristianstad, Järfälla, Östersund,
+  Skellefteå och Varberg. Deras jobbsidor laddar annonserna med JavaScript.
+  Täby använder en ReachMee-modul i Sitevision med data i ett annat format.
+  De flesta av annonserna finns också i Platsbanken.
 
 ## Förslag till visnings- och lagringspolicy
 

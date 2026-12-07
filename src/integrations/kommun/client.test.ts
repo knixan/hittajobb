@@ -25,6 +25,12 @@ describe("municipal job client", () => {
       "laxa",
       "uppsala",
       "landskrona",
+      "kalmar",
+      "lulea",
+      "region-sormland",
+      "region-jonkoping",
+      "region-kronoberg",
+      "region-gavleborg",
     ]);
   });
 
@@ -177,6 +183,82 @@ describe("municipal job client", () => {
       });
 
       expect(result.complete).toBe(true);
+    });
+  });
+
+  it("räknar bara adresser som följer sajtens annonsmönster som jobb", () => {
+    const site = MUNICIPAL_SITES.find((s) => s.slug === "region-gavleborg")!;
+    const html = `<main>
+      <a href="/jobb-och-utbildning/lediga-jobb/1461915/">Audionom till hörselvården</a>
+      <a href="/jobb-och-utbildning/lediga-jobb/sommarjobb/">Sommarjobb i regionen</a>
+      <a href="/jobb-och-utbildning/lediga-jobb/fragor-och-svar">Frågor och svar om jobb</a>
+    </main>`;
+
+    const hits = parseMunicipalListings(html, site);
+
+    expect(hits.map((hit) => hit.title)).toEqual([
+      "Audionom till hörselvården",
+    ]);
+    expect(hits[0]).toMatchObject({
+      company: "Region Gävleborg",
+      location: "Gävleborgs län",
+    });
+  });
+
+  it("läser Visma-annonser som ligger som JSON i sidan (Sitevision)", () => {
+    const site = MUNICIPAL_SITES.find((s) => s.slug === "lulea")!;
+    const html = `<a href="/arbete--karriar/lediga-jobb/tips-vid-ansokan.html">Tips vid ansökan</a>
+      <script>AppRegistry.registerInitialState('x',{"assignments":[{"id":1461200,"url":"https://recruit.visma.com/spa/sv/public/apply?guidAssignment=E88A0C14-E95C-407F-AEFE-4B3773883F78&description=True","applicationEndDate":"2026-12-13","title":"Kock till \\"Boskataskolans\\" kök","employmentType":"Heltid"}]});</script>`;
+
+    const hits = parseMunicipalListings(html, site);
+
+    expect(hits).toEqual([
+      expect.objectContaining({
+        title: 'Kock till "Boskataskolans" kök',
+        url: "https://recruit.visma.com/spa/sv/public/apply?guidAssignment=E88A0C14-E95C-407F-AEFE-4B3773883F78&description=True",
+        company: "Luleå kommun",
+        expiresAt: "2026-12-13T23:59:59+01:00",
+      }),
+    ]);
+  });
+
+  describe("regioner", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("hämtar regionen för en ort i länet", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response("<main></main>"));
+
+      await searchMunicipalJobs({
+        keywords: ["Sjuksköterska"],
+        locations: ["Nyköping"],
+      });
+
+      const hosts = fetchSpy.mock.calls.map(
+        ([url]) => new URL(String(url)).hostname,
+      );
+      expect(hosts).toEqual(["regionsormland.se"]);
+    });
+
+    it("hämtar inte regionen för en ort i ett annat län", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response("<main></main>"));
+
+      await searchMunicipalJobs({
+        keywords: ["Sjuksköterska"],
+        locations: ["Kalmar"],
+      });
+
+      const hosts = fetchSpy.mock.calls.map(
+        ([url]) => new URL(String(url)).hostname,
+      );
+      expect(hosts).toContain("kalmar.se");
+      expect(hosts).not.toContain("regionsormland.se");
+      expect(hosts).not.toContain("www.regiongavleborg.se");
     });
   });
 });
