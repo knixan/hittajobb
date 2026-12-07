@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { cleanupOldData } from "@/data/cleanup";
 import { syncDueProfiles } from "@/integrations/shared/sync-due-profiles";
 import { getCronSecret } from "@/lib/env";
 
@@ -25,7 +26,23 @@ export async function GET(request: Request) {
     );
   }
 
-  return NextResponse.json(await syncDueProfiles());
+  const summary = await syncDueProfiles();
+
+  // Städningen körs efter synken, så att annonser som setts i dag räknas med.
+  const cleanup = await cleanupOldData().catch((error: unknown) => {
+    console.error(
+      "Städningen misslyckades:",
+      error instanceof Error ? error.name : "okänt fel",
+    );
+    return null;
+  });
+  if (cleanup) {
+    console.info(
+      `Städning: ${cleanup.hiddenMatches} borttagna matchningar, ${cleanup.jobs} annonser och ${cleanup.aiRequests} AI-anrop raderade.`,
+    );
+  }
+
+  return NextResponse.json({ ...summary, cleanup });
 }
 
 /**

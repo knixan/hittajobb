@@ -82,7 +82,7 @@ describe("Gemini CV analysis", () => {
     );
 
     expect(mocks.aiRequestCreate).toHaveBeenCalledWith({
-      data: { userId: "user-1", jobId: undefined },
+      data: { userId: "user-1" },
       select: { id: true },
     });
   });

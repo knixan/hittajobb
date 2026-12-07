@@ -42,7 +42,6 @@ export const careergrainHitSchema = z.object({
   employmentType: z.string().nullable(),
   workplaceType: z.enum(["REMOTE", "HYBRID", "ONSITE", "UNKNOWN"]),
   publishedAt: z.string().nullable(),
-  raw: z.record(z.string(), z.unknown()),
 });
 
 export type CareergrainHit = z.infer<typeof careergrainHitSchema>;
@@ -98,7 +97,6 @@ export async function searchCareergrainBrand(
         employmentType: job.contract_type?.trim() || null,
         workplaceType: inferWorkplaceType(location, description),
         publishedAt: job.indexed_at?.trim() || null,
-        raw: job,
       });
       hits.set(hit.id, hit);
     }

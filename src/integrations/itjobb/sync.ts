@@ -8,7 +8,6 @@ import {
 import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import {
   syncScrapedSourceForProfile,
-  type ScrapedJobHit,
   type SourceSyncResult,
 } from "@/integrations/shared/scraped-sync";
 
@@ -57,9 +56,7 @@ export function syncItjobbForProfile(
         fetchItjobbDetails,
       );
 
-      return [...detailed, ...hits.slice(MAX_DETAIL_FETCHES)].map(
-        (hit): ScrapedJobHit => ({ ...hit, raw: hit }),
-      );
+      return [...detailed, ...hits.slice(MAX_DETAIL_FETCHES)];
     },
   });
 }

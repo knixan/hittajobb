@@ -175,8 +175,8 @@ describe("adminens översikt", () => {
       _min: { lastSyncedAt: new Date("2026-12-06T00:00:00Z") },
     });
     mocks.sourceFindMany.mockResolvedValue([
-      { id: "s1", slug: "platsbanken", name: "Platsbanken", enabled: true },
-      { id: "s2", slug: "itjobb", name: "ITjobb.se", enabled: true },
+      { id: "s1", slug: "platsbanken", name: "Platsbanken" },
+      { id: "s2", slug: "itjobb", name: "ITjobb.se" },
     ]);
     mocks.jobGroupBy.mockResolvedValue([
       {
@@ -203,14 +203,12 @@ describe("adminens översikt", () => {
       {
         slug: "platsbanken",
         name: "Platsbanken",
-        enabled: true,
         jobs: 120,
         lastSeenAt: new Date("2026-12-07T06:00:00Z"),
       },
       {
         slug: "itjobb",
         name: "ITjobb.se",
-        enabled: true,
         jobs: 0,
         lastSeenAt: null,
       },

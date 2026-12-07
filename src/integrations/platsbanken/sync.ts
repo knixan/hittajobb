@@ -104,7 +104,6 @@ export function mapPlatsbankenHit(hit: PlatsbankenHit): ScrapedJobHit {
     expiresAt: hit.application_deadline ?? null,
     employmentType: hit.employment_type?.label ?? null,
     workplaceType: mapWorkplaceType(hit.workplace_model?.label),
-    raw: hit,
   };
 }
 

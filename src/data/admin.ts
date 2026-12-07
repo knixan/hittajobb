@@ -57,7 +57,7 @@ export async function getAdminOverview() {
     }),
     prisma.jobSource.findMany({
       orderBy: { name: "asc" },
-      select: { id: true, slug: true, name: true, enabled: true },
+      select: { id: true, slug: true, name: true },
     }),
     prisma.job.groupBy({
       by: ["sourceId"],
@@ -89,7 +89,6 @@ export async function getAdminOverview() {
     sources: jobSources.map((source) => ({
       slug: source.slug,
       name: source.name,
-      enabled: source.enabled,
       jobs: jobStats.get(source.id)?._count._all ?? 0,
       lastSeenAt: jobStats.get(source.id)?._max.lastSeenAt ?? null,
     })),

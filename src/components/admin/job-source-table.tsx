@@ -1,7 +1,6 @@
 import { DatabaseIcon } from "lucide-react";
 
 import { SyncNowButton } from "@/components/admin/sync-now-button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -64,14 +63,7 @@ export function JobSourceTable({
                     key={source.slug}
                     className="border-b border-border last:border-0"
                   >
-                    <td className="py-2 pr-4">
-                      <span className="flex items-center gap-2">
-                        {source.name}
-                        {source.enabled ? null : (
-                          <Badge variant="outline">Avstängd</Badge>
-                        )}
-                      </span>
-                    </td>
+                    <td className="py-2 pr-4">{source.name}</td>
                     <td className="py-2 pr-4 text-right tabular-nums">
                       {number.format(source.jobs)}
                     </td>

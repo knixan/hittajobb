@@ -15,12 +15,10 @@ export class AiRateLimitError extends Error {}
  * varandras rader och kan inte smita förbi gränsen, vilket de kunde när vi
  * räknade före insert. I värsta fall nekas båda, aldrig släpps båda igenom.
  */
-export async function registerRateLimitedRequest(
-  userId: string,
-  jobId?: string,
-) {
+export async function registerRateLimitedRequest(userId: string) {
+  // Bara vem och när. Vilket jobb anropet gällde sparas inte.
   const request = await prisma.aiRequest.create({
-    data: { userId, jobId },
+    data: { userId },
     select: { id: true },
   });
 

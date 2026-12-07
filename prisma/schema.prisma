@@ -56,7 +56,6 @@ model JobSource {
   name      String
   baseUrl   String
   kind      SourceKind
-  enabled   Boolean               @default(true)
   profiles  SearchProfileSource[]
   jobs      Job[]
   createdAt DateTime              @default(now())
@@ -88,13 +87,14 @@ model Job {
   expiresAt      DateTime?
   firstSeenAt    DateTime      @default(now())
   lastSeenAt     DateTime      @default(now())
-  raw            Json?
   source         JobSource     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   matches        JobMatch[]
 
   @@unique([sourceId, externalId])
   @@index([publishedAt])
   @@index([company])
+  /// Städningen i cron letar efter jobb som inte setts på länge.
+  @@index([lastSeenAt])
 }
 
 model JobMatch {
@@ -157,11 +157,12 @@ model User {
 model AiRequest {
   id        String   @id @default(cuid())
   userId    String
-  jobId     String?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  /// Städningen i cron raderar anrop äldre än 30 dagar.
+  @@index([createdAt])
   @@map("ai_request")
 }
 

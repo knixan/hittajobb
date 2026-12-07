@@ -21,7 +21,6 @@ export const municipalHitSchema = z.object({
   location: z.string().min(1),
   description: z.string().nullable(),
   publishedAt: z.string().nullable(),
-  raw: z.record(z.string(), z.unknown()),
 });
 
 export type MunicipalHit = z.infer<typeof municipalHitSchema>;
@@ -98,7 +97,6 @@ export function parseMunicipalListings(
       location: site.location,
       description: null,
       publishedAt,
-      raw: { municipalSite: site.slug, municipalPage: site.url },
     });
   }
 

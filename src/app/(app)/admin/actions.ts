@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
+import { cleanupOldData } from "@/data/cleanup";
 import { syncDueProfiles } from "@/integrations/shared/sync-due-profiles";
 import { ADMIN_ROLE } from "@/lib/admin";
 import { auth } from "@/lib/auth";
@@ -229,6 +230,10 @@ export async function syncAllProfilesAction(): Promise<AdminActionState> {
 
   try {
     const summary = await syncDueProfiles();
+    // Samma städning som cron, så att den körs även när cron är avstängd.
+    await cleanupOldData().catch(() => {
+      console.error("Städningen efter adminens synk misslyckades.");
+    });
     revalidatePath("/admin");
     return dueProfilesSyncMessage(summary);
   } catch {

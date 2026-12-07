@@ -16,7 +16,6 @@ export type ScrapedJobHit = {
   expiresAt?: string | null;
   employmentType?: string | null;
   workplaceType?: "REMOTE" | "HYBRID" | "ONSITE" | "UNKNOWN";
-  raw?: Record<string, unknown>;
 };
 
 /**
@@ -88,11 +87,7 @@ export async function syncScrapedSourceForProfile({
   const source = await prisma.jobSource.upsert({
     where: { slug: sourceConfig.slug },
     create: sourceConfig,
-    update: {
-      name: sourceConfig.name,
-      baseUrl: sourceConfig.baseUrl,
-      enabled: true,
-    },
+    update: { name: sourceConfig.name, baseUrl: sourceConfig.baseUrl },
   });
 
   const fetched = await fetchHits({
@@ -251,7 +246,6 @@ function mapHit(
     workplaceType: hit.workplaceType ?? "UNKNOWN",
     publishedAt: parseDate(hit.publishedAt),
     expiresAt: parseDate(hit.expiresAt),
-    raw: (hit.raw ?? hit) as Prisma.InputJsonValue,
   };
 }
 

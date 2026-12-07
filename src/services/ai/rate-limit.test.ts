@@ -33,10 +33,11 @@ describe("rate limit för AI-anrop", () => {
   it("sparar anropet först och räknar sedan, så att samtidiga anrop syns", async () => {
     mocks.count.mockResolvedValue(1);
 
-    await registerRateLimitedRequest("user-1", "job-1");
+    await registerRateLimitedRequest("user-1");
 
+    // Vilket jobb anropet gällde sparas inte.
     expect(mocks.create).toHaveBeenCalledWith({
-      data: { userId: "user-1", jobId: "job-1" },
+      data: { userId: "user-1" },
       select: { id: true },
     });
     expect(mocks.create.mock.invocationCallOrder[0]).toBeLessThan(

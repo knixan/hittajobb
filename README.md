@@ -151,6 +151,20 @@ Automatisk hämtning är avstängd: jobben hämtas bara med knappen _Hämta jobb
 Routen `/api/cron/sync-jobs` finns kvar och hämtar jobb för upp till 50 aktiva
 sökprofiler per anrop. Den är skyddad med `CRON_SECRET` (Bearer-token).
 
+Efter synken städar routen (`src/data/cleanup.ts`), och loggar hur mycket som
+togs bort:
+
+- Borttagna jobb (_Ta bort_) raderas när annonsen gått ut eller inte setts hos
+  källan på 30 dagar. Markeringen behövs bara så länge annonsen kan komma
+  tillbaka.
+- Annonser som ingen sökprofil har kvar raderas när de inte setts på 30 dagar.
+- AI-anrop raderas efter 30 dagar. Loggen sparar bara vem och när, aldrig
+  vilket jobb.
+
+Jobb med status Läst, Intressant, Sökt eller Inte aktuellt rörs aldrig. Samma
+städning körs när en admin klickar _Starta synk nu_ på /admin, så den går att
+köra även när cron är avstängd.
+
 Slå på hämtning en gång per dygn genom att skapa `vercel.json` och sätta
 `CRON_SECRET` på Vercel. Gratisplanen (Hobby) tillåter högst en körning per
 dygn; ett tätare schema stoppar driftsättningen.

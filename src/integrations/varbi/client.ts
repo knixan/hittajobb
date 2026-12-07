@@ -170,7 +170,6 @@ async function searchEmployer(
       expiresAt: details.expiresAt,
       employmentType: details.employmentType,
       workplaceType: "UNKNOWN",
-      raw: { varbiCustomer: employer.customer, varbiJobId: item.jobId },
     });
   }
   return { hits, complete };

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   syncTeamtailor: vi.fn(),
   syncMunicipalities: vi.fn(),
   syncCareergrain: vi.fn(),
+  cleanup: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -35,6 +36,7 @@ vi.mock("@/integrations/teamtailor/sync", () => ({
 vi.mock("@/integrations/careergrain/sync", () => ({
   syncCareergrainForProfile: mocks.syncCareergrain,
 }));
+vi.mock("@/data/cleanup", () => ({ cleanupOldData: mocks.cleanup }));
 vi.mock("server-only", () => ({}));
 
 import { GET } from "@/app/api/cron/sync-jobs/route";
@@ -43,6 +45,12 @@ describe("scheduled job sync", () => {
   beforeEach(() => {
     process.env.CRON_SECRET = "test-cron-secret";
     mocks.findMany.mockResolvedValue([]);
+    mocks.cleanup.mockResolvedValue({
+      hiddenMatches: 0,
+      jobs: 0,
+      aiRequests: 0,
+    });
+    vi.spyOn(console, "info").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -226,5 +234,46 @@ describe("scheduled job sync", () => {
     );
 
     expect(response.status).toBe(500);
+  });
+
+  it("städar gamla jobb och AI-anrop efter synken och visar hur mycket", async () => {
+    mocks.cleanup.mockResolvedValue({
+      hiddenMatches: 2,
+      jobs: 5,
+      aiRequests: 7,
+    });
+
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({
+      cleanup: { hiddenMatches: 2, jobs: 5, aiRequests: 7 },
+    });
+    expect(console.info).toHaveBeenCalledWith(
+      expect.stringContaining("5 annonser"),
+    );
+  });
+
+  it("svarar ändå när städningen misslyckas", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.cleanup.mockRejectedValue(new Error("databasen nere"));
+
+    const response = await GET(
+      new Request("https://example.test/api/cron", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ cleanup: null });
+  });
+
+  it("städar inte när anropet nekas", async () => {
+    await GET(new Request("https://example.test/api/cron"));
+
+    expect(mocks.cleanup).not.toHaveBeenCalled();
   });
 });

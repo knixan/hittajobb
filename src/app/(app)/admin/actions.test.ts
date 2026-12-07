@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   revokeUserSessions: vi.fn(),
   setRole: vi.fn(),
   syncDueProfiles: vi.fn(),
+  cleanupOldData: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -33,6 +34,7 @@ vi.mock("@/lib/auth", () => ({
     },
   },
 }));
+vi.mock("@/data/cleanup", () => ({ cleanupOldData: mocks.cleanupOldData }));
 vi.mock("@/integrations/shared/sync-due-profiles", () => ({
   syncDueProfiles: mocks.syncDueProfiles,
 }));
@@ -62,6 +64,11 @@ describe("adminens åtgärder", () => {
     mocks.requireAdmin.mockResolvedValue({ id: "admin-1", isAdmin: true });
     mocks.headers.mockResolvedValue(requestHeaders);
     mocks.findUnique.mockResolvedValue({ email: "anna@exempel.se" });
+    mocks.cleanupOldData.mockResolvedValue({
+      hiddenMatches: 0,
+      jobs: 0,
+      aiRequests: 0,
+    });
   });
 
   it("validerar indata innan behörigheten kontrolleras", async () => {
@@ -235,6 +242,20 @@ describe("adminens åtgärder", () => {
       status: "success",
       message: "2 profiler synkade, 5 jobb sparade.",
     });
+    expect(mocks.cleanupOldData).toHaveBeenCalled();
+  });
+
+  it("visar synkens resultat även när städningen misslyckas", async () => {
+    mocks.syncDueProfiles.mockResolvedValue({
+      synced: 0,
+      skipped: 0,
+      results: [],
+    });
+    mocks.cleanupOldData.mockRejectedValue(new Error("timeout"));
+
+    const result = await syncAllProfilesAction();
+
+    expect(result.status).not.toBe("error");
   });
 
   it("visar ett eget fel när synken kraschar", async () => {

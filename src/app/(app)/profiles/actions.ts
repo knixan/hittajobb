@@ -64,7 +64,7 @@ export async function saveSearchProfileAction(
       return prisma.jobSource.upsert({
         where: { slug },
         create: defaults,
-        update: { enabled: true },
+        update: {},
         select: { id: true },
       });
     }),

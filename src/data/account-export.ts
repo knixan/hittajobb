@@ -112,7 +112,7 @@ export async function getAccountExport(userId: string) {
     prisma.aiRequest.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      select: { createdAt: true, jobId: true },
+      select: { createdAt: true },
     }),
   ]);
 
