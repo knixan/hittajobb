@@ -18,6 +18,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -69,6 +70,14 @@ const sourceGroups = [
   { title: "Företag via Careergrain", names: CAREERGRAIN_BRANDS },
   { title: "Kommuner", names: COVERED_MUNICIPALITIES },
   { title: "Regioner", names: COVERED_REGIONS },
+];
+
+const mainSourceCategories = [
+  "Platsbanken",
+  "ITjobb.se",
+  "Teamtailor-företag",
+  "Sogeti och Capgemini",
+  "Kommuner och regioner",
 ];
 
 export function HowItWorks() {
@@ -156,8 +165,7 @@ export function HowItWorks() {
                 <h3>Här söker vi jobb</h3>
               </CardTitle>
               <CardDescription className="leading-6">
-                Vi hämtar annonser från Platsbanken, ITjobb.se, Sogeti,
-                Capgemini och utvalda företag, kommuner och regioner.
+                Du väljer vilka källor varje sökprofil ska bevaka.
               </CardDescription>
             </div>
             <Image
@@ -169,11 +177,22 @@ export function HowItWorks() {
               className="hidden h-auto w-36 shrink-0 sm:block"
             />
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
+            <ul
+              role="list"
+              aria-label="Huvudkategorier för jobbkällor"
+              className="flex flex-wrap gap-2"
+            >
+              {mainSourceCategories.map((category) => (
+                <li key={category}>
+                  <Badge variant="secondary">{category}</Badge>
+                </li>
+              ))}
+            </ul>
             <Accordion>
               <AccordionItem value="jobbkallor" className="rounded-xl border">
                 <AccordionTrigger className="min-h-11 items-center gap-3 px-3">
-                  Visa alla jobbkällor
+                  Visa fullständig täckning
                 </AccordionTrigger>
                 <AccordionContent className="px-3 pb-3">
                   <dl className="flex flex-col gap-3">

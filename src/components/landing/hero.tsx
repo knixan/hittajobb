@@ -3,11 +3,13 @@ import Image from "next/image";
 import { SparklesIcon } from "lucide-react";
 
 import { PublicHeader } from "@/components/app/public-header";
+import { SiteFooter } from "@/components/app/site-footer";
 import { AdvisorDialogues } from "@/components/landing/advisor-dialogues";
 import { DonateCard } from "@/components/landing/donate-card";
 import { Faq } from "@/components/landing/faq";
 import { HeroSteps } from "@/components/landing/hero-steps";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { ProductDemo } from "@/components/landing/product-demo";
 import {
   LandingCallToAction,
   SignedOutCallToAction,
@@ -15,12 +17,12 @@ import {
 
 export function Hero() {
   return (
-    <div className="landing-surface min-h-screen">
+    <div className="landing-surface flex min-h-screen flex-col">
       <PublicHeader />
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
-        <section className="grid items-center gap-8 md:grid-cols-[1.25fr_0.75fr]">
-          <div className="flex flex-col items-start gap-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-16 px-5 pb-20 pt-14 sm:px-8 lg:pt-20">
+        <section className="grid items-center gap-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+          <div className="flex min-w-0 flex-col items-start gap-6">
             <p className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
               <SparklesIcon aria-hidden="true" className="size-4" />
               Smartare jobbsökning, utan brus
@@ -39,18 +41,12 @@ export function Hero() {
             </Suspense>
             <HeroSteps />
           </div>
-          <div className="mx-auto w-full max-w-[500px]" aria-hidden="true">
-            <Image
-              src="/image/hero-jobbmatchning-illustration.webp"
-              alt=""
-              width={1218}
-              height={1292}
-              sizes="(min-width: 1280px) 500px, (min-width: 768px) 38vw, (min-width: 640px) 500px, 100vw"
-              className="h-auto w-full"
-              preload
-            />
+          <div className="mx-auto min-w-0 w-full max-w-[500px]">
+            <ProductDemo />
           </div>
         </section>
+
+        <HowItWorks />
 
         <section aria-labelledby="story-title" className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
@@ -92,10 +88,10 @@ export function Hero() {
         </section>
 
         <AdvisorDialogues />
-        <HowItWorks />
         <DonateCard />
         <Faq />
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 
-import { SiteFooter } from "@/components/app/site-footer";
-
 import "./globals.css";
 
 const inter = Inter({
@@ -38,7 +36,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <SiteFooter />
         <Script id="theme-init" strategy="beforeInteractive">
           {`try{var theme=localStorage.getItem("theme");if(theme==="dark"||(!theme&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch{}`}
         </Script>

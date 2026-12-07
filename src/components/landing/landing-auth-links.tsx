@@ -48,13 +48,14 @@ export function SignedOutCallToAction() {
   return (
     <div className="flex flex-wrap gap-3">
       <Link className={buttonVariants({ size: "lg" })} href="/sign-up">
-        Kom igång <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+        Registrera gratis
+        <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
       </Link>
       <Link
         className={buttonVariants({ size: "lg", variant: "outline" })}
-        href="/sign-up"
+        href="#sa-funkar-det"
       >
-        Registrera
+        Så funkar det
       </Link>
     </div>
   );

@@ -6,13 +6,17 @@ import { SignOutButton } from "@/components/app/sign-out-button";
 import { BrandLogo } from "@/components/app/brand-logo";
 import { MobileMenu } from "@/components/app/mobile-menu";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { SiteFooter } from "@/components/app/site-footer";
 import { requireCurrentUser } from "@/lib/session";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <Suspense fallback={<AppShellFallback />}>
-      <AuthenticatedApp>{children}</AuthenticatedApp>
-    </Suspense>
+    <>
+      <Suspense fallback={<AppShellFallback />}>
+        <AuthenticatedApp>{children}</AuthenticatedApp>
+      </Suspense>
+      <SiteFooter />
+    </>
   );
 }
 
