@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CircleHelpIcon, HeartIcon, InfoIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/app/brand-logo";
 import { MobileMenu } from "@/components/app/mobile-menu";
@@ -12,23 +11,28 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** Länkar till sektioner på startsidan, i samma ordning som på sidan. */
+/** Länkar till sektioner på startsidan. */
 const sectionLinks = [
-  { href: "/#sa-funkar-det", label: "Så funkar det", icon: InfoIcon },
-  { href: "/#vanliga-fragor", label: "Vanliga frågor", icon: CircleHelpIcon },
-  { href: "/#donera", label: "Stöd oss", icon: HeartIcon },
+  { href: "/#sa-funkar-det", label: "Så funkar det" },
+  { href: "/#vanliga-fragor", label: "Vanliga frågor" },
+  { href: "/#donera", label: "Stöd oss" },
 ] as const;
 
 /** Sidhuvudet på startsidan, inloggning, registrering och de juridiska sidorna. */
 export function PublicHeader() {
   return (
-    <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
-      <Link href="/" aria-label="Jobbsamlaren – till startsidan">
+    <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <Link
+        href="/"
+        aria-label="Jobbsamlaren – till startsidan"
+        className="justify-self-start"
+      >
         <BrandLogo />
       </Link>
 
-      <div className="flex items-center gap-2">
-        <SectionLinks className="hidden lg:flex" />
+      <SectionLinks className="hidden lg:flex" />
+
+      <div className="flex items-center gap-2 justify-self-end">
         <ThemeToggle />
         {/* Sessionen läses vid förfrågan; det statiska skalet visar utloggat läge. */}
         <div className="hidden lg:block">
@@ -49,13 +53,12 @@ export function PublicHeader() {
 function SectionLinks({ className }: { className?: string }) {
   return (
     <nav aria-label="Om Jobbsamlaren" className={cn("gap-1", className)}>
-      {sectionLinks.map(({ href, label, icon: Icon }) => (
+      {sectionLinks.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
-          className={cn(buttonVariants({ variant: "ghost" }), "justify-start")}
+          className={buttonVariants({ variant: "ghost" })}
         >
-          <Icon aria-hidden="true" className="text-brand-purple" />
           {label}
         </Link>
       ))}

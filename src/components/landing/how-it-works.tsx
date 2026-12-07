@@ -12,6 +12,7 @@ import {
   SparklesIcon,
 } from "lucide-react";
 
+import { ProductDemo } from "@/components/landing/product-demo";
 import {
   Accordion,
   AccordionContent,
@@ -114,6 +115,15 @@ export function HowItWorks() {
         ))}
       </ol>
 
+      <Image
+        src="/image/sverigekarta-jobbalg.webp"
+        alt=""
+        width={1152}
+        height={461}
+        sizes="(min-width: 640px) 576px, calc(100vw - 40px)"
+        className="mx-auto h-auto w-full max-w-xl"
+      />
+
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader className="grid-cols-[auto_minmax(0,1fr)] gap-x-3">
@@ -159,23 +169,13 @@ export function HowItWorks() {
         </Card>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between gap-4 sm:flex">
-            <div className="flex flex-col gap-1">
-              <CardTitle>
-                <h3>Här söker vi jobb</h3>
-              </CardTitle>
-              <CardDescription className="leading-6">
-                Du väljer vilka källor varje sökprofil ska bevaka.
-              </CardDescription>
-            </div>
-            <Image
-              src="/image/sverigekarta-jobbalg.webp"
-              alt=""
-              width={1152}
-              height={461}
-              sizes="(min-width: 640px) 144px, 1px"
-              className="hidden h-auto w-36 shrink-0 sm:block"
-            />
+          <CardHeader>
+            <CardTitle>
+              <h3>Här söker vi jobb</h3>
+            </CardTitle>
+            <CardDescription className="leading-6">
+              Du väljer vilka källor varje sökprofil ska bevaka.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <ul
@@ -224,6 +224,10 @@ export function HowItWorks() {
             </p>
           </CardFooter>
         </Card>
+      </div>
+
+      <div className="mx-auto w-full max-w-xl">
+        <ProductDemo />
       </div>
     </section>
   );

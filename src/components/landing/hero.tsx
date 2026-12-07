@@ -9,7 +9,6 @@ import { DonateCard } from "@/components/landing/donate-card";
 import { Faq } from "@/components/landing/faq";
 import { HeroSteps } from "@/components/landing/hero-steps";
 import { HowItWorks } from "@/components/landing/how-it-works";
-import { ProductDemo } from "@/components/landing/product-demo";
 import {
   LandingCallToAction,
   SignedOutCallToAction,
@@ -42,11 +41,17 @@ export function Hero() {
             <HeroSteps />
           </div>
           <div className="mx-auto min-w-0 w-full max-w-[500px]">
-            <ProductDemo />
+            <Image
+              src="/image/hero-jobbmatchning-illustration.webp"
+              alt=""
+              width={1218}
+              height={1292}
+              sizes="(min-width: 1280px) 500px, (min-width: 768px) 38vw, (min-width: 640px) 500px, 100vw"
+              className="h-auto w-full"
+              preload
+            />
           </div>
         </section>
-
-        <HowItWorks />
 
         <section aria-labelledby="story-title" className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
@@ -87,6 +92,7 @@ export function Hero() {
           </p>
         </section>
 
+        <HowItWorks />
         <AdvisorDialogues />
         <DonateCard />
         <Faq />

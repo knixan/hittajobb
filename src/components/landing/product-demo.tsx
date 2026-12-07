@@ -32,7 +32,7 @@ const exampleMatches = [
   },
 ] as const;
 
-/** Kompakt produktdemo med exempeldata för startsidans toppsektion. */
+/** Exempel på hur en sökprofil och dess matchningar visas. */
 export function ProductDemo() {
   return (
     <Card
@@ -45,7 +45,7 @@ export function ProductDemo() {
           Exempelprofil
         </Badge>
         <CardTitle>
-          <h2>Frontendutvecklare</h2>
+          <h3>Frontendutvecklare</h3>
         </CardTitle>
         <CardDescription>
           React, TypeScript · Norrköping och Linköping · Hybrid eller distans
@@ -68,9 +68,9 @@ export function ProductDemo() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="truncate font-heading font-semibold">
+                  <h4 className="truncate font-heading font-semibold">
                     {match.title}
-                  </h3>
+                  </h4>
                   <p className="text-xs leading-5 text-muted-foreground">
                     {match.company} · {match.location}
                   </p>

@@ -33,7 +33,7 @@ export function ThemeToggle() {
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size="icon"
       onClick={toggleTheme}
       aria-label={isDark ? "Byt till ljust läge" : "Byt till mörkt läge"}
       title={isDark ? "Byt till ljust läge" : "Byt till mörkt läge"}
@@ -43,9 +43,6 @@ export function ThemeToggle() {
       ) : (
         <MoonIcon aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">
-        {isDark ? "Ljust läge" : "Mörkt läge"}
-      </span>
     </Button>
   );
 }
