@@ -94,8 +94,9 @@ export function AdvisorDialogues() {
         När Rusta &amp; Matcha inte håller
       </h2>
       <p className="max-w-3xl text-muted-foreground">
-        En bra handledare kan göra stor skillnad. Samtalen nedan visar hur det
-        kan låta när du lämnar ett möte med Rusta och matcha utan konkreta råd.
+        En bra handledare kan göra stor skillnad. Tyvärr har inte alla
+        handledare rätt kompetens för just dig! Samtalen nedan visar samtal
+        tagna ur verkligheten från Rusta och Matcha.
       </p>
       <p className="max-w-3xl text-muted-foreground">
         Vill du ha ett bollplank? Sök en mentor med rätt kompetens via Rootr,
