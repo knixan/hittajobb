@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { ExternalLinkIcon } from "lucide-react";
 
 import {
   advisorDialogues,
@@ -102,14 +103,25 @@ export function AdvisorDialogues() {
         som passar din kompetens och håller koll på vilka du har sökt.
       </p>
       <div className="flex flex-wrap gap-3">
-        <a href="https://tech.rootr.se/mentor" className={buttonVariants()}>
+        <a
+          href="https://tech.rootr.se/mentor"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants()}
+        >
           Sök mentor
+          <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+          <span className="sr-only">(öppnas i en ny flik)</span>
         </a>
         <a
           href="https://mentor.rootr.se/"
+          target="_blank"
+          rel="noopener noreferrer"
           className={buttonVariants({ variant: "outline" })}
         >
           Bli mentor
+          <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+          <span className="sr-only">(öppnas i en ny flik)</span>
         </a>
       </div>
       <Carousel

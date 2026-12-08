@@ -7,7 +7,7 @@ export function PrivacyPolicy() {
   return (
     <LegalDocument
       title="Integritetspolicy"
-      updated="7 december 2026"
+      updated="8 december 2026"
       intro={
         <p>
           Här står vilka personuppgifter Jobbsamlaren behandlar, varför, hur
@@ -38,6 +38,10 @@ export function PrivacyPolicy() {
             <strong>Jobb och status:</strong> vilka annonser som matchat dina
             profiler, din status (till exempel Intressant eller Sökt) och
             AI-bedömningar. För att ge dig tjänsten (avtal).
+          </li>
+          <li>
+            <strong>Sökta jobb:</strong> jobb du sökt, med din egen status och
+            dina anteckningar. För att ge dig tjänsten (avtal).
           </li>
           <li>
             <strong>Gemini-nyckel:</strong> sparas krypterad. Efter att du
@@ -74,11 +78,11 @@ export function PrivacyPolicy() {
         </p>
         <ul>
           <li>
-            <strong>Neon</strong>: databasen, lagrad i London. Storbritannien
-            har ett beslut från EU om adekvat skyddsnivå.
+            <strong>Neon</strong>: databasen, lagrad i Frankfurt (EU).
           </li>
           <li>
-            <strong>Vercel</strong>: drift av webbplatsen.
+            <strong>Vercel</strong>: drift av webbplatsen, med servrarna i
+            Frankfurt (EU).
           </li>
           <li>
             <strong>Resend</strong>: e-post om ditt konto.
@@ -120,6 +124,10 @@ export function PrivacyPolicy() {
           <li>
             Räknare för inloggningsförsök (med IP-adress) raderas efter ett
             dygn.
+          </li>
+          <li>
+            Sökta jobb sparas tills du tar bort dem eller raderar kontot, även
+            om annonsen eller sökprofilen tas bort.
           </li>
           <li>
             AI-anrop sparas i 30 dagar, bara vem och när, inte vilket jobb.
