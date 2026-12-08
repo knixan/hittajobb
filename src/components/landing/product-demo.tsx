@@ -24,6 +24,7 @@ const profile = {
   keywords: ["React", "TypeScript", "Next.js", "Tailwind CSS"],
   workplaces: "Hybrid och distans",
   sources: "Platsbanken och ITjobb.se",
+  matchCount: 74,
 };
 
 const matches = [
@@ -123,7 +124,7 @@ export function ProductDemo() {
           </CardContent>
           <CardFooter className="mt-auto">
             <p className="flex items-center gap-2 font-medium text-primary">
-              {matches.length} matchande jobb
+              {profile.matchCount} matchande jobb
               <ArrowRightIcon
                 aria-hidden="true"
                 className="hidden size-4 md:block"
@@ -144,7 +145,7 @@ export function ProductDemo() {
                   <h4>Jobbsidan</h4>
                 </CardTitle>
                 <CardDescription>
-                  Matchningar för {profile.name}
+                  Visar {matches.length} av {profile.matchCount} matchande jobb
                 </CardDescription>
               </div>
             </div>
