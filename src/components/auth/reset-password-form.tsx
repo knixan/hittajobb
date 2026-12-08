@@ -53,12 +53,19 @@ export function ResetPasswordForm() {
     setPending(true);
     setError(null);
 
-    const response = await authClient.resetPassword({
-      newPassword: result.data.newPassword,
-      token,
-    });
-
-    setPending(false);
+    let response;
+    try {
+      response = await authClient.resetPassword({
+        newPassword: result.data.newPassword,
+        token,
+      });
+    } catch {
+      // Nätverksfel: släpp knappen i stället för att låta den snurra.
+      setError("Det gick inte att nå Jobbsamlaren. Försök igen.");
+      return;
+    } finally {
+      setPending(false);
+    }
 
     if (response.error) {
       setError(authErrorMessage(response.error, "reset-password"));
@@ -107,7 +114,7 @@ export function ResetPasswordForm() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <form method="post" onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="newPassword">Nytt lösenord</FieldLabel>

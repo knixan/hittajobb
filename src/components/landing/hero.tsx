@@ -42,7 +42,7 @@ export function Hero() {
           </div>
           <div className="mx-auto min-w-0 w-full max-w-[500px]">
             <Image
-              src="/image/hero-jobbmatchning-illustration.webp"
+              src="/image/hero-jobbmatchning-illustration-blond.webp"
               alt=""
               width={1218}
               height={1292}
@@ -55,19 +55,15 @@ export function Hero() {
 
         <section aria-labelledby="story-title" className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-brand-purple">
-              Vi förstår frustrationen
-            </p>
             <h2
               id="story-title"
               className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
             >
-              Jobbsökning ska inte kännas som en hinderbana.
+              Gör jobbsökandet enklare
             </h2>
             <p className="max-w-3xl text-muted-foreground">
-              Oavsett om du är ny i arbetslivet eller har 20 års erfarenhet kan
-              det vara svårt att hitta ett jobb som passar. Få bättre överblick
-              över möjligheterna, utan ännu mer brus.
+              Jobbsamlaren hjälper dig att hitta jobb som passar dig och hålla
+              koll på vilka du har sökt.
             </p>
           </div>
           <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_25px_65px_-42px_rgba(70,36,125,0.4)]">

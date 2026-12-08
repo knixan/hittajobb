@@ -6,6 +6,7 @@ import {
   BriefcaseBusinessIcon,
   GlobeIcon,
   ListFilterIcon,
+  SendIcon,
   SettingsIcon,
   ShieldIcon,
   UserIcon,
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: "Jobb", icon: BriefcaseBusinessIcon },
+  { href: "/applications", label: "Sökta jobb", icon: SendIcon },
   { href: "/profiles", label: "Sökprofiler", icon: ListFilterIcon },
   { href: "/job-sites", label: "Jobbsidor", icon: GlobeIcon },
   { href: "/profile", label: "Om mig", icon: UserIcon },

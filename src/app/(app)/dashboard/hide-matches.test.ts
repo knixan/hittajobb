@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(),
   deleteMany: vi.fn(),
+  syncApplication: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -10,10 +11,15 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({
   requireCurrentUserForMutation: vi.fn().mockResolvedValue({ id: "user-1" }),
 }));
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/prisma", () => {
+  const prisma = {
     jobMatch: { updateMany: mocks.updateMany, deleteMany: mocks.deleteMany },
-  },
+    $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
+  };
+  return { prisma };
+});
+vi.mock("@/data/job-applications", () => ({
+  syncApplicationForProgress: mocks.syncApplication,
 }));
 
 import {
@@ -200,6 +206,8 @@ describe("ta bort och rensa jobb", () => {
   });
 
   it("sätter användarens status på egen matchning", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 1 });
+
     await setJobProgressAction(
       formData({ jobId, searchProfileId, progress: "DISMISSED" }),
     );
@@ -208,6 +216,21 @@ describe("ta bort och rensa jobb", () => {
       where: { jobId, searchProfileId, searchProfile: { userId: "user-1" } },
       data: { progress: "DISMISSED" },
     });
+    expect(mocks.syncApplication).toHaveBeenCalledWith(expect.anything(), {
+      userId: "user-1",
+      jobId,
+      progress: "DISMISSED",
+    });
+  });
+
+  it("rör inte Sökta jobb när matchningen inte är användarens", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 0 });
+
+    await setJobProgressAction(
+      formData({ jobId, searchProfileId, progress: "APPLIED" }),
+    );
+
+    expect(mocks.syncApplication).not.toHaveBeenCalled();
   });
 
   it("vägrar en okänd status", async () => {

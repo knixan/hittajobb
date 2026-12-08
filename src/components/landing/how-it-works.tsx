@@ -210,8 +210,9 @@ export function HowItWorks() {
                 Saknar du en jobbsida?
               </strong>{" "}
               Under <strong className="font-medium">Övriga jobbsidor</strong>{" "}
-              kan du spara länkar till egna sökningar på till exempel LinkedIn
-              eller Indeed. Sökningen öppnas på den ursprungliga jobbsidan.
+              kan du spara direktlänkar till egna sökningar på till exempel
+              LinkedIn eller Indeed. Sökningen öppnas på den ursprungliga
+              jobbsidan.
             </p>
           </CardFooter>
         </Card>

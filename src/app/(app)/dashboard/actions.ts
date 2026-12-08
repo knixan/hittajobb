@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { syncApplicationForProgress } from "@/data/job-applications";
 import { dashboardMatchesWhere, startOfDay } from "@/lib/dashboard-matches";
 import { clearableMatchesWhere } from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
@@ -26,16 +27,19 @@ export async function setJobProgressAction(formData: FormData) {
   if (!parsed.success) return;
 
   const user = await requireCurrentUserForMutation();
-  await prisma.jobMatch.updateMany({
-    where: {
-      jobId: parsed.data.jobId,
-      searchProfileId: parsed.data.searchProfileId,
-      searchProfile: { userId: user.id },
-    },
-    data: { progress: parsed.data.progress },
+  const { jobId, searchProfileId, progress } = parsed.data;
+  // Sökta jobb följer med i samma transaktion, så att listorna alltid stämmer.
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.jobMatch.updateMany({
+      where: { jobId, searchProfileId, searchProfile: { userId: user.id } },
+      data: { progress },
+    });
+    if (count === 0) return;
+    await syncApplicationForProgress(tx, { userId: user.id, jobId, progress });
   });
 
   revalidatePath("/dashboard");
+  revalidatePath("/applications");
 }
 
 const markOpenedSchema = z.object({

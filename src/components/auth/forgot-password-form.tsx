@@ -42,12 +42,19 @@ export function ForgotPasswordForm() {
     setPending(true);
     setError(null);
 
-    const response = await authClient.requestPasswordReset({
-      email: result.data.email,
-      redirectTo: "/reset-password",
-    });
-
-    setPending(false);
+    let response;
+    try {
+      response = await authClient.requestPasswordReset({
+        email: result.data.email,
+        redirectTo: "/reset-password",
+      });
+    } catch {
+      // Nätverksfel: släpp knappen i stället för att låta den snurra.
+      setError("Det gick inte att nå Jobbsamlaren. Försök igen.");
+      return;
+    } finally {
+      setPending(false);
+    }
 
     // Bara för många försök visas som fel. Annars samma svar oavsett om
     // kontot finns, så att formuläret inte avslöjar vilka adresser som används.
@@ -79,7 +86,7 @@ export function ForgotPasswordForm() {
             </AlertDescription>
           </Alert>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <form method="post" onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="email">E-post</FieldLabel>

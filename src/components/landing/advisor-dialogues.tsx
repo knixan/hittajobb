@@ -7,6 +7,7 @@ import {
   advisorDialogues,
   type DialogueLine,
 } from "@/components/landing/advisor-dialogue-data";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Carousel,
@@ -89,13 +90,28 @@ export function AdvisorDialogues() {
         id="dialogues-title"
         className="font-heading text-3xl font-bold tracking-tight sm:text-4xl"
       >
-        Samtal ur verkligheten - När Rusta &amp; Matcha inte håller.
+        När Rusta &amp; Matcha inte håller
       </h2>
       <p className="max-w-3xl text-muted-foreground">
-        När du inte får den vägledning du behöver kan jobbsökandet kännas extra
-        frustrerande. Jobbsamlaren samlar annonser från flera källor så att du
-        lättare hittar jobb som passar din kompetens och dina mål.
+        En bra handledare kan göra stor skillnad. Samtalen nedan visar hur det
+        kan låta när du lämnar ett möte med Rusta och matcha utan konkreta råd.
       </p>
+      <p className="max-w-3xl text-muted-foreground">
+        Vill du ha ett bollplank? Sök en mentor med rätt kompetens via Rootr,
+        där du också kan visa upp din portfolio. I Jobbsamlaren hittar du jobb
+        som passar din kompetens och håller koll på vilka du har sökt.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <a href="https://tech.rootr.se/mentor" className={buttonVariants()}>
+          Sök mentor
+        </a>
+        <a
+          href="https://mentor.rootr.se/"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Bli mentor
+        </a>
+      </div>
       <Carousel
         setApi={setApi}
         opts={{

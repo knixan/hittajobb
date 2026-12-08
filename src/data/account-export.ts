@@ -14,6 +14,7 @@ export async function getAccountExport(userId: string) {
     searchProfiles,
     jobMatches,
     jobSiteLinks,
+    jobApplications,
     sessions,
     geminiCredential,
     aiRequests,
@@ -95,6 +96,22 @@ export async function getAccountExport(userId: string) {
       orderBy: { createdAt: "asc" },
       select: { name: true, url: true, createdAt: true },
     }),
+    prisma.jobApplication.findMany({
+      where: { userId },
+      orderBy: { appliedAt: "desc" },
+      select: {
+        title: true,
+        company: true,
+        location: true,
+        url: true,
+        status: true,
+        notes: true,
+        appliedAt: true,
+        fromApp: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
     prisma.session.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -136,6 +153,7 @@ export async function getAccountExport(userId: string) {
       },
     })),
     jobSiteLinks,
+    jobApplications,
     sessions,
     geminiKey: geminiCredential
       ? { configured: true, ...geminiCredential }

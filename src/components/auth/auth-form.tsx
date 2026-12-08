@@ -64,16 +64,25 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
       return;
     }
 
-    const response = isSignUp
-      ? await authClient.signUp.email({
-          name: raw.name,
-          email: raw.email,
-          password: raw.password,
-        })
-      : await authClient.signIn.email({
-          email: raw.email,
-          password: raw.password,
-        });
+    let response;
+    try {
+      response = isSignUp
+        ? await authClient.signUp.email({
+            name: raw.name,
+            email: raw.email,
+            password: raw.password,
+          })
+        : await authClient.signIn.email({
+            email: raw.email,
+            password: raw.password,
+          });
+    } catch {
+      // Nätverksfel eller avbrutet anrop: släpp knappen i stället för att
+      // låta den snurra för evigt.
+      setError("Det gick inte att nå Jobbsamlaren. Försök igen.");
+      setPending(false);
+      return;
+    }
 
     if (response.error) {
       setError(authErrorMessage(response.error, mode));
@@ -96,7 +105,9 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit}>
+        {/* method="post": skickas formuläret innan sidan blivit interaktiv
+            hamnar e-post och lösenord aldrig i adressfältet. */}
+        <form method="post" onSubmit={handleSubmit}>
           <FieldGroup>
             {isSignUp ? (
               <Field>

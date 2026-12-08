@@ -92,6 +92,7 @@ model Job {
   lastSeenAt     DateTime      @default(now())
   source         JobSource     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   matches        JobMatch[]
+  applications   JobApplication[]
 
   @@unique([sourceId, externalId])
   @@index([publishedAt])
@@ -152,6 +153,7 @@ model User {
   aiRequests       AiRequest[]
   userProfile      UserProfile?
   jobSiteLinks     JobSiteLink[]
+  jobApplications  JobApplication[]
 
   @@unique([email])
   @@map("user")
@@ -255,6 +257,34 @@ model JobSiteLink {
 
   @@index([userId, createdAt])
   @@map("job_site_link")
+}
+
+/// Ett jobb som användaren sökt: markerat Sökt i appen eller tillagt själv.
+/// Titel, företag, ort och länk kopieras från annonsen, så att ansökan finns
+/// kvar när sökprofilen raderas eller städningen tar bort annonsen.
+model JobApplication {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Annonsen i appen. Null när ansökan lagts till själv eller annonsen städats bort.
+  jobId     String?
+  /// Skapad när användaren satte Sökt i appen. Ändras inte när jobId blir null.
+  fromApp   Boolean  @default(false)
+  title     String
+  company   String
+  location  String?
+  url       String?  @db.Text
+  /// Användarens egen status i fritext, t.ex. Skickad, Intervju eller Avslag.
+  status    String?
+  notes     String?  @db.Text
+  appliedAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, jobId])
+  @@index([userId, appliedAt])
+  @@map("job_application")
 }
 
 model Verification {

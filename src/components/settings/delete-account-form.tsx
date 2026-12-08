@@ -76,7 +76,11 @@ export function DeleteAccountForm() {
             }
           />
           <DialogContent>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form
+              method="post"
+              onSubmit={handleSubmit}
+              className="flex flex-col gap-4"
+            >
               <DialogHeader>
                 <DialogTitle>Radera kontot permanent?</DialogTitle>
                 <DialogDescription>

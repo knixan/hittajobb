@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   searchProfile: vi.fn(),
   jobMatch: vi.fn(),
   jobSiteLink: vi.fn(),
+  jobApplication: vi.fn(),
   session: vi.fn(),
   geminiCredential: vi.fn(),
   aiRequest: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
     searchProfile: { findMany: mocks.searchProfile },
     jobMatch: { findMany: mocks.jobMatch },
     jobSiteLink: { findMany: mocks.jobSiteLink },
+    jobApplication: { findMany: mocks.jobApplication },
     session: { findMany: mocks.session },
     geminiCredential: { findUnique: mocks.geminiCredential },
     aiRequest: { findMany: mocks.aiRequest },
@@ -85,6 +87,14 @@ describe("dataexport (GDPR)", () => {
       },
     ]);
     mocks.jobSiteLink.mockResolvedValue([]);
+    mocks.jobApplication.mockResolvedValue([
+      {
+        title: "Frontendutvecklare",
+        company: "Exempelbolaget",
+        appliedAt: new Date("2026-12-01T12:00:00Z"),
+        notes: "Ringde rekryteraren",
+      },
+    ]);
     mocks.session.mockResolvedValue([]);
     mocks.geminiCredential.mockResolvedValue({
       lastFour: "abcd",
@@ -111,6 +121,9 @@ describe("dataexport (GDPR)", () => {
       searchProfile: { userId: "user-1" },
     });
     expect(mocks.session.mock.calls[0][0].where).toEqual({ userId: "user-1" });
+    expect(mocks.jobApplication.mock.calls[0][0].where).toEqual({
+      userId: "user-1",
+    });
     expect(mocks.geminiCredential.mock.calls[0][0].where).toEqual({
       userId: "user-1",
     });
@@ -141,6 +154,17 @@ describe("dataexport (GDPR)", () => {
       lastFour: "abcd",
     });
     expect(collectKeys(data)).not.toContain("ciphertext");
+  });
+
+  it("tar med sökta jobb", async () => {
+    const data = await getAccountExport("user-1");
+
+    expect(data.jobApplications).toEqual([
+      expect.objectContaining({
+        title: "Frontendutvecklare",
+        notes: "Ringde rekryteraren",
+      }),
+    ]);
   });
 
   it("säger att nyckel saknas när ingen finns", async () => {
