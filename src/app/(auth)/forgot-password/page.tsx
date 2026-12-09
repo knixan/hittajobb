@@ -6,6 +6,7 @@ import { isEmailConfigured } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Glömt lösenord",
+  robots: { index: false, follow: false },
 };
 
 export default function ForgotPasswordPage() {

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AppNavigation } from "@/components/app/app-navigation";
@@ -8,6 +9,11 @@ import { MobileMenu } from "@/components/app/mobile-menu";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { SiteFooter } from "@/components/app/site-footer";
 import { requireCurrentUser } from "@/lib/session";
+
+// Inloggade sidor ska aldrig hamna i sökresultaten.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (

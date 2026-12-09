@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -19,12 +21,36 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const title = "Jobbsamlaren – samla och följ upp relevanta jobb";
+const description =
+  "Jobbsamlaren samlar jobb från Platsbanken, ITjobb.se, företag och kommuner på ett ställe. Skapa sökprofiler, ranka jobben med AI och följ upp dina ansökningar – gratis.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "Jobbsamlaren",
+    default: title,
     template: "%s | Jobbsamlaren",
   },
-  description: "Samla, ranka och följ upp relevanta jobb på ett ställe.",
+  description,
+  keywords: [
+    "jobbsökning",
+    "lediga jobb",
+    "Platsbanken",
+    "jobbannonser",
+    "sökprofil",
+    "CV-analys",
+  ],
+  // Canonical sätts per sida; en här skulle ärvas av alla sidor.
+  openGraph: {
+    type: "website",
+    locale: "sv_SE",
+    siteName: SITE_NAME,
+    url: "/",
+    title,
+    description,
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
