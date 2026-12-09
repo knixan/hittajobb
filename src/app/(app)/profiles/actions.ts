@@ -6,7 +6,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { claimManualSync } from "@/data/sync-throttle";
+import {
+  claimManualSync,
+  claimUserSync,
+  userSyncLimitMessage,
+} from "@/data/sync-throttle";
 import { syncProfileSources } from "@/integrations/shared/sync-registry";
 import { getJobSource, type JobSourceSlug } from "@/lib/job-sources";
 import { prisma } from "@/lib/prisma";
@@ -122,12 +126,15 @@ export async function saveSearchProfileAction(
   }
 
   const openJobs = formData.get("openJobs") === "true";
+  // Hämtningen räknas mot användarens timgräns. Är den nådd skapas profilen
+  // ändå, utan hämtning, och jobben kan hämtas med knappen senare.
+  const fetchJobs = openJobs && (await claimUserSync(user.id)).status === "ok";
   const profile = await prisma.searchProfile.create({
     data: {
       ...data,
       userId: user.id,
       // Hämtningen nedan räknas som en manuell hämtning (spärren i Hämta jobb).
-      lastSyncRequestedAt: openJobs ? new Date() : null,
+      lastSyncRequestedAt: fetchJobs ? new Date() : null,
       sources: {
         create: sources.map((source) => ({ jobSourceId: source.id })),
       },
@@ -141,7 +148,9 @@ export async function saveSearchProfileAction(
   // Från sökprofilsformuläret: hämta jobb direkt och visa dem. Ett fel i en
   // källa stoppar inte skapandet – användaren kan hämta igen från Jobb-sidan.
   if (openJobs) {
-    await syncProfileSources(user.id, profile.id).catch(() => null);
+    if (fetchJobs) {
+      await syncProfileSources(user.id, profile.id).catch(() => null);
+    }
     redirect(`/dashboard?profile=${profile.id}`);
   }
 
@@ -205,6 +214,14 @@ export async function syncSearchProfileAction(
     return {
       status: "throttled",
       message: `Jobben hämtades nyss. Försök igen om ${claim.retryInMinutes} ${claim.retryInMinutes === 1 ? "minut" : "minuter"}.`,
+    };
+  }
+  // Efter profilens spärr, så att ett dubbelklick inte förbrukar timgränsen.
+  const userLimit = await claimUserSync(user.id);
+  if (userLimit.status === "limited") {
+    return {
+      status: "throttled",
+      message: userSyncLimitMessage(userLimit.retryInMinutes),
     };
   }
 

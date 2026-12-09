@@ -12,8 +12,10 @@ import {
   saveGeminiCredential,
   validateGeminiApiKey,
 } from "@/data/gemini-credentials";
+import { consumeUserRateLimit } from "@/data/user-rate-limit";
 import { auth } from "@/lib/auth";
 import { authErrorMessage, type AuthErrorMode } from "@/lib/auth-errors";
+import { authRateLimitRules } from "@/lib/auth-rate-limit";
 import { isEmailConfigured } from "@/lib/env";
 import { requireCurrentUserForMutation } from "@/lib/session";
 import {
@@ -57,7 +59,20 @@ export async function changePasswordAction(
     };
   }
 
-  await requireCurrentUserForMutation();
+  const user = await requireCurrentUserForMutation();
+  // better-auths spärr gäller bara HTTP-anrop, inte auth.api här. Utan den
+  // här kunde den som kommit åt en session gissa lösenordet obegränsat.
+  const limit = await consumeUserRateLimit(
+    "change-password",
+    user.id,
+    authRateLimitRules["/change-password"],
+  );
+  if (limit.status === "limited") {
+    return {
+      status: "error",
+      message: authErrorMessage({ status: 429 }, "change-password"),
+    };
+  }
   const requestHeaders = await headers();
 
   try {
@@ -119,7 +134,19 @@ export async function deleteAccountAction(
     };
   }
 
-  await requireCurrentUserForMutation();
+  const user = await requireCurrentUserForMutation();
+  // Samma skäl som vid lösenordsbyte: lösenordet går annars att gissa här.
+  const limit = await consumeUserRateLimit(
+    "delete-user",
+    user.id,
+    authRateLimitRules["/delete-user"],
+  );
+  if (limit.status === "limited") {
+    return {
+      status: "error",
+      message: authErrorMessage({ status: 429 }, "delete-account"),
+    };
+  }
 
   try {
     // Lösenordet skickas alltid med, så better-auth kontrollerar det även

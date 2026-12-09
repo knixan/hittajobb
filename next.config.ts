@@ -20,8 +20,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // CV files may be 5 MB. Leave room for multipart request metadata.
-      bodySizeLimit: "6mb",
+      // CV-filen får vara högst 4 MB (MAX_CV_SIZE_MB). Lite extra för
+      // formulärets övriga data. Vercel tar ändå inte emot mer än 4,5 MB.
+      bodySizeLimit: "5mb",
     },
   },
   turbopack: {

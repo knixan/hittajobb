@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, type FormEvent } from "react";
 import {
   CheckCircle2Icon,
   CircleAlertIcon,
@@ -28,6 +28,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  CV_TOO_LARGE_MESSAGE,
+  MAX_CV_SIZE_BYTES,
+  MAX_CV_SIZE_MB,
+} from "@/lib/validation/cv";
 
 const initialState: CvAnalysisState = {
   status: "idle",
@@ -42,11 +47,30 @@ export function CvUploadForm() {
   );
   const fileRef = useRef<HTMLInputElement>(null);
   const [cleared, setCleared] = useState(false);
-  const visibleState = cleared ? initialState : state;
+  // En för stor fil stoppas här: Vercel tar inte emot den, och servern
+  // hinner då aldrig svara med ett eget meddelande.
+  const [sizeError, setSizeError] = useState(false);
+  const visibleState: CvAnalysisState = sizeError
+    ? { status: "error", message: CV_TOO_LARGE_MESSAGE, suggestions: [] }
+    : cleared
+      ? initialState
+      : state;
 
   function clearAnalysis() {
     if (fileRef.current) fileRef.current.value = "";
+    setSizeError(false);
     setCleared(true);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const file = fileRef.current?.files?.[0];
+    if (file && file.size > MAX_CV_SIZE_BYTES) {
+      event.preventDefault();
+      setSizeError(true);
+      return;
+    }
+    setSizeError(false);
+    setCleared(false);
   }
 
   return (
@@ -59,12 +83,12 @@ export function CvUploadForm() {
           />
           <CardTitle>Ladda upp CV</CardTitle>
           <CardDescription>
-            PDF eller textfil, max 5 MB. Filen skickas till Gemini för analys
-            och sparas inte.
+            PDF eller textfil, max {MAX_CV_SIZE_MB} MB. Filen skickas till
+            Gemini för analys och sparas inte.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={formAction} onSubmit={() => setCleared(false)}>
+          <form action={formAction} onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="cv-file">CV-fil</FieldLabel>
@@ -76,8 +100,11 @@ export function CvUploadForm() {
                   accept=".pdf,.txt,application/pdf,text/plain"
                   required
                   disabled={pending}
+                  onChange={() => setSizeError(false)}
                 />
-                <FieldDescription>PDF eller TXT, max 5 MB.</FieldDescription>
+                <FieldDescription>
+                  PDF eller TXT, max {MAX_CV_SIZE_MB} MB.
+                </FieldDescription>
               </Field>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={pending}>

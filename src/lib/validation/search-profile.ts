@@ -44,9 +44,12 @@ export const searchProfileSchema = z.object({
     .array(z.enum(["REMOTE", "HYBRID", "ONSITE"]))
     .min(1, "Välj minst en arbetsform."),
   excludedTerms: commaSeparatedList(false),
+  // Tomt blir null, inte undefined: Prisma hoppar över undefined vid
+  // uppdatering, så ett sparat krav skulle annars inte gå att ta bort.
   maxExperienceYears: z.preprocess(
-    (value) => (value === "" || value === null ? undefined : value),
-    z.coerce.number().int().min(0).max(50).optional(),
+    (value) =>
+      value === "" || value === null || value === undefined ? null : value,
+    z.coerce.number().int().min(0).max(50).nullable(),
   ),
   sourceSlugs: z
     .array(z.enum(JOB_SOURCE_SLUGS))

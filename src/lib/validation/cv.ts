@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-export const MAX_CV_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+/**
+ * Vercel tar emot högst 4,5 MB i en request till en funktion. En större fil
+ * stoppas innan server action körs, utan svenskt felmeddelande. 4 MB lämnar
+ * plats åt formulärets övriga data.
+ */
+export const MAX_CV_SIZE_MB = 4;
+
+export const MAX_CV_SIZE_BYTES = MAX_CV_SIZE_MB * 1024 * 1024;
+
+export const CV_TOO_LARGE_MESSAGE = `Filen är för stor. Max ${MAX_CV_SIZE_MB} MB.`;
 
 export const ALLOWED_CV_TYPES = ["application/pdf", "text/plain"] as const;
 

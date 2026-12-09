@@ -7,6 +7,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { getCurrentUserForMutation } from "@/lib/session";
 import {
   ALLOWED_CV_TYPES,
+  CV_TOO_LARGE_MESSAGE,
   hasValidCvSignature,
   MAX_CV_SIZE_BYTES,
   type AllowedCvType,
@@ -40,7 +41,7 @@ export async function analyzeCvAction(
   }
 
   if (file.size > MAX_CV_SIZE_BYTES) {
-    return errorState("Filen är för stor. Max 5 MB.");
+    return errorState(CV_TOO_LARGE_MESSAGE);
   }
 
   // Undantag från ordningen i AGENTS.md: inloggningen kontrolleras före

@@ -129,6 +129,8 @@ model JobMatch {
 
   @@id([searchProfileId, jobId])
   @@index([progress, relevanceScore])
+  /// Städningen raderar annonser; utan index söks hela tabellen per annons.
+  @@index([jobId])
 }
 
 model User {
@@ -284,6 +286,8 @@ model JobApplication {
 
   @@unique([userId, jobId])
   @@index([userId, appliedAt])
+  /// Samma skäl som JobMatch: annonser som raderas sätter jobId till null.
+  @@index([jobId])
   @@map("job_application")
 }
 

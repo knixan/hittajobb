@@ -1,9 +1,30 @@
 import "server-only";
 
+import {
+  consumeUserRateLimit,
+  type UserRateLimitResult,
+} from "@/data/user-rate-limit";
 import { prisma } from "@/lib/prisma";
 
 /** Minsta tid mellan två hämtningar som användaren startar för samma profil. */
 export const MANUAL_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * Hämtningar som en användare får starta per timme, sammanlagt för alla
+ * profiler. Spärren per profil räcker inte: en ny profil har ingen spärr, så
+ * "skapa, hämta, radera" i en loop skulle annars hämta från källorna utan slut.
+ */
+export const USER_SYNC_LIMIT = { window: 60 * 60, max: 10 } as const;
+
+/** Räknar en hämtning som användaren startar (knappen eller en ny profil). */
+export function claimUserSync(userId: string): Promise<UserRateLimitResult> {
+  return consumeUserRateLimit("hamta-jobb", userId, USER_SYNC_LIMIT);
+}
+
+/** Meddelandet när användaren har hämtat för många gånger den senaste timmen. */
+export function userSyncLimitMessage(retryInMinutes: number) {
+  return `Du har hämtat jobb många gånger den senaste timmen. Försök igen om ${retryInMinutes} ${retryInMinutes === 1 ? "minut" : "minuter"}.`;
+}
 
 export type ManualSyncClaim =
   | { status: "ok" }

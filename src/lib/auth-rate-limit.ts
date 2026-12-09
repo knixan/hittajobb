@@ -17,7 +17,9 @@ export const authRateLimitRules = {
   // Varje anrop skickar ett mejl.
   "/request-password-reset": { window: 60 * 60, max: 5 },
   "/reset-password": { window: 10 * 60, max: 10 },
-  // Kräver nuvarande lösenord, så de går också att gissa med.
+  // Kräver nuvarande lösenord, så de går också att gissa med. Appen anropar
+  // dem från server actions (auth.api), som better-auths spärr inte når.
+  // Där används samma värden per användare (src/data/user-rate-limit.ts).
   "/change-password": { window: 10 * 60, max: 5 },
   "/delete-user": { window: 10 * 60, max: 5 },
 } as const satisfies Record<string, { window: number; max: number }>;

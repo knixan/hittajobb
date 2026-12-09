@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CV_TOO_LARGE_MESSAGE,
   cvSuggestionSchema,
   hasValidCvSignature,
+  MAX_CV_SIZE_BYTES,
+  MAX_CV_SIZE_MB,
   suggestedMaxExperienceYears,
 } from "@/lib/validation/cv";
 
@@ -92,5 +95,18 @@ describe("förval för högsta erfarenhetskrav", () => {
 
   it("lämnar fältet tomt när erfarenheten är okänd", () => {
     expect(suggestedMaxExperienceYears(null)).toBeNull();
+  });
+});
+
+describe("CV-filens storlek", () => {
+  it("ryms under Vercels gräns på 4,5 MB per request", () => {
+    expect(MAX_CV_SIZE_BYTES).toBeLessThan(4.5 * 1024 * 1024);
+  });
+
+  it("säger samma gräns i felmeddelandet som i koden", () => {
+    expect(MAX_CV_SIZE_BYTES).toBe(MAX_CV_SIZE_MB * 1024 * 1024);
+    expect(CV_TOO_LARGE_MESSAGE).toBe(
+      `Filen är för stor. Max ${MAX_CV_SIZE_MB} MB.`,
+    );
   });
 });
