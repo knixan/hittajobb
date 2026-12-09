@@ -12,6 +12,7 @@ import { sendEmail } from "@/lib/email/send-email";
 import { deleteAccountEmail, resetPasswordEmail } from "@/lib/email/templates";
 import { isEmailConfigured } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { SITE_URL } from "@/lib/site";
 
 // Mejlfunktionerna slås bara på när Resend är konfigurerad. Utan e-post
 // raderas ett konto direkt efter lösenordskontroll, och Glömt lösenord finns inte.
@@ -21,6 +22,9 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  // Inloggning godtas bara från dessa adresser utöver BETTER_AUTH_URL.
+  // Både www och domänen utan www når appen på Vercel.
+  trustedOrigins: [SITE_URL, SITE_URL.replace("://www.", "://")],
   emailAndPassword: {
     enabled: true,
     ...(emailEnabled
