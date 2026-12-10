@@ -24,6 +24,12 @@ describe("svenska felmeddelanden vid inloggning", () => {
     ).toContain("bekräfta din e-postadress");
   });
 
+  it("förklarar när servern nekar namnet vid registrering", () => {
+    expect(
+      authErrorMessage({ code: "INVALID_NAME", status: 403 }, "sign-up"),
+    ).toContain("utan webbadresser");
+  });
+
   it("säger till vid för många försök", () => {
     expect(authErrorMessage({ status: 429 }, "sign-in")).toContain(
       "För många försök",

@@ -17,6 +17,7 @@ import {
 import { isEmailConfigured } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL } from "@/lib/site";
+import { validateNewUser } from "@/lib/validation/auth";
 import { withVerifyEmailCallback } from "@/lib/verify-email";
 
 // Mejlfunktionerna slås bara på när Resend är konfigurerad. Utan e-post
@@ -81,6 +82,9 @@ export const auth = betterAuth({
       }
     : {}),
   user: {
+    // Servern kontrollerar namnet innan kontot skapas och mejlet skickas.
+    validateUserInfo: ({ user, source }) =>
+      source.action === "create-user" ? validateNewUser(user) : undefined,
     deleteUser: {
       enabled: true,
       ...(emailEnabled
@@ -111,8 +115,9 @@ export const auth = betterAuth({
       ipAddressHeaders: ["x-forwarded-for"],
     },
   },
-  // Admin-funktionerna nås bara från server actions på /admin.
-  disabledPaths: DISABLED_ADMIN_PATHS,
+  // Admin-funktionerna nås bara från server actions på /admin. /update-user
+  // används inte av appen och skulle låta namnet ändras utan kontrollen ovan.
+  disabledPaths: [...DISABLED_ADMIN_PATHS, "/update-user"],
   plugins: [
     admin({
       bannedUserMessage:

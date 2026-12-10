@@ -38,6 +38,9 @@ export function authErrorMessage(
     // better-auth skickar en ny länk innan felet returneras (sendOnSignIn).
     return "Du behöver bekräfta din e-postadress först. Vi har skickat en ny länk till din inkorg. Hittar du den inte, titta i skräpposten.";
   }
+  if (code === "INVALID_NAME") {
+    return "Ange ett namn på 2–80 tecken, utan webbadresser eller e-postadresser.";
+  }
   if (code.includes("INVALID_EMAIL_OR_PASSWORD")) {
     return "Fel e-post eller lösenord.";
   }
