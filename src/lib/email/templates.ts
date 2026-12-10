@@ -89,3 +89,18 @@ export function deleteAccountEmail(name: string, url: string): EmailContent {
     }),
   };
 }
+
+export function verifyEmailEmail(name: string, url: string): EmailContent {
+  return {
+    subject: `Bekräfta din e-postadress – ${SITE_NAME}`,
+    ...renderEmail({
+      name,
+      intro:
+        "Välkommen! Klicka på knappen för att bekräfta din e-postadress, så loggas du in. Länken gäller i 24 timmar.",
+      buttonLabel: "Bekräfta e-post",
+      url,
+      outro:
+        "Har du inte skapat ett konto? Då kan du strunta i mejlet. Kontot går inte att använda utan att länken öppnas.",
+    }),
+  };
+}

@@ -18,6 +18,12 @@ describe("svenska felmeddelanden vid inloggning", () => {
     ).toContain("finns redan ett konto");
   });
 
+  it("ber användaren bekräfta e-posten när kontot inte är verifierat", () => {
+    expect(
+      authErrorMessage({ code: "EMAIL_NOT_VERIFIED", status: 403 }, "sign-in"),
+    ).toContain("bekräfta din e-postadress");
+  });
+
   it("säger till vid för många försök", () => {
     expect(authErrorMessage({ status: 429 }, "sign-in")).toContain(
       "För många försök",

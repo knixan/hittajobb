@@ -31,7 +31,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/auth/password-input";
 import {
   Dialog,
   DialogClose,
@@ -92,12 +92,13 @@ export function GeminiKeyForm({
               <FieldLabel htmlFor="apiKey">
                 {configured ? "Ersätt API-nyckel" : "API-nyckel"}
               </FieldLabel>
-              <Input
+              <PasswordInput
                 id="apiKey"
                 name="apiKey"
-                type="password"
                 autoComplete="off"
                 placeholder="Klistra in din Gemini API-nyckel"
+                showLabel="Visa nyckel"
+                hideLabel="Dölj nyckel"
                 required
                 disabled={pending}
               />

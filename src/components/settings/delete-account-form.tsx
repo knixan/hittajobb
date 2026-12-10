@@ -27,7 +27,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Spinner } from "@/components/ui/spinner";
 
 const initialState: AccountActionState = { status: "idle", message: "" };
@@ -94,10 +94,9 @@ export function DeleteAccountForm() {
                   <FieldLabel htmlFor="deleteAccountPassword">
                     Lösenord
                   </FieldLabel>
-                  <Input
+                  <PasswordInput
                     id="deleteAccountPassword"
                     name="password"
-                    type="password"
                     autoComplete="current-password"
                     maxLength={128}
                     required

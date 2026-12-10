@@ -34,6 +34,10 @@ export function authErrorMessage(
   if (code === "BANNED_USER") {
     return "Ditt konto är spärrat. Kontakta oss om du tror att det är fel.";
   }
+  if (code === "EMAIL_NOT_VERIFIED") {
+    // better-auth skickar en ny länk innan felet returneras (sendOnSignIn).
+    return "Du behöver bekräfta din e-postadress först. Vi har skickat en ny länk till din inkorg. Hittar du den inte, titta i skräpposten.";
+  }
   if (code.includes("INVALID_EMAIL_OR_PASSWORD")) {
     return "Fel e-post eller lösenord.";
   }

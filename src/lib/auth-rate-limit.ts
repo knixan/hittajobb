@@ -16,6 +16,8 @@ export const authRateLimitRules = {
   "/sign-up/email": { window: 60 * 60, max: 10 },
   // Varje anrop skickar ett mejl.
   "/request-password-reset": { window: 60 * 60, max: 5 },
+  // Appen anropar den inte själv, men endpointen är öppen och skickar mejl.
+  "/send-verification-email": { window: 60 * 60, max: 5 },
   "/reset-password": { window: 10 * 60, max: 10 },
   // Kräver nuvarande lösenord, så de går också att gissa med. Appen anropar
   // dem från server actions (auth.api), som better-auths spärr inte når.

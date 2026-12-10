@@ -32,7 +32,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Spinner } from "@/components/ui/spinner";
 
 const initialState: AccountActionState = { status: "idle", message: "" };
@@ -80,10 +80,9 @@ export function ChangePasswordForm() {
               <FieldLabel htmlFor="currentPassword">
                 Nuvarande lösenord
               </FieldLabel>
-              <Input
+              <PasswordInput
                 id="currentPassword"
                 name="currentPassword"
-                type="password"
                 autoComplete="current-password"
                 required
                 disabled={pending}
@@ -91,10 +90,9 @@ export function ChangePasswordForm() {
             </Field>
             <Field>
               <FieldLabel htmlFor="newPassword">Nytt lösenord</FieldLabel>
-              <Input
+              <PasswordInput
                 id="newPassword"
                 name="newPassword"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 maxLength={128}
@@ -107,10 +105,9 @@ export function ChangePasswordForm() {
               <FieldLabel htmlFor="confirmPassword">
                 Bekräfta nytt lösenord
               </FieldLabel>
-              <Input
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 maxLength={128}

@@ -22,6 +22,8 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { CheckInbox } from "@/components/auth/check-inbox";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
@@ -38,6 +40,9 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verificationSentTo, setVerificationSentTo] = useState<string | null>(
+    null,
+  );
   const isSignUp = mode === "sign-up";
 
   // onSubmit i stället för action={...}: React tömmer annars fälten efter
@@ -90,8 +95,21 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
       return;
     }
 
+    // Kräver servern bekräftad e-post skapas ingen session (token: null).
+    // Samma svar ges för en adress som redan har ett konto, så vyn avslöjar
+    // inte vilka adresser som finns.
+    if (isSignUp && !response.data?.token) {
+      setVerificationSentTo(raw.email);
+      setPending(false);
+      return;
+    }
+
     router.push("/dashboard");
     router.refresh();
+  }
+
+  if (verificationSentTo) {
+    return <CheckInbox email={verificationSentTo} />;
   }
 
   return (
@@ -136,10 +154,9 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
 
             <Field>
               <FieldLabel htmlFor="password">Lösenord</FieldLabel>
-              <Input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
                 autoComplete={isSignUp ? "new-password" : "current-password"}
                 minLength={8}
                 required
@@ -165,10 +182,9 @@ export function AuthForm({ mode, canResetPassword = false }: AuthFormProps) {
                 <FieldLabel htmlFor="confirmPassword">
                   Bekräfta lösenord
                 </FieldLabel>
-                <Input
+                <PasswordInput
                   id="confirmPassword"
                   name="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   minLength={8}
                   required

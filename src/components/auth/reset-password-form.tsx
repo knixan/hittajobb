@@ -20,7 +20,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -118,10 +118,9 @@ export function ResetPasswordForm() {
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="newPassword">Nytt lösenord</FieldLabel>
-                <Input
+                <PasswordInput
                   id="newPassword"
                   name="newPassword"
-                  type="password"
                   autoComplete="new-password"
                   minLength={8}
                   maxLength={128}
@@ -134,10 +133,9 @@ export function ResetPasswordForm() {
                 <FieldLabel htmlFor="confirmPassword">
                   Bekräfta nytt lösenord
                 </FieldLabel>
-                <Input
+                <PasswordInput
                   id="confirmPassword"
                   name="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   minLength={8}
                   maxLength={128}

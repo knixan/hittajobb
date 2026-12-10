@@ -9,14 +9,23 @@ import {
   authRateLimitRules,
 } from "@/lib/auth-rate-limit";
 import { sendEmail } from "@/lib/email/send-email";
-import { deleteAccountEmail, resetPasswordEmail } from "@/lib/email/templates";
+import {
+  deleteAccountEmail,
+  resetPasswordEmail,
+  verifyEmailEmail,
+} from "@/lib/email/templates";
 import { isEmailConfigured } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL } from "@/lib/site";
+import { withVerifyEmailCallback } from "@/lib/verify-email";
 
 // Mejlfunktionerna slås bara på när Resend är konfigurerad. Utan e-post
-// raderas ett konto direkt efter lösenordskontroll, och Glömt lösenord finns inte.
+// raderas ett konto direkt efter lösenordskontroll, Glömt lösenord finns inte
+// och nya konton behöver inte bekräfta e-postadressen.
 const emailEnabled = isEmailConfigured();
+
+// 24 timmar, samma som texten i verifieringsmejlet.
+const VERIFY_EMAIL_EXPIRES_IN_SECONDS = 60 * 60 * 24;
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -29,6 +38,9 @@ export const auth = betterAuth({
     enabled: true,
     ...(emailEnabled
       ? {
+          // Nya konton loggas inte in förrän e-postadressen är bekräftad.
+          // Befintliga konton markerades som bekräftade i en migrering.
+          requireEmailVerification: true,
           revokeSessionsOnPasswordReset: true,
           sendResetPassword: async ({ user, url }) => {
             // Ett misslyckat utskick får inte avslöja om kontot finns:
@@ -45,6 +57,29 @@ export const auth = betterAuth({
         }
       : {}),
   },
+  ...(emailEnabled
+    ? {
+        emailVerification: {
+          // Länken skickas vid registrering och igen varje gång ett
+          // obekräftat konto loggar in med rätt lösenord.
+          sendOnSignUp: true,
+          sendOnSignIn: true,
+          autoSignInAfterVerification: true,
+          expiresIn: VERIFY_EMAIL_EXPIRES_IN_SECONDS,
+          sendVerificationEmail: async ({ user, url }) => {
+            // Samma som återställningsmejlet: felet loggas, aldrig till klienten.
+            try {
+              await sendEmail({
+                to: user.email,
+                ...verifyEmailEmail(user.name, withVerifyEmailCallback(url)),
+              });
+            } catch {
+              console.error("Verifieringsmejlet kunde inte skickas.");
+            }
+          },
+        },
+      }
+    : {}),
   user: {
     deleteUser: {
       enabled: true,

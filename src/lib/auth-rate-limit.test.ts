@@ -20,6 +20,7 @@ describe("spärrar för inloggning och konto", () => {
     "/sign-in/email",
     "/sign-up/email",
     "/request-password-reset",
+    "/send-verification-email",
     "/reset-password",
     "/change-password",
     "/delete-user",

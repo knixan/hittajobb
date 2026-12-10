@@ -4,6 +4,7 @@ import {
   deleteAccountEmail,
   escapeHtml,
   resetPasswordEmail,
+  verifyEmailEmail,
 } from "@/lib/email/templates";
 
 describe("e-postmallar", () => {
@@ -31,5 +32,21 @@ describe("e-postmallar", () => {
     expect(email.subject).toContain("raderas");
     expect(email.text).toContain("sökprofiler");
     expect(email.text).toContain(url);
+  });
+
+  it("har länken och giltighetstiden i verifieringsmejlet", () => {
+    const email = verifyEmailEmail("Anna", url);
+
+    expect(email.subject).toContain("Bekräfta");
+    expect(email.html).toContain(escapeHtml(url));
+    expect(email.text).toContain(url);
+    expect(email.text).toContain("24 timmar");
+  });
+
+  it("escapar namnet i verifieringsmejlet", () => {
+    const email = verifyEmailEmail("<img src=x>", url);
+
+    expect(email.html).not.toContain("<img src=x>");
+    expect(email.html).toContain("&lt;img src=x&gt;");
   });
 });

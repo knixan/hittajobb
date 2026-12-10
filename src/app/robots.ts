@@ -15,6 +15,7 @@ export const DISALLOWED_PATHS = [
   "/cv",
   "/forgot-password",
   "/reset-password",
+  "/verify-email",
   "/account-deleted",
 ];
 
