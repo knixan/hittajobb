@@ -15,7 +15,10 @@ import {
 import { consumeUserRateLimit } from "@/data/user-rate-limit";
 import { auth } from "@/lib/auth";
 import { authErrorMessage, type AuthErrorMode } from "@/lib/auth-errors";
-import { authRateLimitRules } from "@/lib/auth-rate-limit";
+import {
+  authRateLimitRules,
+  GEMINI_KEY_SAVE_LIMIT,
+} from "@/lib/auth-rate-limit";
 import { isEmailConfigured } from "@/lib/env";
 import { requireCurrentUserForMutation } from "@/lib/session";
 import {
@@ -201,6 +204,17 @@ export async function saveGeminiKeyAction(
   }
 
   const user = await requireCurrentUserForMutation();
+  const limit = await consumeUserRateLimit(
+    "spara-gemini-nyckel",
+    user.id,
+    GEMINI_KEY_SAVE_LIMIT,
+  );
+  if (limit.status === "limited") {
+    return {
+      status: "error",
+      message: `Du har provat många nycklar den senaste timmen. Försök igen om ${limit.retryInMinutes} ${limit.retryInMinutes === 1 ? "minut" : "minuter"}.`,
+    };
+  }
 
   try {
     await validateGeminiApiKey(parsed.data.apiKey);

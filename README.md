@@ -62,9 +62,10 @@ npm run build
 `npm run check` kör ESLint, TypeScript, Vitest och Prettiers formatkontroll.
 
 Faller `npm run build` med `Cannot read properties of null (reading
-'useContext')` när sidorna förrenderas, är Turbopacks byggcache inaktuell. Ta
-bort `.next/cache/turbopack` och bygg igen. Dev-servern har en egen cache under
-`.next/dev` och kan köra under tiden.
+'useContext')` när sidorna förrenderas, är något i `.next` inaktuellt. Stoppa
+dev-servern, ta bort hela `.next` och bygg igen. Det räcker inte alltid att ta
+bort `.next/cache/turbopack` (10 december 2026 föll bygget ändå, men gick
+igenom med tom `.next`). Mappen innehåller bara byggutdata och cache.
 
 ## Gemini-nycklar och rotation
 

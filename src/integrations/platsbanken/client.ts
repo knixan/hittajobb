@@ -48,10 +48,12 @@ export const platsbankenHitSchema = z
   })
   .passthrough();
 
+// Annonserna valideras var för sig (se searchPlatsbanken), så att en enda
+// trasig annons inte fäller hela sökningen.
 const searchResponseSchema = z
   .object({
     total: z.object({ value: z.number() }).passthrough(),
-    hits: z.array(platsbankenHitSchema),
+    hits: z.array(z.unknown()),
   })
   .passthrough();
 
@@ -87,5 +89,17 @@ export async function searchPlatsbanken({
     throw new Error(`Platsbanken svarade med status ${response.status}.`);
   }
 
-  return searchResponseSchema.parse(await response.json());
+  const parsed = searchResponseSchema.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    throw new Error("Platsbanken returnerade ett oväntat svar.");
+  }
+
+  // Annonser som inte går att validera hoppas över.
+  const hits = parsed.data.hits.flatMap((hit) => {
+    const result = platsbankenHitSchema.safeParse(hit);
+    return result.success ? [result.data] : [];
+  });
+  return { total: parsed.data.total, hits };
 }

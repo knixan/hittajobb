@@ -36,7 +36,12 @@ export const TEAMTAILOR_SITES = [
   // Poolias egen sida poolia.se/lediga-jobb hämtar annonserna härifrån.
   { slug: "poolia", name: "Poolia", baseUrl: "https://karriar.poolia.se" },
   // Listan länkar även till systersajten jobb.skillexecutive.se.
-  { slug: "skill", name: "Skill", baseUrl: "https://jobb.skill.se" },
+  {
+    slug: "skill",
+    name: "Skill",
+    baseUrl: "https://jobb.skill.se",
+    extraHosts: ["jobb.skillexecutive.se"],
+  },
   { slug: "uniflex", name: "Uniflex", baseUrl: "https://karriar.uniflex.se" },
   { slug: "jurek", name: "Jurek", baseUrl: "https://jobb.jurek.se" },
   { slug: "hero", name: "Hero", baseUrl: "https://career.hero.se" },
@@ -105,7 +110,7 @@ export async function searchTeamtailorSite(
   site: TeamtailorSite,
   options: { keywords: string[]; locations: string[] },
 ) {
-  const urls = await findMatchingJobUrls(site.baseUrl, options);
+  const urls = await findMatchingJobUrls(site, options);
   const hits: TeamtailorHit[] = [];
 
   for (let index = 0; index < urls.length; index += 5) {
@@ -120,10 +125,24 @@ export async function searchTeamtailorSite(
 /** 20 jobb per sida. Uniflex och Vardaga har runt tio sidor. */
 const MAX_LIST_PAGES = 15;
 
+/**
+ * Domänerna som bolagets annonser får ligga på: sajtens egen och eventuella
+ * systersajter. En länk till någon annan domän följs aldrig, så att en ändrad
+ * eller kapad listsida inte kan få servern att hämta godtyckliga adresser.
+ */
+function allowedHosts(site: TeamtailorSite) {
+  return new Set([
+    new URL(site.baseUrl).hostname,
+    ...("extraHosts" in site ? site.extraHosts : []),
+  ]);
+}
+
 async function findMatchingJobUrls(
-  baseUrl: string,
+  site: TeamtailorSite,
   options: { keywords: string[]; locations: string[] },
 ) {
+  const { baseUrl } = site;
+  const hosts = allowedHosts(site);
   const urls = new Set<string>();
   const seen = new Set<string>();
   for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
@@ -145,7 +164,16 @@ async function findMatchingJobUrls(
     for (const [index, match] of links.entries()) {
       const href = match[1];
       if (!href) continue;
-      const url = new URL(href, baseUrl).toString();
+      let parsed: URL;
+      try {
+        parsed = new URL(href, baseUrl);
+      } catch {
+        continue;
+      }
+      if (parsed.protocol !== "https:" || !hosts.has(parsed.hostname)) {
+        continue;
+      }
+      const url = parsed.toString();
       if (seen.has(url)) continue;
       seen.add(url);
       newJobsOnPage += 1;

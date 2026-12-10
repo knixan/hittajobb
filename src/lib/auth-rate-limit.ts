@@ -26,5 +26,12 @@ export const authRateLimitRules = {
   "/delete-user": { window: 10 * 60, max: 5 },
 } as const satisfies Record<string, { window: number; max: number }>;
 
+/**
+ * Försök att spara en Gemini-nyckel per användare och timme. Varje försök
+ * frågar Google om nyckeln fungerar, så utan gräns kunde servern användas för
+ * att pröva stulna nycklar. Tio räcker gott för den som skriver fel några gånger.
+ */
+export const GEMINI_KEY_SAVE_LIMIT = { window: 60 * 60, max: 10 } as const;
+
 /** Standard för övriga endpoints (samma som better-auths). */
 export const AUTH_RATE_LIMIT_DEFAULT = { window: 10, max: 100 } as const;

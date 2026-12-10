@@ -7,6 +7,7 @@ import {
 import { mapWithConcurrency } from "@/integrations/shared/concurrency";
 import {
   syncScrapedSourceForProfile,
+  type FetchedHits,
   type ScrapedJobHit,
   type SourceSyncResult,
 } from "@/integrations/shared/scraped-sync";
@@ -64,7 +65,7 @@ async function fetchPlatsbankenHits(profile: {
   roles: string[];
   keywords: string[];
   locations: string[];
-}): Promise<ScrapedJobHit[]> {
+}): Promise<FetchedHits> {
   const locations =
     profile.locations.length > 0 ? profile.locations : [undefined];
   const queries = locations.flatMap((location) =>
@@ -72,19 +73,35 @@ async function fetchPlatsbankenHits(profile: {
   );
 
   // Platser × sökord kan bli 30 anrop. Några åt gången håller "Hämta jobb"
-  // inom tidsgränsen utan att belasta JobTech för hårt.
+  // inom tidsgränsen utan att belasta JobTech för hårt. En sökning som
+  // misslyckas (t.ex. timeout) fäller inte de andra.
   const results = await mapWithConcurrency(
     queries,
     PLATSBANKEN_CONCURRENCY,
     ({ location, term }) =>
-      searchPlatsbanken({ keywords: term ? [term] : [], location }),
+      searchPlatsbanken({ keywords: term ? [term] : [], location }).catch(
+        (error: unknown) => {
+          console.error(
+            "Platsbanken: en sökning misslyckades:",
+            error instanceof Error ? error.name : "okänt fel",
+          );
+          return null;
+        },
+      ),
   );
+
+  if (results.every((result) => result === null)) {
+    throw new Error("Platsbanken kunde inte nås.");
+  }
 
   const hitsById = new Map<string, PlatsbankenHit>();
   for (const result of results) {
-    for (const hit of result.hits) hitsById.set(hit.id, hit);
+    for (const hit of result?.hits ?? []) hitsById.set(hit.id, hit);
   }
-  return [...hitsById.values()].map(mapPlatsbankenHit);
+  return {
+    hits: [...hitsById.values()].map(mapPlatsbankenHit),
+    complete: results.every((result) => result !== null),
+  };
 }
 
 export function mapPlatsbankenHit(hit: PlatsbankenHit): ScrapedJobHit {

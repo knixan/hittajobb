@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   deleteUser: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn(),
+  saveGeminiCredential: vi.fn(),
+  validateGeminiApiKey: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -33,15 +35,19 @@ vi.mock("@/data/user-rate-limit", () => ({
 }));
 vi.mock("@/data/gemini-credentials", () => ({
   deleteGeminiCredential: vi.fn(),
-  saveGeminiCredential: vi.fn(),
-  validateGeminiApiKey: vi.fn(),
+  saveGeminiCredential: mocks.saveGeminiCredential,
+  validateGeminiApiKey: mocks.validateGeminiApiKey,
 }));
 
 import {
   changePasswordAction,
   deleteAccountAction,
+  saveGeminiKeyAction,
 } from "@/app/(app)/settings/actions";
-import { authRateLimitRules } from "@/lib/auth-rate-limit";
+import {
+  authRateLimitRules,
+  GEMINI_KEY_SAVE_LIMIT,
+} from "@/lib/auth-rate-limit";
 
 const idle = { status: "idle" as const, message: "" };
 
@@ -117,5 +123,48 @@ describe("spärr mot lösenordsgissning i inställningarna", () => {
     await changePasswordAction(idle, formData);
 
     expect(mocks.consumeUserRateLimit).not.toHaveBeenCalled();
+  });
+});
+
+describe("spärr när en Gemini-nyckel sparas", () => {
+  function keyForm() {
+    const formData = new FormData();
+    formData.set("apiKey", "AIzaTestnyckel1234567890abcdef");
+    return formData;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.requireUser.mockResolvedValue({ id: "anvandare-1" });
+    mocks.consumeUserRateLimit.mockResolvedValue({ status: "ok" });
+  });
+
+  it("räknar varje försök per användare", async () => {
+    const result = await saveGeminiKeyAction(idle, keyForm());
+
+    expect(mocks.consumeUserRateLimit).toHaveBeenCalledWith(
+      "spara-gemini-nyckel",
+      "anvandare-1",
+      GEMINI_KEY_SAVE_LIMIT,
+    );
+    expect(mocks.validateGeminiApiKey).toHaveBeenCalled();
+    expect(result.status).toBe("success");
+  });
+
+  it("frågar inte Google när spärren slagit till", async () => {
+    mocks.consumeUserRateLimit.mockResolvedValue({
+      status: "limited",
+      retryInMinutes: 12,
+    });
+
+    const result = await saveGeminiKeyAction(idle, keyForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message:
+        "Du har provat många nycklar den senaste timmen. Försök igen om 12 minuter.",
+    });
+    expect(mocks.validateGeminiApiKey).not.toHaveBeenCalled();
+    expect(mocks.saveGeminiCredential).not.toHaveBeenCalled();
   });
 });

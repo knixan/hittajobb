@@ -157,6 +157,34 @@ describe("municipal job client", () => {
       expect(hosts).not.toContain("malmo.se");
     });
 
+    it("följer bara länkar till kända rekryteringssystem och kommunens egen sajt", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input) =>
+          new URL(String(input)).hostname === "extra.orebro.se"
+            ? new Response(
+                [
+                  '<iframe src="https://web103.reachmee.com/ext/I003/1035/main"></iframe>',
+                  '<iframe src="https://reachmee.com.falsk.example/main"></iframe>',
+                  '<a href="https://falsk.example/lediga-jobb---nya-rekryteringsverktyget">Fler jobb</a>',
+                ].join(""),
+              )
+            : new Response("<main></main>"),
+        );
+
+      await searchMunicipalJobs({
+        keywords: ["Undersköterska"],
+        locations: ["Örebro"],
+      });
+
+      const hosts = fetchSpy.mock.calls.map(
+        ([url]) => new URL(String(url)).hostname,
+      );
+      expect(hosts).toContain("web103.reachmee.com");
+      expect(hosts).not.toContain("reachmee.com.falsk.example");
+      expect(hosts).not.toContain("falsk.example");
+    });
+
     it("säger att listan är ofullständig när en kommunsida inte svarar", async () => {
       vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
         new URL(String(input)).hostname === "malmo.se"

@@ -73,6 +73,59 @@ describe("Teamtailor client", () => {
   });
 });
 
+describe("Teamtailor följer bara länkar till bolagets egen sajt", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function mockListing(listHtml: string) {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(input.toString());
+      if (url.pathname === "/jobs" && !url.searchParams.has("page")) {
+        return new Response(listHtml, { status: 200 });
+      }
+      if (url.pathname === "/jobs") return new Response("", { status: 200 });
+      return new Response(
+        `<script type="application/ld+json">${JSON.stringify({
+          "@type": "JobPosting",
+          title: "React Developer",
+        })}</script>`,
+        { status: 200 },
+      );
+    });
+  }
+
+  const fetchedHosts = (fetchSpy: ReturnType<typeof mockListing>) =>
+    fetchSpy.mock.calls.map(([input]) => new URL(String(input)).hostname);
+
+  it("hämtar inte en annons som ligger på en annan domän", async () => {
+    const fetchSpy = mockListing(
+      '<a href="https://falsk.example/jobs/9-react-developer">React Developer · Stockholm</a>',
+    );
+
+    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+      keywords: ["React"],
+      locations: ["Stockholm"],
+    });
+
+    expect(hits).toEqual([]);
+    expect(fetchedHosts(fetchSpy)).not.toContain("falsk.example");
+  });
+
+  it("hämtar annonser från Skills systersajt", async () => {
+    const skill = TEAMTAILOR_SITES.find((site) => site.slug === "skill")!;
+    const fetchSpy = mockListing(
+      '<a href="https://jobb.skillexecutive.se/jobs/7-react-developer">React Developer · Stockholm</a>',
+    );
+
+    const { hits } = await searchTeamtailorSite(skill, {
+      keywords: ["React"],
+      locations: ["Stockholm"],
+    });
+
+    expect(hits).toHaveLength(1);
+    expect(fetchedHosts(fetchSpy)).toContain("jobb.skillexecutive.se");
+  });
+});
+
 describe("Teamtailor-bläddring", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -141,8 +194,9 @@ describe("Teamtailor-bläddring", () => {
       card(1, "Undersköterska till Vardaga i Hägersten", "Stockholms län") +
         card(2, "Undersköterska till Villa Tule", "Skåne län"),
     ]);
+    const vardaga = TEAMTAILOR_SITES.find((site) => site.slug === "vardaga")!;
 
-    const { hits } = await searchTeamtailorSite(TEAMTAILOR_SITES[0], {
+    const { hits } = await searchTeamtailorSite(vardaga, {
       keywords: ["Undersköterska"],
       locations: ["Stockholm"],
     });

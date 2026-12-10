@@ -31,8 +31,14 @@ type SearchMunicipalJobsOptions = {
   locations: string[];
 };
 
-const recruitmentHosts =
-  /(?:reachmee\.com|recruit\.visma\.com|varbi\.com|offentligajobb\.se|jobylon\.com)/i;
+/** Rekryteringssystem vars sidor en kommunsida får länka vidare till. */
+const RECRUITMENT_DOMAINS = [
+  "reachmee.com",
+  "recruit.visma.com",
+  "varbi.com",
+  "offentligajobb.se",
+  "jobylon.com",
+];
 const ignoredTitles =
   /^(?:lediga jobb|sök jobb|läs mer|logga in|ansök|ansök här|iframe|jobb|jobba hos oss|dela på .+|skriv ut|gör ansökan|tipsa en vän|sortera efter .+|offentliga jobb|utökad sökning|lista jobb per .+|om offentliga jobb|support|boka annons|att skapa annons|favoritmärkta jobb|bevakningar|cv-guide|personligt brev|anställningsintervjun|att söka jobb|löneförhandling|arbetsskador|skapa användarkonto!?|vad är delningsknappar\??|om cookies|hjälp\/kontakta oss)$/i;
 
@@ -174,24 +180,37 @@ async function fetchHtml(url: string, sourceName: string) {
   return response.text();
 }
 
+/**
+ * Listsidor att hämta utöver kommunens jobbsida: sidor hos kända
+ * rekryteringssystem och kommunens egna sidor om rekryteringsverktyget. Andra
+ * domäner följs aldrig, så att en ändrad eller kapad sida inte kan få servern
+ * att hämta godtyckliga adresser.
+ */
 function extractRecruitmentUrls(html: string, pageUrl: string) {
   const urls = new Set<string>();
+  const siteHost = new URL(pageUrl).hostname.toLocaleLowerCase("sv-SE");
   const targetPattern =
     /<(?:a|iframe)\b[^>]*(?:href|src)=(?:"([^"]+)"|'([^']+)')[^>]*>/gi;
   for (const match of html.matchAll(targetPattern)) {
     const href = decodeHtml(match[1] ?? match[2] ?? "");
+    let url: URL;
     try {
-      const url = new URL(href, pageUrl);
-      if (
-        recruitmentHosts.test(url.hostname) ||
+      url = new URL(href, pageUrl);
+    } catch {
+      // Trasiga länkar på källsidan hoppas över.
+      continue;
+    }
+    if (!["http:", "https:"].includes(url.protocol)) continue;
+
+    const host = url.hostname.toLocaleLowerCase("sv-SE");
+    if (
+      RECRUITMENT_DOMAINS.some((domain) => matchesHost(host, domain)) ||
+      (host === siteHost &&
         /lediga-jobb---(?:nya|tidigare)-rekryteringsverktyget/i.test(
           url.pathname,
-        )
-      ) {
-        urls.add(url.href);
-      }
-    } catch {
-      // Ignore malformed third-party links from source pages.
+        ))
+    ) {
+      urls.add(url.href);
     }
   }
   return [...urls];

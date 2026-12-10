@@ -42,4 +42,50 @@ describe("Platsbanken client", () => {
     );
     expect(result.hits[0]?.headline).toBe("Frontendutvecklare");
   });
+
+  it("hoppar över en trasig annons i stället för att fälla hela sökningen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            total: { value: 2 },
+            hits: [
+              {
+                id: "trasig",
+                webpage_url: "inte en adress",
+                headline: "Trasig annons",
+              },
+              {
+                id: "456",
+                webpage_url:
+                  "https://arbetsformedlingen.se/platsbanken/annonser/456",
+                headline: "Backendutvecklare",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+
+    const result = await searchPlatsbanken({ keywords: ["Java"] });
+
+    expect(result.hits.map((hit) => hit.id)).toEqual(["456"]);
+  });
+
+  it("kastar fel när svaret inte alls ser ut som en sökning", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ fel: true }), { status: 200 }),
+        ),
+    );
+
+    await expect(searchPlatsbanken({ keywords: ["Java"] })).rejects.toThrow(
+      "Platsbanken returnerade ett oväntat svar.",
+    );
+  });
 });

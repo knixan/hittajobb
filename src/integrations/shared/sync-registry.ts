@@ -26,6 +26,16 @@ export function getSyncer(slug: string): SyncFunction | undefined {
   return syncers[slug as JobSourceSlug];
 }
 
+/**
+ * Felet som det loggas. Integrationernas egna fel (vanliga Error) är skrivna
+ * av oss och visas hela. Andra fel, t.ex. från Prisma, kan innehålla data ur
+ * databasen, så där loggas bara typen.
+ */
+export function describeSyncError(error: unknown) {
+  if (!(error instanceof Error)) return "okänt fel";
+  return error.name === "Error" ? error.message : error.name;
+}
+
 export type ProfileSyncResult = {
   sources: Array<
     | ({ slug: string; ok: true } & Omit<SourceSyncResult, "fetched">)
@@ -60,6 +70,13 @@ export async function syncProfileSources(
   const settled = await Promise.allSettled(tasks.map(({ promise }) => promise));
   const sources = settled.map((result, index) => {
     const slug = tasks[index]!.slug;
+    if (result.status === "rejected") {
+      // Användaren ser bara "Kunde inte nå". Loggen säger varför, så att en
+      // källa som bytt format märks.
+      console.error(
+        `Jobbkällan ${slug} misslyckades: ${describeSyncError(result.reason)}`,
+      );
+    }
     return result.status === "fulfilled"
       ? {
           slug,

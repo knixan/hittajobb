@@ -95,6 +95,36 @@ describe("Platsbanken sync", () => {
     });
   });
 
+  it("sparar träffarna från sökningarna som lyckades när en annan misslyckas", async () => {
+    mocks.findFirst.mockResolvedValueOnce({
+      id: "profile-1",
+      roles: [],
+      keywords: ["React"],
+      locations: ["Stockholm", "Uppsala"],
+      workplaceTypes: [],
+      excludedTerms: [],
+      maxExperienceYears: null,
+      sources: [{ jobSource: { slug: "platsbanken" } }],
+    });
+    mocks.search
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce({ total: { value: 1 }, hits: [hit] });
+
+    const result = await syncPlatsbankenForProfile("user-1", "profile-1");
+
+    expect(mocks.jobUpsert).toHaveBeenCalledTimes(1);
+    expect(result.saved).toBe(1);
+  });
+
+  it("räknas som misslyckad när alla sökningar misslyckas", async () => {
+    mocks.search.mockRejectedValue(new Error("timeout"));
+
+    await expect(
+      syncPlatsbankenForProfile("user-1", "profile-1"),
+    ).rejects.toThrow("Platsbanken kunde inte nås.");
+    expect(mocks.jobUpsert).not.toHaveBeenCalled();
+  });
+
   it("söker inte på Remote som plats", async () => {
     await syncPlatsbankenForProfile("user-1", "profile-1");
 
