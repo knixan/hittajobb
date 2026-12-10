@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  jobStatusBadge,
   parseStatusTab,
+  STATUS_TONE,
   STATUS_TABS,
   statusSelectValue,
   statusTabOf,
@@ -73,5 +75,27 @@ describe("statusflikar", () => {
   it("visar ett läst jobb som Ny i statusväljaren", () => {
     expect(statusSelectValue("READ")).toBe("UNREAD");
     expect(statusSelectValue("INTERESTED")).toBe("INTERESTED");
+  });
+});
+
+describe("statusfärger", () => {
+  it("har en färg för varje flik", () => {
+    for (const tab of STATUS_TABS) {
+      expect(STATUS_TONE[tab.value].text).toBe(`text-status-${tab.value}`);
+      expect(STATUS_TONE[tab.value].badge).toContain(
+        `bg-status-${tab.value}-bg`,
+      );
+    }
+  });
+
+  it("ger jobbkortet rätt statusbadge", () => {
+    expect(jobStatusBadge("UNREAD")?.label).toBe("Ny");
+    expect(jobStatusBadge("READ")).toBeNull();
+    expect(jobStatusBadge("INTERESTED")).toEqual({
+      label: "Intressant",
+      className: STATUS_TONE.interested.badge,
+    });
+    expect(jobStatusBadge("APPLIED")?.label).toBe("Sökt");
+    expect(jobStatusBadge("DISMISSED")?.label).toBe("Inte aktuellt");
   });
 });

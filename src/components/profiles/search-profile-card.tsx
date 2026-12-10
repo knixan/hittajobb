@@ -3,6 +3,7 @@ import { ArrowRightIcon } from "lucide-react";
 
 import { ProfileActions } from "@/components/profiles/profile-actions";
 import { Badge } from "@/components/ui/badge";
+import { PROFILE_TONE } from "@/lib/job-status";
 import {
   Card,
   CardAction,
@@ -62,7 +63,10 @@ export function SearchProfileCard({
           ].join(" · ")}
         </CardDescription>
         <CardAction>
-          <Badge variant={profile.active ? "secondary" : "outline"}>
+          <Badge
+            variant={profile.active ? "secondary" : "outline"}
+            className={profile.active ? PROFILE_TONE : undefined}
+          >
             {profile.active ? "Aktiv" : "Pausad"}
           </Badge>
         </CardAction>

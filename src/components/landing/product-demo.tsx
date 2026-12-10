@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { PROFILE_TONE, STATUS_TONE } from "@/lib/job-status";
 import {
   Card,
   CardAction,
@@ -35,6 +36,7 @@ const matches = [
     source: "Platsbanken",
     workplace: "Hybrid",
     status: "Ny",
+    tone: STATUS_TONE.new.badge,
     score: 92,
     technologies: ["React", "TypeScript"],
     reason: "Rollen, platsen och båda teknikerna matchar profilen.",
@@ -46,6 +48,7 @@ const matches = [
     source: "ITjobb.se",
     workplace: "Distans",
     status: "Intressant",
+    tone: STATUS_TONE.interested.badge,
     score: 84,
     technologies: ["Next.js", "Tailwind CSS"],
     reason: "Distans och två av profilens nyckelord matchar.",
@@ -79,7 +82,7 @@ export function ProductDemo() {
             </CardTitle>
             <CardDescription>{profile.name}</CardDescription>
             <CardAction>
-              <Badge variant="secondary">Aktiv</Badge>
+              <Badge className={PROFILE_TONE}>Aktiv</Badge>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -175,7 +178,7 @@ export function ProductDemo() {
                     </Badge>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="secondary">{match.status}</Badge>
+                    <Badge className={match.tone}>{match.status}</Badge>
                     <Badge variant="outline">{match.workplace}</Badge>
                     {match.technologies.map((technology) => (
                       <Badge key={technology} variant="outline">

@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { aiRequirements } from "@/lib/ai-requirements";
-import type { JobProgressValue } from "@/lib/job-status";
+import { jobStatusBadge, type JobProgressValue } from "@/lib/job-status";
 
 export type JobCardMatch = {
   jobId: string;
@@ -55,6 +55,7 @@ export function JobCard({
   removed = false,
 }: JobCardProps) {
   const { job } = match;
+  const statusBadge = jobStatusBadge(match.progress);
   const seniority = match.seniority ? seniorityLabel(match.seniority) : null;
 
   return (
@@ -67,9 +68,6 @@ export function JobCard({
           <div className="min-w-0">
             <CardTitle className="flex flex-wrap items-center gap-2">
               {job.title}
-              {match.progress === "UNREAD" && !removed ? (
-                <Badge variant="secondary">Ny</Badge>
-              ) : null}
             </CardTitle>
             <CardDescription className="mt-1">
               {job.company} · {job.location ?? "Okänd plats"} ·{" "}
@@ -77,14 +75,17 @@ export function JobCard({
             </CardDescription>
           </div>
         </div>
-        {match.relevanceScore !== null ? (
+        {statusBadge && !removed ? (
           <CardAction>
-            <Badge>{match.relevanceScore}% match</Badge>
+            <Badge className={statusBadge.className}>{statusBadge.label}</Badge>
           </CardAction>
         ) : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
+          {match.relevanceScore !== null ? (
+            <Badge>{match.relevanceScore}% match</Badge>
+          ) : null}
           <Badge variant="secondary">
             {workplaceLabel(
               job.workplaceType !== "UNKNOWN"

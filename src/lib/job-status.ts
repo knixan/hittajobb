@@ -88,3 +88,55 @@ export const clearableMatchesWhere = {
   hiddenAt: null,
   ...statusTabWhere("new"),
 } satisfies Prisma.JobMatchWhereInput;
+
+/**
+ * Färgen för varje status, enligt statustokens i globals.css. `text` färgar
+ * etiketten, `badge` ger statusens bakgrund och text.
+ */
+export const STATUS_TONE = {
+  new: { text: "text-status-new", badge: "bg-status-new-bg text-status-new" },
+  interested: {
+    text: "text-status-interested",
+    badge: "bg-status-interested-bg text-status-interested",
+  },
+  applied: {
+    text: "text-status-applied",
+    badge: "bg-status-applied-bg text-status-applied",
+  },
+  dismissed: {
+    text: "text-status-dismissed",
+    badge: "bg-status-dismissed-bg text-status-dismissed",
+  },
+  excluded: {
+    text: "text-status-excluded",
+    badge: "bg-status-excluded-bg text-status-excluded",
+  },
+  removed: {
+    text: "text-status-removed",
+    badge: "bg-status-removed-bg text-status-removed",
+  },
+} as const satisfies Record<StatusTab, { text: string; badge: string }>;
+
+/** Den aktiva sökprofilens färg. */
+export const PROFILE_TONE = "bg-status-profile-bg text-status-profile";
+
+/**
+ * Statusbadgen på jobbkortet. Ett läst jobb får ingen badge: "Ny" betyder
+ * att annonsen inte har öppnats.
+ */
+export function jobStatusBadge(
+  progress: JobProgressValue,
+): { label: string; className: string } | null {
+  switch (progress) {
+    case "UNREAD":
+      return { label: "Ny", className: STATUS_TONE.new.badge };
+    case "INTERESTED":
+      return { label: "Intressant", className: STATUS_TONE.interested.badge };
+    case "APPLIED":
+      return { label: "Sökt", className: STATUS_TONE.applied.badge };
+    case "DISMISSED":
+      return { label: "Inte aktuellt", className: STATUS_TONE.dismissed.badge };
+    case "READ":
+      return null;
+  }
+}
