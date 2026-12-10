@@ -4,3 +4,6 @@
 
 # Platshållaren för BETTER_AUTH_SECRET i CI, inte en riktig hemlighet.
 1f71b17716e2f45b280c76c495ef41a848f26047:.github/workflows/ci.yml:generic-api-key:32
+
+# Falsk Gemini-nyckel i testet för spärren när nyckeln sparas, inte en riktig hemlighet.
+47361a877722f7e0499c90ed1a9f612ab1496db2:src/app/(app)/settings/actions.test.ts:generic-api-key:132
