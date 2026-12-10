@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   dashboardMatchesWhere,
   jobCardMatchSelect,
+  newTabEmptyReason,
 } from "@/lib/dashboard-matches";
 
 const options = {
@@ -36,6 +37,46 @@ describe("dashboardens urval", () => {
       filters: { ...options.filters, source: "platsbanken" },
     });
     expect(where.job).toEqual({ source: { slug: "platsbanken" } });
+  });
+});
+
+describe("varför fliken Nya är tom", () => {
+  const syncedAt = new Date("2026-12-09T08:00:00Z");
+  const noFilters = { q: undefined, location: undefined };
+
+  it("säger att inga jobb hämtats när profilen aldrig hämtat", () => {
+    expect(newTabEmptyReason({ lastSyncedAt: null, filters: noFilters })).toBe(
+      "never-synced",
+    );
+  });
+
+  it("säger att inga jobb hämtats även när filter är valda", () => {
+    expect(
+      newTabEmptyReason({
+        lastSyncedAt: null,
+        filters: { q: "React", location: "Stockholm" },
+      }),
+    ).toBe("never-synced");
+  });
+
+  it.each([
+    { q: "React" },
+    { location: "Stockholm" },
+    { source: "platsbanken" },
+    { workplace: "REMOTE" as const },
+  ])("skyller på filtret när %o är valt", (filter) => {
+    expect(
+      newTabEmptyReason({
+        lastSyncedAt: syncedAt,
+        filters: { ...noFilters, ...filter },
+      }),
+    ).toBe("filtered");
+  });
+
+  it("säger att inget nytt finns när profilen hämtat och inga filter är valda", () => {
+    expect(
+      newTabEmptyReason({ lastSyncedAt: syncedAt, filters: noFilters }),
+    ).toBe("empty");
   });
 });
 

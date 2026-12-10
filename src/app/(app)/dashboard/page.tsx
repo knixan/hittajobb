@@ -5,10 +5,10 @@ import { io } from "next/cache";
 import { BriefcaseBusinessIcon, SparklesIcon } from "lucide-react";
 
 import { PageHeading } from "@/components/app/page-heading";
-import { NoProfilesEmpty } from "@/components/profiles/no-profiles-empty";
 import { JobListSkeleton } from "@/components/jobs/job-list-skeleton";
 import { ClearMatchesButton } from "@/components/jobs/clear-matches-button";
 import { EmptyJobList } from "@/components/jobs/empty-job-list";
+import { GettingStarted } from "@/components/jobs/getting-started";
 import { JobCard } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { RestoreAllButton } from "@/components/jobs/restore-all-button";
@@ -20,6 +20,7 @@ import { aiRequirements } from "@/lib/ai-requirements";
 import {
   dashboardMatchesWhere,
   jobCardMatchSelect,
+  newTabEmptyReason,
   startOfDay,
 } from "@/lib/dashboard-matches";
 import {
@@ -76,19 +77,30 @@ async function DashboardResults({
     searchParams,
   ]);
   const query = parseDashboardFilters(rawQuery);
-  const profiles = await prisma.searchProfile.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, lastSyncedAt: true },
-  });
+  // Sessionen är cachad, så Next vet inte att läsningarna nedan sker per request.
+  await io();
+  const [profiles, geminiCredential, userProfile] = await Promise.all([
+    prisma.searchProfile.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, lastSyncedAt: true },
+    }),
+    prisma.geminiCredential.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    }),
+    prisma.userProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    }),
+  ]);
+  const readiness = {
+    hasGeminiKey: geminiCredential !== null,
+    hasUserProfile: userProfile !== null,
+  };
 
   if (profiles.length === 0) {
-    return (
-      <NoProfilesEmpty
-        title="Skapa en sökprofil först"
-        description="En sökprofil behövs för att hämta och matcha jobb. Skapa en själv eller låt ditt CV föreslå profiler."
-      />
-    );
+    return <GettingStarted {...readiness} />;
   }
 
   const selectedProfile =
@@ -97,7 +109,6 @@ async function DashboardResults({
 
   const tab = parseStatusTab(query.status);
   const removedTab = tab === "removed";
-  await io();
   const startOfToday = startOfDay();
 
   // Filtren utom status. Antalet per flik räknas med samma filter.
@@ -113,59 +124,42 @@ async function DashboardResults({
     removed: true,
   });
 
-  const [
-    matches,
-    groupedCounts,
-    removedCount,
-    clearableCount,
-    geminiCredential,
-    userProfile,
-  ] = await Promise.all([
-    prisma.jobMatch.findMany({
-      where: removedTab
-        ? removedWhere
-        : { AND: [baseWhere, statusTabWhere(tab)] },
-      // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
-      // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
-      // Borttagna: senast borttagna först.
-      orderBy: removedTab
-        ? [{ hiddenAt: "desc" }, { job: { firstSeenAt: "desc" } }]
-        : query.sort === "date"
-          ? [
-              { job: { publishedAt: { sort: "desc", nulls: "last" } } },
-              { job: { firstSeenAt: "desc" } },
-            ]
-          : [
-              { relevanceScore: { sort: "desc", nulls: "last" } },
-              { keywordScore: "desc" },
-              { job: { publishedAt: { sort: "desc", nulls: "last" } } },
-              { job: { firstSeenAt: "desc" } },
-            ],
-      take: query.visa,
-      select: jobCardMatchSelect,
-    }),
-    prisma.jobMatch.groupBy({
-      by: ["progress", "filterExcluded"],
-      where: baseWhere,
-      _count: { _all: true },
-    }),
-    prisma.jobMatch.count({ where: removedWhere }),
-    prisma.jobMatch.count({
-      where: { AND: [baseWhere, clearableMatchesWhere] },
-    }),
-    prisma.geminiCredential.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    }),
-    prisma.userProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    }),
-  ]);
-  const requirements = aiRequirements({
-    hasGeminiKey: geminiCredential !== null,
-    hasUserProfile: userProfile !== null,
-  });
+  const [matches, groupedCounts, removedCount, clearableCount] =
+    await Promise.all([
+      prisma.jobMatch.findMany({
+        where: removedTab
+          ? removedWhere
+          : { AND: [baseWhere, statusTabWhere(tab)] },
+        // Postgres lägger NULL först vid DESC. Orankade och odaterade jobb ska
+        // hamna sist, och jobb utan publiceringsdatum sorteras på när de hittades.
+        // Borttagna: senast borttagna först.
+        orderBy: removedTab
+          ? [{ hiddenAt: "desc" }, { job: { firstSeenAt: "desc" } }]
+          : query.sort === "date"
+            ? [
+                { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+                { job: { firstSeenAt: "desc" } },
+              ]
+            : [
+                { relevanceScore: { sort: "desc", nulls: "last" } },
+                { keywordScore: "desc" },
+                { job: { publishedAt: { sort: "desc", nulls: "last" } } },
+                { job: { firstSeenAt: "desc" } },
+              ],
+        take: query.visa,
+        select: jobCardMatchSelect,
+      }),
+      prisma.jobMatch.groupBy({
+        by: ["progress", "filterExcluded"],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
+      prisma.jobMatch.count({ where: removedWhere }),
+      prisma.jobMatch.count({
+        where: { AND: [baseWhere, clearableMatchesWhere] },
+      }),
+    ]);
+  const requirements = aiRequirements(readiness);
   const missingForAi = requirements.classify ?? requirements.coverLetter;
 
   const counts = Object.fromEntries(
@@ -285,6 +279,11 @@ async function DashboardResults({
       {matches.length === 0 ? (
         <EmptyJobList
           tab={tab}
+          newReason={newTabEmptyReason({
+            lastSyncedAt: selectedProfile.lastSyncedAt,
+            filters: listFilters,
+          })}
+          editProfileHref={`/profiles/${selectedProfile.id}`}
           removedCount={removedCount}
           removedHref={hrefForTab("removed")}
         />

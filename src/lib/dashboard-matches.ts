@@ -70,6 +70,25 @@ export function dashboardMatchesWhere({
   };
 }
 
+/** Varför fliken Nya är tom, så att tomläget kan säga rätt sak. */
+export type NewTabEmptyReason = "never-synced" | "filtered" | "empty";
+
+/**
+ * En profil som aldrig hämtat jobb har inga jobb alls, så det går före filtren.
+ * Det gäller t.ex. profiler från CV-förslag, som sparas utan hämtning.
+ */
+export function newTabEmptyReason({
+  lastSyncedAt,
+  filters,
+}: {
+  lastSyncedAt: Date | null;
+  filters: DashboardMatchesOptions["filters"];
+}): NewTabEmptyReason {
+  if (lastSyncedAt === null) return "never-synced";
+  const { q, location, source, workplace } = filters;
+  return q || location || source || workplace ? "filtered" : "empty";
+}
+
 /** Början av dagen. Annonser som gick ut tidigare i dag visas fortfarande. */
 export function startOfDay(now = new Date()) {
   const start = new Date(now);

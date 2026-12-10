@@ -2,6 +2,8 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   CircleSlashIcon,
+  DownloadIcon,
+  FilterIcon,
   FilterXIcon,
   InboxIcon,
   SendIcon,
@@ -18,22 +20,39 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import type { NewTabEmptyReason } from "@/lib/dashboard-matches";
 import type { StatusTab } from "@/lib/job-status";
 
 type EmptyJobListProps = {
   tab: StatusTab;
+  /** Varför Nya är tom. Styr rubrik och text för fliken Nya. */
+  newReason: NewTabEmptyReason;
+  /** Profilens redigeringssida. Visas när Nya är tom utan filter. */
+  editProfileHref: string;
   /** Antal borttagna jobb. Visas som länk när Nya är tom. */
   removedCount: number;
   removedHref: string;
 };
 
+const linkClassName =
+  "inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline";
+
 /** Tom flik på dashboarden, med en förklaring som passar fliken. */
 export function EmptyJobList({
   tab,
+  newReason,
+  editProfileHref,
   removedCount,
   removedHref,
 }: EmptyJobListProps) {
-  const Icon = EMPTY_ICONS[tab];
+  const isNew = tab === "new";
+  const {
+    icon: Icon,
+    title,
+    description,
+  } = tab === "new" ? NEW_TEXTS[newReason] : TAB_TEXTS[tab];
+  const showEditLink = isNew && newReason === "empty";
+  const showRemovedLink = isNew && removedCount > 0;
 
   return (
     <Empty className="border">
@@ -41,51 +60,81 @@ export function EmptyJobList({
         <EmptyMedia variant="icon">
           <Icon aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle>{EMPTY_TITLES[tab]}</EmptyTitle>
-        <EmptyDescription>{emptyDescription(tab)}</EmptyDescription>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
-      {tab === "new" && removedCount > 0 ? (
+      {showEditLink || showRemovedLink ? (
         <EmptyContent>
-          <p>
-            {removedCount} jobb har du tagit bort.{" "}
-            <Link
-              href={removedHref}
-              className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Visa borttagna
+          {showEditLink ? (
+            <Link href={editProfileHref} className={linkClassName}>
+              Redigera profilen
               <ArrowRightIcon aria-hidden="true" className="size-3.5" />
             </Link>
-          </p>
+          ) : null}
+          {showRemovedLink ? (
+            <p>
+              {removedCount} jobb har du tagit bort.{" "}
+              <Link href={removedHref} className={linkClassName}>
+                Visa borttagna
+                <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+              </Link>
+            </p>
+          ) : null}
         </EmptyContent>
       ) : null}
     </Empty>
   );
 }
 
-const EMPTY_ICONS: Record<StatusTab, LucideIcon> = {
-  new: InboxIcon,
-  interested: StarIcon,
-  applied: SendIcon,
-  dismissed: CircleSlashIcon,
-  excluded: FilterXIcon,
-  removed: Trash2Icon,
+type EmptyText = { icon: LucideIcon; title: string; description: string };
+
+const MOVE_HERE = "Ändra status på ett jobb under Nya så hamnar det här.";
+
+/** Fliken Nya: texten beror på varför den är tom. */
+const NEW_TEXTS: Record<NewTabEmptyReason, EmptyText> = {
+  "never-synced": {
+    icon: DownloadIcon,
+    title: "Inga jobb hämtade ännu",
+    description: "Tryck på Hämta nya jobb ovan så hämtas jobb till profilen.",
+  },
+  filtered: {
+    icon: FilterIcon,
+    title: "Inga nya jobb matchar filtret",
+    description: "Ändra filtren eller hämta nya jobb med knappen ovan.",
+  },
+  empty: {
+    icon: InboxIcon,
+    title: "Inga nya jobb just nu",
+    description:
+      "Hämta nya jobb med knappen ovan. Kommer det inget nytt kan du bredda profilen med fler roller, nyckelord eller platser.",
+  },
 };
 
-const EMPTY_TITLES: Record<StatusTab, string> = {
-  new: "Inga nya jobb matchar filtret",
-  interested: "Inga intressanta jobb ännu",
-  applied: "Inga sökta jobb ännu",
-  dismissed: "Inga jobb markerade som inte aktuella",
-  excluded: "Inga jobb exkluderade av profilens filter",
-  removed: "Inga borttagna jobb",
+const TAB_TEXTS: Record<Exclude<StatusTab, "new">, EmptyText> = {
+  interested: {
+    icon: StarIcon,
+    title: "Inga intressanta jobb ännu",
+    description: MOVE_HERE,
+  },
+  applied: {
+    icon: SendIcon,
+    title: "Inga sökta jobb ännu",
+    description: MOVE_HERE,
+  },
+  dismissed: {
+    icon: CircleSlashIcon,
+    title: "Inga jobb markerade som inte aktuella",
+    description: MOVE_HERE,
+  },
+  excluded: {
+    icon: FilterXIcon,
+    title: "Inga jobb exkluderade av profilens filter",
+    description: MOVE_HERE,
+  },
+  removed: {
+    icon: Trash2Icon,
+    title: "Inga borttagna jobb",
+    description:
+      "Jobb du tar bort från listan hamnar här, så att du kan ta tillbaka dem.",
+  },
 };
-
-function emptyDescription(tab: StatusTab) {
-  if (tab === "new") {
-    return "Hämta nya jobb med knappen ovan eller ändra filtren.";
-  }
-  if (tab === "removed") {
-    return "Jobb du tar bort från listan hamnar här, så att du kan ta tillbaka dem.";
-  }
-  return "Ändra status på ett jobb under Nya så hamnar det här.";
-}
