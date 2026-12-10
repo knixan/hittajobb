@@ -23,6 +23,10 @@ describe("sitemap.xml", () => {
     expect(urls).not.toContain(`${SITE_URL}/dashboard`);
   });
 
+  it("har inte inloggningssidan", () => {
+    expect(urls).not.toContain(`${SITE_URL}/sign-in`);
+  });
+
   it("har inga dubbletter", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });

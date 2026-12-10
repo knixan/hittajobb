@@ -22,7 +22,8 @@ export const DISALLOWED_PATHS = [
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", allow: "/", disallow: DISALLOWED_PATHS },
+    // Ingen Host-rad: Google läser den inte. Rätt domän anges med canonical
+    // och omdirigeringen från jobbsamlaren.se i next.config.ts.
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

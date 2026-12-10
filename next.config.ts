@@ -12,9 +12,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: [...securityHeaders] }];
   },
-  // CV-analysen är en flik under Sökprofiler.
   async redirects() {
     return [
+      // jobbsamlaren.se utan www svarade med samma sidor som www, så Google
+      // såg två kopior av sajten. Allt samlas på www (SITE_URL).
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "jobbsamlaren.se" }],
+        destination: "https://www.jobbsamlaren.se/:path*",
+        permanent: true,
+      },
+      // CV-analysen är en flik under Sökprofiler.
       { source: "/cv", destination: "/profiles?tab=cv", permanent: true },
     ];
   },
